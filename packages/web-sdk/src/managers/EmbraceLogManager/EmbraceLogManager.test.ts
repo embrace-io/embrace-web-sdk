@@ -1363,7 +1363,7 @@ describe('EmbraceLogManager', () => {
       expect(secondMemoryExporter.getFinishedLogRecords()).to.have.lengthOf(1);
     });
 
-    it('should force flush the overridden logger provider', async () => {
+    it('should force flush the flush logger provider', async () => {
       const loggerProvider = new LoggerProvider({
         processors: [
           new SimpleLogRecordProcessor({
@@ -1374,10 +1374,9 @@ describe('EmbraceLogManager', () => {
       const forceFlush = sinon.spy(loggerProvider, 'forceFlush');
 
       const testManager = new EmbraceLogManager({
-        perf,
         userSessionManager,
         limitManager,
-        loggerProvider,
+        flushLoggerProvider: loggerProvider,
         storage,
         visibilityDoc: window.document,
       });
@@ -1401,10 +1400,9 @@ describe('EmbraceLogManager', () => {
 
       const testManager = new EmbraceLogManager({
         diag,
-        perf,
         userSessionManager,
         limitManager,
-        loggerProvider,
+        flushLoggerProvider: loggerProvider,
         storage,
         visibilityDoc: window.document,
       });
