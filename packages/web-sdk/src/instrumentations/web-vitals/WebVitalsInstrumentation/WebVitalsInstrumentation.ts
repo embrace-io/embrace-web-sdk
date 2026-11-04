@@ -9,8 +9,6 @@ import type {
   MetricWithAttribution,
   TTFBAttribution,
 } from 'web-vitals/attribution';
-import type { PageManager } from '../../../api-page/index.ts';
-import { page } from '../../../api-page/index.ts';
 import type { URLDocument } from '../../../common/index.ts';
 import {
   EMB_TYPES,
@@ -300,7 +298,6 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
   private readonly _includeRawAttribution: boolean;
   private readonly _reportSoftNavs: boolean;
   private _softNavsActive: boolean = false;
-  private readonly _pageManager: PageManager;
   // Keyed by navigationId: with soft navigations, the attribution listener sees the
   // next navigation's metric before the emit listener finalizes the previous one.
   private readonly _attributedPages: Record<
@@ -319,26 +316,22 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
   private _listenersRegistered: boolean = false;
 
   public constructor({
-    perf,
     listeners = WEB_VITALS_ID_TO_LISTENER,
     urlDocument,
     urlAttribution = true,
     includeRawAttribution = true,
     reportSoftNavs = true,
-    pageManager,
     applyCustomLogRecordData,
   }: WebVitalsInstrumentationConfig = {}) {
     super({
       instrumentationName: 'WebVitalsInstrumentation',
       instrumentationVersion: '1.0.0',
-      perf,
     });
     this._listeners = listeners;
     this._urlDocument = urlDocument ?? window.document;
     this._urlAttribution = urlAttribution;
     this._includeRawAttribution = includeRawAttribution;
     this._reportSoftNavs = reportSoftNavs;
-    this._pageManager = pageManager ?? page.getPageManager();
     this._applyCustomLogRecordData = applyCustomLogRecordData;
   }
 
@@ -433,9 +426,9 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
   private _currentAttributedPage(): AttributedPage {
     return {
       fullURL: this._urlDocument.URL,
-      path: this._pageManager.getCurrentRoute()?.path,
-      pageID: this._pageManager.getCurrentPageId() ?? undefined,
-      label: this._pageManager.getPageLabel() ?? undefined,
+      path: this.pageManager.getCurrentRoute()?.path,
+      pageID: this.pageManager.getCurrentPageId() ?? undefined,
+      label: this.pageManager.getPageLabel() ?? undefined,
     };
   }
 
