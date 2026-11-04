@@ -1,4 +1,3 @@
-import { diag } from '@opentelemetry/api';
 import type { Instrumentation } from '@opentelemetry/browser-api';
 import type { Instrumentation as OTelJSInstrumentation } from '@opentelemetry/instrumentation';
 import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
@@ -37,7 +36,6 @@ export const setupDefaultInstrumentations = (
   }: SetupDefaultInstrumentationsArgs,
 ): Array<Instrumentation | OTelJSInstrumentation> => {
   const instrumentations: Array<Instrumentation | OTelJSInstrumentation> = [];
-  const diagLogger = diag.createComponentLogger({ namespace: 'embrace-sdk' });
 
   if (!config.omit?.has('exception')) {
     instrumentations.push(
@@ -71,14 +69,8 @@ export const setupDefaultInstrumentations = (
     );
   }
 
-  // TODO: remove the isSupported() checks below once https://github.com/open-telemetry/opentelemetry-browser/issues/569 is released; they only keep
-  // _init()'s unsupported-browser error out of the console
   if (!config.omit?.has('loaf')) {
-    if (LoafInstrumentation.isSupported()) {
-      instrumentations.push(new LoafInstrumentation({ ...config['loaf'] }));
-    } else {
-      diagLogger.debug('loaf not supported, skipping');
-    }
+    instrumentations.push(new LoafInstrumentation({ ...config['loaf'] }));
   }
 
   if (!config.omit?.has('user-timing')) {
@@ -86,34 +78,22 @@ export const setupDefaultInstrumentations = (
   }
 
   if (!config.omit?.has('element-timing')) {
-    if (ElementTimingInstrumentation.isSupported()) {
-      instrumentations.push(
-        new ElementTimingInstrumentation({
-          limitManager,
-          ...config['element-timing'],
-        }),
-      );
-    } else {
-      diagLogger.debug('element-timing not supported, skipping');
-    }
+    instrumentations.push(
+      new ElementTimingInstrumentation({
+        limitManager,
+        ...config['element-timing'],
+      }),
+    );
   }
 
   if (!config.omit?.has('soft-navigation-performance')) {
-    if (
-      SoftNavigationPerformanceInstrumentation.isSupported(
-        config['soft-navigation-performance']?.navigationHost,
-      )
-    ) {
-      instrumentations.push(
-        new SoftNavigationPerformanceInstrumentation({
-          limitManager,
-          signalBuffer,
-          ...config['soft-navigation-performance'],
-        }),
-      );
-    } else {
-      diagLogger.debug('soft-navigation-performance not supported, skipping');
-    }
+    instrumentations.push(
+      new SoftNavigationPerformanceInstrumentation({
+        limitManager,
+        signalBuffer,
+        ...config['soft-navigation-performance'],
+      }),
+    );
   }
 
   if (!config.omit?.has('document-load')) {

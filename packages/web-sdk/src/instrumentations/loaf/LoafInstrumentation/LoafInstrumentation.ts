@@ -1,4 +1,4 @@
-import { SeverityNumber } from '@opentelemetry/api-logs';
+import { SeverityNumber } from '@opentelemetry/api';
 import type { Metric } from 'web-vitals';
 import { EMB_TYPES, KEY_EMB_TYPE } from '../../../constants/index.ts';
 import { generateWebVitalID } from '../../../utils/generateWebVitalID.ts';
@@ -58,9 +58,11 @@ export class LoafInstrumentation extends EmbraceInstrumentationBase {
   }
 
   protected override _init(): void {
-    // TODO: throw a NotSupportedError DOMException once https://github.com/open-telemetry/opentelemetry-browser/issues/569 is released, so the base logs it at debug level
     if (!LoafInstrumentation.isSupported()) {
-      throw new Error('long-animation-frame entries are not supported');
+      throw new DOMException(
+        'long-animation-frame entries are not supported',
+        'NotSupportedError',
+      );
     }
   }
 

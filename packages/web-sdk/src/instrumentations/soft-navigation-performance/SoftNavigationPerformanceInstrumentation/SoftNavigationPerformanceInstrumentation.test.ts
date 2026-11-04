@@ -422,8 +422,9 @@ describe('SoftNavigationPerformanceInstrumentation', () => {
 
     expect(observerCallback).to.be.null;
     void expect(instrumentation.isEnabled()).to.be.false;
-    expect(diagLogger.messages('error')).to.deep.equal([
-      'init failed, so this instrumentation stays off: neither soft-navigation entries nor the Navigation API and event entries are supported',
+    expect(diagLogger.messages('error')).to.deep.equal([]);
+    expect(diagLogger.messages('debug')).to.deep.equal([
+      'not supported, so this instrumentation stays off: neither soft-navigation entries nor the Navigation API and event entries are supported',
     ]);
 
     instrumentation.disable();
