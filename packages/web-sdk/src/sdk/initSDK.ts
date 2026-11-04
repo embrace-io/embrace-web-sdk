@@ -7,6 +7,12 @@ import {
   trace,
 } from '@opentelemetry/api';
 import { logs } from '@opentelemetry/api-logs';
+import type {
+  Instrumentation,
+  InstrumentationDeps,
+} from '@opentelemetry/browser-api';
+import { InstrumentationBase } from '@opentelemetry/browser-api';
+import type { Instrumentation as OTelJSInstrumentation } from '@opentelemetry/instrumentation';
 import { registerInstrumentations } from '@opentelemetry/instrumentation';
 import { emptyResource } from '@opentelemetry/resources';
 import type { LogRecordProcessor } from '@opentelemetry/sdk-logs';
@@ -290,15 +296,16 @@ export const initSDK = (
       'soft-navigation-performance',
     );
     const signalBuffer = softNavigationEnabled ? new SignalBuffer() : undefined;
+    const tracePropagator = nsfValid
+      ? new EmbraceW3CTraceContextPropagator()
+      : propagator;
 
     const { tracerProvider, embraceTraceManager } = setupTraces({
       resource: resourceWithWebSDKAttributes,
       userManager,
       spanExporters,
       spanProcessors,
-      propagator: nsfValid
-        ? new EmbraceW3CTraceContextPropagator()
-        : propagator,
+      propagator: tracePropagator,
       contextManager,
       attributeScrubbers: finalAttributeScrubbers,
       registerGlobally,
@@ -331,35 +338,58 @@ export const initSDK = (
       signalBuffer,
     });
 
-    // We require setupInstrumentation to run last, after setupLogs and setupTraces. This is how OTel works wrt
-    // the dependencies between instrumentations and global providers. We need the providers for tracers, and logs to be
-    // setup before we enable instrumentations.
-    if (!registerGlobally) {
-      registerInstrumentations({
-        tracerProvider,
-        loggerProvider,
-        instrumentations: [
-          setupDefaultInstrumentations(defaultInstrumentationConfig, {
+    // Enabled last: enable(deps) and registerInstrumentations need the providers set up above.
+    const instrumentationDeps: InstrumentationDeps = {
+      tracerProvider,
+      loggerProvider,
+      propagator: tracePropagator ?? undefined,
+    };
+    const defaultInstrumentations = setupDefaultInstrumentations(
+      defaultInstrumentationConfig,
+      registerGlobally
+        ? { pageManager, limitManager, signalBuffer }
+        : {
             logManager: embraceLogManager,
             userSessionManager,
             pageManager,
             limitManager,
             signalBuffer,
-          }),
-          ...instrumentations,
-        ],
-      });
-    } else {
-      registerInstrumentations({
-        instrumentations: [
-          setupDefaultInstrumentations(defaultInstrumentationConfig, {
-            pageManager,
-            limitManager,
-            signalBuffer,
-          }),
-          ...instrumentations,
-        ],
-      });
+          },
+    );
+    // JavaScript callers can pass anything here, including OTel JS instrumentations.
+    const userInstrumentations = instrumentations.filter((instrumentation) => {
+      if (isOTelBrowserInstrumentation(instrumentation)) {
+        return true;
+      }
+      // Left as it is: the caller may also register it, with registerInstrumentations.
+      diagLogger.error(
+        `skipped ${instrumentationLabel(instrumentation)}: only OpenTelemetry Browser instrumentations are supported`,
+      );
+      return false;
+    });
+    // Per item so both kinds still enable in array order, and a throwing enable()
+    // neither stops the rest nor fails initSDK after the globals are set.
+    for (const instrumentation of [
+      ...defaultInstrumentations,
+      ...userInstrumentations,
+    ]) {
+      try {
+        if (isOTelJSInstrumentation(instrumentation)) {
+          registerInstrumentations({
+            tracerProvider,
+            loggerProvider,
+            instrumentations: [instrumentation],
+          });
+        } else {
+          instrumentation.enable(instrumentationDeps);
+        }
+      } catch (e) {
+        const message = e instanceof Error ? e.message : 'Unknown error.';
+        diagLogger.error(
+          `failed to enable ${instrumentation.instrumentationName}: ${message}`,
+          e,
+        );
+      }
     }
 
     diagLogger.info('successfully initialized the SDK');
@@ -396,6 +426,47 @@ export const initSDK = (
     return false;
   }
 };
+
+// OTel JS instrumentations, such as the default fetch and XHR ones, take providers through setters, so
+// registerInstrumentations drives them. A browser-api InstrumentationBase is never one, even with those setters.
+// instanceof misses plain objects and other browser-api copies, so those are matched on the setters and config
+// methods the OTel JS Instrumentation interface requires and the browser one lacks.
+const isOTelJSInstrumentation = (
+  instrumentation: object,
+): instrumentation is OTelJSInstrumentation =>
+  !(instrumentation instanceof InstrumentationBase) &&
+  'setTracerProvider' in instrumentation &&
+  typeof instrumentation.setTracerProvider === 'function' &&
+  'setMeterProvider' in instrumentation &&
+  typeof instrumentation.setMeterProvider === 'function' &&
+  'setConfig' in instrumentation &&
+  typeof instrumentation.setConfig === 'function' &&
+  'getConfig' in instrumentation &&
+  typeof instrumentation.getConfig === 'function';
+
+// A subclass of the SDK's InstrumentationBase passes even with OTel JS setters. Anything else needs enable() and
+// disable(), and must not be an OTel JS instrumentation.
+const isOTelBrowserInstrumentation = (
+  value: unknown,
+): value is Instrumentation => {
+  if (value instanceof InstrumentationBase) {
+    return true;
+  }
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'enable' in value &&
+    typeof value.enable === 'function' &&
+    'disable' in value &&
+    typeof value.disable === 'function' &&
+    !isOTelJSInstrumentation(value)
+  );
+};
+
+const instrumentationLabel = (value: unknown): string =>
+  typeof value === 'object' && value !== null && 'instrumentationName' in value
+    ? String(value.instrumentationName)
+    : String(value);
 
 const setupUser = ({ registerGlobally, sdkLocalStorage }: SetupUserArgs) => {
   const embraceUserManager = new EmbraceUserManager({
