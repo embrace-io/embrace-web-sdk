@@ -281,8 +281,9 @@ describe('ElementTimingInstrumentation', () => {
 
     expect(observerCallback).to.be.null;
     void expect(instrumentation.isEnabled()).to.be.false;
-    expect(diagLogger.messages('error')).to.deep.equal([
-      'init failed, so this instrumentation stays off: element entries are not supported',
+    expect(diagLogger.messages('error')).to.deep.equal([]);
+    expect(diagLogger.messages('debug')).to.deep.equal([
+      'not supported, so this instrumentation stays off: element entries are not supported',
     ]);
 
     instrumentation.disable();

@@ -40,9 +40,11 @@ export class ElementTimingInstrumentation extends EmbraceInstrumentationBase {
   }
 
   protected override _init(): void {
-    // TODO: throw a NotSupportedError DOMException once https://github.com/open-telemetry/opentelemetry-browser/issues/569 is released, so the base logs it at debug level
     if (!ElementTimingInstrumentation.isSupported()) {
-      throw new Error('element entries are not supported');
+      throw new DOMException(
+        'element entries are not supported',
+        'NotSupportedError',
+      );
     }
   }
 

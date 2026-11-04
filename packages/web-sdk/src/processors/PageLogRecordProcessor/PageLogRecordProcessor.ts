@@ -1,4 +1,7 @@
-import type { LogRecordProcessor, SdkLogRecord } from '@opentelemetry/sdk-logs';
+import type {
+  LogRecordProcessor,
+  ReadWriteLogRecord,
+} from '@opentelemetry/sdk-logs';
 import type { PageManager } from '../../api-page/index.ts';
 import {
   KEY_APP_SURFACE_LABEL,
@@ -19,7 +22,7 @@ export class PageLogRecordProcessor implements LogRecordProcessor {
     return Promise.resolve(undefined);
   }
 
-  public onEmit(logRecord: SdkLogRecord): void {
+  public onEmit(logRecord: ReadWriteLogRecord): void {
     // A record with a page id was attributed when captured (web vitals), possibly
     // to an earlier page than the current one.
     if (logRecord.attributes[KEY_EMB_PAGE_ID]) {

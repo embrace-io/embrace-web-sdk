@@ -45,6 +45,7 @@ import {
   createPerformanceObserver,
   getBfcacheNotRestoredReasons,
   getNonBaselineNavigationTiming,
+  isEntryTypeSupported,
 } from '../../../utils/index.ts';
 import { EmbraceInstrumentationBase } from '../../EmbraceInstrumentationBase/index.ts';
 import { AttributeNames } from './enums/AttributeNames.ts';
@@ -456,6 +457,20 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
 
     if (this._isCacheValidated(resource)) {
       span.setAttribute(ATTR_HTTP_RESPONSE_CACHE_REVALIDATED, true);
+    }
+  }
+
+  protected override _init(): void {
+    // A wrapped PerformanceObserver can drop supportedEntryTypes while the
+    // timeline still holds the entry, which a late enable() can collect.
+    if (
+      !isEntryTypeSupported('navigation') &&
+      !getNonBaselineNavigationTiming()
+    ) {
+      throw new DOMException(
+        'navigation entries are not supported',
+        'NotSupportedError',
+      );
     }
   }
 

@@ -1,4 +1,7 @@
-import type { LogRecordProcessor, SdkLogRecord } from '@opentelemetry/sdk-logs';
+import type {
+  LogRecordProcessor,
+  ReadWriteLogRecord,
+} from '@opentelemetry/sdk-logs';
 import type { PageManagerInternal } from '../../api-page/index.ts';
 import type { URLDocument } from '../../common/index.ts';
 import { KEY_BROWSER_URL_FULL } from '../../constants/index.ts';
@@ -25,7 +28,7 @@ export class BrowserLogRecordProcessor implements LogRecordProcessor {
     return Promise.resolve(undefined);
   }
 
-  public onEmit(logRecord: SdkLogRecord): void {
+  public onEmit(logRecord: ReadWriteLogRecord): void {
     if (!logRecord.attributes[KEY_BROWSER_URL_FULL]) {
       logRecord.setAttribute(KEY_BROWSER_URL_FULL, this._currentUrl());
     }
