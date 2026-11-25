@@ -74,6 +74,7 @@ import {
   nsfConfigValidation,
   OTelPerformanceManager,
   SDK_LOAD_ORIGIN_OFFSET,
+  withConsoleOnReentry,
 } from '../utils/index.ts';
 import { getDefaultAttributeScrubbers } from './defaultAttributeScrubbers.ts';
 import { registry } from './registry.ts';
@@ -130,9 +131,12 @@ export const initSDK = (
       }
     }
 
-    diag.setLogger(providedDiagLogger ?? new DiagConsoleLogger(), {
-      logLevel,
-    });
+    diag.setLogger(
+      providedDiagLogger
+        ? withConsoleOnReentry(providedDiagLogger)
+        : new DiagConsoleLogger(),
+      { logLevel },
+    );
 
     if (typeof window === 'undefined') {
       diagLogger.warn('browser not detected, skipping initialization');
