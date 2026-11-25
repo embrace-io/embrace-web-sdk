@@ -37,3 +37,7 @@ export {
   WebVitalsInstrumentation,
   type WebVitalsInstrumentationConfig,
 } from './web-vitals/index.ts';
+export {
+  XMLHttpRequestInstrumentation,
+  type XMLHttpRequestInstrumentationConfig,
+} from './xhr/index.ts';
