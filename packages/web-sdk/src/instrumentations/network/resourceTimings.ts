@@ -174,6 +174,14 @@ export class ResourceTimingTracker {
     this._requests.delete(span);
   }
 
+  /** Stops tracking every request whose span has not ended. */
+  public dropAll(): void {
+    for (const request of this._requests.values()) {
+      request.observer.disconnect();
+    }
+    this._requests.clear();
+  }
+
   /**
    * Waits for the resource timing entry of a request that ended now, adds its
    * events, then calls `finish`.
@@ -250,6 +258,7 @@ export class ResourceTimingTracker {
     ) {
       performance.clearResourceTimings();
       this.resetUsedResources();
+      this._options.onClearResources?.();
     }
   }
 }

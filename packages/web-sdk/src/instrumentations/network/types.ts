@@ -20,6 +20,7 @@ export interface ResourceTimingTrackerOptions {
   initiatorType: 'fetch' | 'xmlhttprequest';
   getTracer: () => Tracer;
   getConfig: () => ResourceTimingConfig;
+  onClearResources?: () => void;
 }
 
 export interface TrackedRequest {

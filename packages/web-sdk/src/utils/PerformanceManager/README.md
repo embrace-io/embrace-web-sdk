@@ -453,6 +453,21 @@ events inside the span.
 | `CORS Preflight` child span start, end and events  | the preflight's resource timing entry      | raw offsets, converted by the span                                       |
 | window for matching the resource timing entry      | —                                          | `performance.now()` at the call and at the end, the frame of the entries |
 
+#### XMLHttpRequestInstrumentation
+
+One CLIENT span per traced `XMLHttpRequest`, from `open()` to its end: the
+OpenTelemetry Browser XHR instrumentation, with spans in the shape of the OTel
+JS one. The frames are those of the fetch instrumentation.
+
+| Telemetry field                                                  | Source                                | Method                                                                   |
+| ---------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------ |
+| span start                                                       | — (the `open()` call)                 | none: `EmbraceExtendedSpan.start()` uses `Date.now()`                    |
+| `open` and `send` span events                                    | — (the calls)                         | none: the span uses `Date.now()`                                         |
+| `loaded`, `error`, `abort` or `timeout` span event, and span end | the request's end event               | `Date.now()` then, passed after the 300ms wait for the entry             |
+| network span events (`fetchStart` … `responseEnd`)               | the matching resource timing entry    | raw offset to `addEvent`, converted by the span                          |
+| `CORS Preflight` child span start, end and events                | the preflight's resource timing entry | raw offsets, converted by the span                                       |
+| window for matching the resource timing entry                    | —                                     | `performance.now()` at `send()` and at the end, the frame of the entries |
+
 ### Instrumentations outside both frames
 
 These handle no origin-relative offsets at all — only pure durations,

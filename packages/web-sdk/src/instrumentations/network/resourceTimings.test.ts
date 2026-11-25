@@ -257,11 +257,15 @@ describe('ResourceTimingTracker', () => {
     sinon.restore();
   });
 
-  const createTracker = (config: ResourceTimingConfig = {}) =>
+  const createTracker = (
+    config: ResourceTimingConfig = {},
+    onClearResources?: () => void,
+  ) =>
     new ResourceTimingTracker({
       initiatorType: 'fetch',
       getTracer: () => tracerProvider.getTracer('test'),
       getConfig: () => config,
+      onClearResources,
     });
 
   const startSpan = (tracker: ResourceTimingTracker, url: string) => {
@@ -341,6 +345,35 @@ describe('ResourceTimingTracker', () => {
     tracker.end(second, () => second.end());
     await clock.tickAsync(300);
     void expect(clearResourceTimings.calledOnce).to.be.true;
+  });
+
+  it('runs onClearResources after clearing the resource timing buffer', async () => {
+    const onClearResources = sinon.spy();
+    const tracker = createTracker(
+      { clearTimingResources: true },
+      onClearResources,
+    );
+    const span = startSpan(tracker, SAME_ORIGIN_URL);
+
+    tracker.end(span, () => span.end());
+    await clock.tickAsync(300);
+
+    void expect(onClearResources.calledAfter(clearResourceTimings)).to.be.true;
+  });
+
+  it('forgets the requests in flight on dropAll, but not the ended ones', async () => {
+    resources = [entry({})];
+    const tracker = createTracker({ clearTimingResources: true });
+    startSpan(tracker, SAME_ORIGIN_URL);
+    const ended = startSpan(tracker, SAME_ORIGIN_URL);
+
+    now.returns(140);
+    tracker.end(ended, () => ended.end());
+    tracker.dropAll();
+    await clock.tickAsync(300);
+
+    void expect(clearResourceTimings.calledOnce).to.be.true;
+    expect(spanExporter.getFinishedSpans()[0].events).to.have.length(4);
   });
 
   it('keeps the resource timing buffer without clearTimingResources', async () => {
