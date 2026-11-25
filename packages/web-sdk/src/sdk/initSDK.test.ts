@@ -568,11 +568,7 @@ describe('initSDK', () => {
         'soft-navigation',
       ];
     };
-    const enableSpies = [
-      sinon.spy(InstrumentationBase.prototype, 'enable'),
-      sinon.spy(FetchInstrumentation.prototype, 'enable'),
-      sinon.spy(XMLHttpRequestInstrumentation.prototype, 'enable'),
-    ];
+    const enableSpies = [sinon.spy(InstrumentationBase.prototype, 'enable')];
     const customInstrumentation = new FakeInstrumentation();
 
     try {
@@ -2879,9 +2875,8 @@ describe('isolated instances', () => {
     }
     await result.flush();
 
-    // The fetch instrumentation is constructed with enabled: false and started
-    // by registerInstrumentations once this instance's tracer provider is
-    // attached, so its spans record here rather than on the API's no-op tracer.
+    // The fetch instrumentation gets this instance's tracer provider through
+    // enable(), so its spans record here rather than on the API's no-op tracer.
     const fetchSpans = isolatedSpanExporter
       .getFinishedSpans()
       .filter(

@@ -1,13 +1,11 @@
 import type { Instrumentation } from '@opentelemetry/browser-api';
-import type { Instrumentation as OTelJSInstrumentation } from '@opentelemetry/instrumentation';
-import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
-import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request';
 import {
   ClicksInstrumentation,
   DOMStateInstrumentation,
   DocumentLoadInstrumentation,
   ElementTimingInstrumentation,
   EmptyRootInstrumentation,
+  FetchInstrumentation,
   FirstInteractionInstrumentation,
   GlobalExceptionInstrumentation,
   LoafInstrumentation,
@@ -18,6 +16,7 @@ import {
   SoftNavigationPerformanceInstrumentation,
   UserTimingInstrumentation,
   WebVitalsInstrumentation,
+  XMLHttpRequestInstrumentation,
 } from '../instrumentations/index.ts';
 import type {
   DefaultInstrumentationConfig,
@@ -27,8 +26,8 @@ import type {
 export const setupDefaultInstrumentations = (
   config: DefaultInstrumentationConfig = {},
   { signalBuffer }: SetupDefaultInstrumentationsArgs,
-): Array<Instrumentation | OTelJSInstrumentation> => {
-  const instrumentations: Array<Instrumentation | OTelJSInstrumentation> = [];
+): Instrumentation[] => {
+  const instrumentations: Instrumentation[] = [];
 
   if (!config.omit?.has('exception')) {
     instrumentations.push(new GlobalExceptionInstrumentation());
@@ -91,32 +90,22 @@ export const setupDefaultInstrumentations = (
     instrumentations.push(new ServerTimingInstrumentation());
   }
 
-  // Upstream patches fetch and XHR in the constructor unless enabled is false; initSDK enables them once the providers exist.
-  // Upstream enable() never sets config.enabled, so it reads false for their lifetime.
   if (!config.omit?.has('@opentelemetry/instrumentation-fetch')) {
     instrumentations.push(
-      new FetchInstrumentation({
-        ...config['@opentelemetry/instrumentation-fetch'],
-        enabled: false,
-        ignoreUrls: [
-          ...(config['network']?.ignoreUrls ?? []),
-          ...(config['@opentelemetry/instrumentation-fetch']?.ignoreUrls ?? []),
-        ],
-      }),
+      new FetchInstrumentation(
+        withNetworkIgnoreUrls(config, '@opentelemetry/instrumentation-fetch'),
+      ),
     );
   }
 
   if (!config.omit?.has('@opentelemetry/instrumentation-xml-http-request')) {
     instrumentations.push(
-      new XMLHttpRequestInstrumentation({
-        ...config['@opentelemetry/instrumentation-xml-http-request'],
-        enabled: false,
-        ignoreUrls: [
-          ...(config['network']?.ignoreUrls ?? []),
-          ...(config['@opentelemetry/instrumentation-xml-http-request']
-            ?.ignoreUrls ?? []),
-        ],
-      }),
+      new XMLHttpRequestInstrumentation(
+        withNetworkIgnoreUrls(
+          config,
+          '@opentelemetry/instrumentation-xml-http-request',
+        ),
+      ),
     );
   }
 
@@ -128,3 +117,18 @@ export const setupDefaultInstrumentations = (
 
   return instrumentations;
 };
+
+const withNetworkIgnoreUrls = <
+  Key extends
+    | '@opentelemetry/instrumentation-fetch'
+    | '@opentelemetry/instrumentation-xml-http-request',
+>(
+  config: DefaultInstrumentationConfig,
+  key: Key,
+): NonNullable<DefaultInstrumentationConfig[Key]> => ({
+  ...config[key],
+  ignoreUrls: [
+    ...(config.network?.ignoreUrls ?? []),
+    ...(config[key]?.ignoreUrls ?? []),
+  ],
+});

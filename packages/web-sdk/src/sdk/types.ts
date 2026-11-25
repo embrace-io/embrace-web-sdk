@@ -5,8 +5,6 @@ import type {
   TextMapPropagator,
 } from '@opentelemetry/api';
 import type { Instrumentation } from '@opentelemetry/browser-api';
-import type { FetchInstrumentationConfig } from '@opentelemetry/instrumentation-fetch';
-import type { XMLHttpRequestInstrumentationConfig } from '@opentelemetry/instrumentation-xml-http-request';
 import type { Resource } from '@opentelemetry/resources';
 import type {
   BatchLogRecordProcessor,
@@ -27,10 +25,12 @@ import type {
   ClicksInstrumentationArgs,
   DocumentLoadInstrumentationArgs,
   EmptyRootInstrumentationArgs,
+  FetchInstrumentationConfig,
   NavigationInstrumentationArgs,
   SoftNavigationPerformanceInstrumentationArgs,
   UserTimingInstrumentationArgs,
   WebVitalsInstrumentationConfig,
+  XMLHttpRequestInstrumentationConfig,
 } from '../instrumentations/index.ts';
 import type {
   LimitManagerInternal,
@@ -447,14 +447,8 @@ export interface DefaultInstrumentationConfig {
   // '@opentelemetry/instrumentation-xml-http-request' to be specified once
   network?: NetworkInstrumentationArgs;
 
-  '@opentelemetry/instrumentation-fetch'?: Omit<
-    FetchInstrumentationConfig,
-    'enabled'
-  >;
-  '@opentelemetry/instrumentation-xml-http-request'?: Omit<
-    XMLHttpRequestInstrumentationConfig,
-    'enabled'
-  >;
+  '@opentelemetry/instrumentation-fetch'?: FetchInstrumentationConfig;
+  '@opentelemetry/instrumentation-xml-http-request'?: XMLHttpRequestInstrumentationConfig;
 
   // Optional instrumentations that only run if they have been explicitly configured
   'empty-root'?: EmptyRootInstrumentationArgs;

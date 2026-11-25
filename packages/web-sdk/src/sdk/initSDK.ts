@@ -8,8 +8,6 @@ import {
   trace,
 } from '@opentelemetry/api';
 import type { InstrumentationDeps } from '@opentelemetry/browser-api';
-import type { Instrumentation as OTelJSInstrumentation } from '@opentelemetry/instrumentation';
-import { registerInstrumentations } from '@opentelemetry/instrumentation';
 import { emptyResource } from '@opentelemetry/resources';
 import type { LogRecordProcessor } from '@opentelemetry/sdk-logs';
 import { BatchLogRecordProcessor } from '@opentelemetry/sdk-logs';
@@ -341,7 +339,7 @@ export const initSDK = (
       diagLogger,
     });
 
-    // Enabled last: enable(deps) and registerInstrumentations need the providers set up above.
+    // Enabled last: enable(deps) needs the providers set up above.
     const instrumentationDeps: InstrumentationDeps = {
       tracerProvider,
       loggerProvider,
@@ -374,26 +372,18 @@ export const initSDK = (
         return !reason;
       },
     );
-    // Per item so both kinds still enable in array order, and a throwing enable()
-    // neither stops the rest nor fails initSDK after the globals are set.
+    // Per item, so a throwing enable() neither stops the rest nor fails initSDK
+    // after the globals are set.
     for (const instrumentation of [
       ...defaultInstrumentations,
       ...userInstrumentations,
     ]) {
       try {
-        if (isOTelJSInstrumentation(instrumentation)) {
-          registerInstrumentations({
-            tracerProvider,
-            loggerProvider,
-            instrumentations: [instrumentation],
-          });
-        } else {
-          instrumentation.enable(
-            instrumentation instanceof EmbraceInstrumentationBase
-              ? embraceInstrumentationDeps
-              : instrumentationDeps,
-          );
-        }
+        instrumentation.enable(
+          instrumentation instanceof EmbraceInstrumentationBase
+            ? embraceInstrumentationDeps
+            : instrumentationDeps,
+        );
       } catch (e) {
         const message = e instanceof Error ? e.message : 'Unknown error.';
         diagLogger.error(
@@ -440,9 +430,7 @@ export const initSDK = (
 
 // The OTel JS Instrumentation interface requires setTracerProvider, and no browser-api instrumentation has it.
 // isEnabled() is on both from @opentelemetry/instrumentation 0.300, and instanceof misses other copies of either.
-const isOTelJSInstrumentation = (
-  value: object,
-): value is Pick<OTelJSInstrumentation, 'setTracerProvider'> =>
+const isOTelJSInstrumentation = (value: object): boolean =>
   'setTracerProvider' in value && typeof value.setTracerProvider === 'function';
 
 const skipReason = (value: unknown): string | undefined => {
