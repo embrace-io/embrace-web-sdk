@@ -7,12 +7,7 @@ import {
   propagation,
   trace,
 } from '@opentelemetry/api';
-import type {
-  Instrumentation,
-  InstrumentationDeps,
-} from '@opentelemetry/browser-api';
-import type { Instrumentation as LegacyOTelInstrumentation } from '@opentelemetry/instrumentation';
-import { registerInstrumentations } from '@opentelemetry/instrumentation';
+import type { InstrumentationDeps } from '@opentelemetry/browser-api';
 import { emptyResource } from '@opentelemetry/resources';
 import type { LogRecordProcessor } from '@opentelemetry/sdk-logs';
 import { BatchLogRecordProcessor } from '@opentelemetry/sdk-logs';
@@ -344,7 +339,7 @@ export const initSDK = (
       diagLogger,
     });
 
-    // Enabled last: enable(deps) and registerInstrumentations need the providers set up above.
+    // Enabled last: enable(deps) needs the providers set up above.
     const instrumentationDeps: InstrumentationDeps = {
       tracerProvider,
       loggerProvider,
@@ -372,7 +367,7 @@ export const initSDK = (
         );
         return false;
       }
-      if (!isLegacyOTelInstrumentation(instrumentation)) {
+      if (!isOTelJSInstrumentation(instrumentation)) {
         return true;
       }
       // Left as it is: the caller may also register it, with registerInstrumentations.
@@ -381,26 +376,18 @@ export const initSDK = (
       );
       return false;
     });
-    // Per item so both kinds still enable in array order, and a throwing enable()
-    // neither stops the rest nor fails initSDK after the globals are set.
+    // Per item, so a throwing enable() neither stops the rest nor fails initSDK
+    // after the globals are set.
     for (const instrumentation of [
       ...defaultInstrumentations,
       ...userInstrumentations,
     ]) {
       try {
-        if (isLegacyOTelInstrumentation(instrumentation)) {
-          registerInstrumentations({
-            tracerProvider,
-            loggerProvider,
-            instrumentations: [instrumentation],
-          });
-        } else {
-          instrumentation.enable(
-            instrumentation instanceof EmbraceInstrumentationBase
-              ? embraceInstrumentationDeps
-              : instrumentationDeps,
-          );
-        }
+        instrumentation.enable(
+          instrumentation instanceof EmbraceInstrumentationBase
+            ? embraceInstrumentationDeps
+            : instrumentationDeps,
+        );
       } catch (e) {
         const message = e instanceof Error ? e.message : 'Unknown error.';
         diagLogger.error(
@@ -445,11 +432,16 @@ export const initSDK = (
   }
 };
 
-// The default fetch and XHR instrumentations are OTel JS ones, which take providers through
-// setters, so registerInstrumentations drives them.
-const isLegacyOTelInstrumentation = (
-  instrumentation: Instrumentation | LegacyOTelInstrumentation,
-): instrumentation is LegacyOTelInstrumentation =>
+// The parts of an OTel JS instrumentation (`@opentelemetry/instrumentation`) that initSDK uses. These
+// take their providers through setters, which OpenTelemetry Browser instrumentations do not have.
+interface OTelJSInstrumentation {
+  instrumentationName: string;
+  setTracerProvider: unknown;
+}
+
+const isOTelJSInstrumentation = (
+  instrumentation: object,
+): instrumentation is OTelJSInstrumentation =>
   'setTracerProvider' in instrumentation;
 
 const setupUser = ({ registerGlobally, sdkLocalStorage }: SetupUserArgs) => {

@@ -16,10 +16,8 @@ import {
 import type { Instrumentation } from '@opentelemetry/browser-api';
 import { InstrumentationBase } from '@opentelemetry/browser-api';
 import { CompositePropagator } from '@opentelemetry/core';
-import type { Instrumentation as LegacyOTelInstrumentation } from '@opentelemetry/instrumentation';
+import type { Instrumentation as OTelJSInstrumentation } from '@opentelemetry/instrumentation';
 import { InstrumentationBase as OTelJSInstrumentationBase } from '@opentelemetry/instrumentation';
-import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
-import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import { InMemoryLogRecordExporter } from '@opentelemetry/sdk-logs';
 import type { ReadableSpan } from '@opentelemetry/sdk-trace';
@@ -566,11 +564,7 @@ describe('initSDK', () => {
         'soft-navigation',
       ];
     };
-    const enableSpies = [
-      sinon.spy(InstrumentationBase.prototype, 'enable'),
-      sinon.spy(FetchInstrumentation.prototype, 'enable'),
-      sinon.spy(XMLHttpRequestInstrumentation.prototype, 'enable'),
-    ];
+    const enableSpies = [sinon.spy(InstrumentationBase.prototype, 'enable')];
     const customInstrumentation = new FakeInstrumentation();
 
     try {
@@ -678,8 +672,8 @@ describe('initSDK', () => {
 
   it('should skip a user-supplied OTel JS instrumentation and enable later instrumentations', () => {
     const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
-    const legacyOTelInstrumentation = {
-      instrumentationName: 'LegacyOTelInstrumentation',
+    const otelJSInstrumentation = {
+      instrumentationName: 'OTelJSInstrumentation',
       instrumentationVersion: '1.0.0',
       enable: sinon.spy(),
       disable: () => {},
@@ -687,7 +681,7 @@ describe('initSDK', () => {
       setMeterProvider: () => {},
       setConfig: () => {},
       getConfig: () => ({ enabled: false }),
-    } satisfies LegacyOTelInstrumentation;
+    } satisfies OTelJSInstrumentation;
     const laterInstrumentation = new FakeInstrumentation();
 
     const result = initSDK({
@@ -696,7 +690,7 @@ describe('initSDK', () => {
       diagLogger,
       instrumentations: [
         // JavaScript callers can pass one despite the option type.
-        legacyOTelInstrumentation as unknown as Instrumentation,
+        otelJSInstrumentation as unknown as Instrumentation,
         laterInstrumentation,
       ],
       defaultInstrumentationConfig: {
@@ -705,11 +699,11 @@ describe('initSDK', () => {
     });
 
     void expect(result).not.to.be.false;
-    void expect(legacyOTelInstrumentation.enable.called).to.be.false;
-    void expect(legacyOTelInstrumentation.setTracerProvider.called).to.be.false;
+    void expect(otelJSInstrumentation.enable.called).to.be.false;
+    void expect(otelJSInstrumentation.setTracerProvider.called).to.be.false;
     void expect(laterInstrumentation.isEnabled()).to.be.true;
     expect(diagLogger.messages('error')).to.include(
-      'skipped LegacyOTelInstrumentation: only OpenTelemetry Browser instrumentations are supported',
+      'skipped OTelJSInstrumentation: only OpenTelemetry Browser instrumentations are supported',
     );
   });
 
@@ -2799,9 +2793,8 @@ describe('isolated instances', () => {
     }
     await result.flush();
 
-    // The fetch instrumentation is constructed with enabled: false and started
-    // by registerInstrumentations once this instance's tracer provider is
-    // attached, so its spans record here rather than on the API's no-op tracer.
+    // The fetch instrumentation gets this instance's tracer provider through
+    // enable(), so its spans record here rather than on the API's no-op tracer.
     const fetchSpans = isolatedSpanExporter
       .getFinishedSpans()
       .filter(
