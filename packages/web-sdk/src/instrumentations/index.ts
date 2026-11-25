@@ -10,6 +10,10 @@ export { DOMStateInstrumentation } from './dom-state/index.ts';
 export { EmbraceInstrumentationBase } from './EmbraceInstrumentationBase/index.ts';
 export { ElementTimingInstrumentation } from './element-timing/index.ts';
 export { GlobalExceptionInstrumentation } from './exceptions/index.ts';
+export {
+  FetchInstrumentation,
+  type FetchInstrumentationConfig,
+} from './fetch/index.ts';
 export { FirstInteractionInstrumentation } from './first-interaction/index.ts';
 export { LoafInstrumentation } from './loaf/index.ts';
 export { MaxScrollDepthInstrumentation } from './max-scroll-depth/index.ts';

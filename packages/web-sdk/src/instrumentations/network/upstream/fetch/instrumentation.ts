@@ -1,0 +1,313 @@
+/*
+ * Copyright The OpenTelemetry Authors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * Copied from OpenTelemetry Browser
+ * https://github.com/open-telemetry/opentelemetry-browser/blob/60fbd296ea3db6261c823abfd4a6673c971c3c2e/packages/instrumentation/src/fetch/instrumentation.ts
+ * It differs so that the SDK can extend it: the config is a required
+ * parameter whose type is a type parameter, the scope name and version are
+ * constructor parameters, _createSpan is protected, the class is abstract with
+ * _endSpan and _addHeaders left to the subclass, and it registers no network
+ * contexts, which nothing in the SDK reads.
+ */
+
+import type { Attributes, Context, Span } from '@opentelemetry/api';
+import { context, SpanKind, trace } from '@opentelemetry/api';
+import { InstrumentationBase } from '@opentelemetry/browser-api';
+import {
+  ATTR_HTTP_REQUEST_METHOD,
+  ATTR_HTTP_REQUEST_METHOD_ORIGINAL,
+  ATTR_SERVER_ADDRESS,
+  ATTR_SERVER_PORT,
+  ATTR_URL_FULL,
+} from '@opentelemetry/semantic-conventions';
+import { isTracingSuppressed } from '../utils/isTracingSuppressed.ts';
+import {
+  getFetchBodyLength,
+  normalizeHttpRequestMethod,
+} from '../utils/request.ts';
+import { matchesUrl, parseUrl, serverPortFromUrl } from '../utils/url.ts';
+import { ATTR_HTTP_REQUEST_BODY_SIZE } from './semconv.ts';
+import type {
+  FetchError,
+  FetchInstrumentationConfig,
+  FetchResponse,
+} from './types.ts';
+
+export abstract class FetchInstrumentation<
+  ConfigType extends FetchInstrumentationConfig = FetchInstrumentationConfig,
+> extends InstrumentationBase<ConfigType> {
+  constructor(
+    config: ConfigType,
+    instrumentationName = '@opentelemetry/browser-instrumentation/fetch',
+    instrumentationVersion = '0.12.1',
+  ) {
+    super(instrumentationName, instrumentationVersion, config);
+  }
+
+  protected override _init(): void {
+    try {
+      // `_wrap` throws if a third-party script has locked globalThis.fetch via
+      // Object.defineProperty(window, 'fetch', { configurable: false, ... }).
+      this._wrap(globalThis, 'fetch', this._patchConstructor());
+    } catch (err) {
+      throw new Error(
+        `Failed to patch globalThis.fetch: ${this._toError(err).message}`,
+        { cause: err },
+      );
+    }
+  }
+
+  /**
+   * Returns the wrapper for `globalThis.fetch`.
+   */
+  private _patchConstructor(): (original: typeof fetch) => typeof fetch {
+    return (original) => {
+      const instrumentation = this;
+
+      return function patchConstructor(
+        this: typeof globalThis,
+        ...args: Parameters<typeof fetch>
+      ): Promise<Response> {
+        // Exporters suppress tracing around their own requests. Pass those
+        // through untouched, so hooks and propagators never see them.
+        if (
+          !instrumentation.isEnabled() ||
+          isTracingSuppressed(context.active())
+        ) {
+          return original.apply(this, args);
+        }
+
+        try {
+          const instrConfig = instrumentation._config;
+          const url = parseUrl(
+            args[0] instanceof Request ? args[0].url : String(args[0]),
+          ).href;
+
+          const shouldIgnoreUrl = matchesUrl(url, instrConfig.ignoreUrls);
+          if (shouldIgnoreUrl) {
+            return original.apply(this, args);
+          }
+
+          // Per the Fetch spec, when fetch() is called with a Request object
+          // and a separate init object, the init properties override the
+          // Request's properties. Merge them into a new Request so that
+          // downstream consumers (hooks, header injection, the actual fetch
+          // call) see the correct final values.
+          // See: https://developer.mozilla.org/en-US/docs/Web/API/Request/Request#parameters
+          let options: Request | RequestInit;
+          if (args[0] instanceof Request) {
+            options = args[1] != null ? new Request(args[0], args[1]) : args[0];
+          } else {
+            options = args[1] || {};
+          }
+
+          const createdSpan = instrumentation._createSpan(url, options);
+          if (instrConfig.measureRequestSize) {
+            getFetchBodyLength(...args)
+              .then((bodyLength) => {
+                if (typeof bodyLength === 'number') {
+                  createdSpan.setAttribute(
+                    ATTR_HTTP_REQUEST_BODY_SIZE,
+                    bodyLength,
+                  );
+                }
+              })
+              .catch((error) => {
+                instrumentation._diag.warn('getFetchBodyLength', error);
+              });
+          }
+
+          function endSpanOnError(span: Span, error: FetchError) {
+            instrumentation._applyAttributesAfterFetch(span, options, error);
+            instrumentation._endSpan(span, {
+              status: error.status,
+              error: error.name || error.message,
+              aborted: error.name === 'AbortError',
+            });
+          }
+
+          function endSpanOnSuccess(span: Span, response: Response) {
+            instrumentation._applyAttributesAfterFetch(span, options, response);
+            instrumentation._endSpan(span, response);
+          }
+
+          function onSuccess(span: Span, response: Response): Response {
+            try {
+              // Clone the response and eagerly consume the clone to detect
+              // when the body transfer completes.  The original response is
+              // returned to the caller untouched so that it passes internal
+              // brand-checks required by APIs such as
+              // WebAssembly.compileStreaming.
+              // It consumes the entire body even if the user cancels reading it
+              // from the original response. But it does work with `AbortController.abort()`
+              // because it aborts the underlying fetch cancelling the original and clone streams
+              // ref: https://github.com/open-telemetry/opentelemetry-js/pull/6521
+              const resClone = response.clone();
+              const body = resClone.body;
+              if (body) {
+                const reader = body.getReader();
+
+                const read = (): void => {
+                  reader.read().then(
+                    ({ done }) => {
+                      try {
+                        if (done) {
+                          endSpanOnSuccess(span, response);
+                        } else {
+                          read();
+                        }
+                      } catch (e) {
+                        instrumentation._diag.error(
+                          'Failed to finalize span after body read',
+                          e,
+                        );
+                        instrumentation._endSpan(span, {
+                          status: response.status,
+                        });
+                      }
+                    },
+                    (error) => {
+                      try {
+                        endSpanOnError(span, {
+                          name: error?.name,
+                          message: error?.message,
+                          status: response.status,
+                        });
+                      } catch (e) {
+                        instrumentation._diag.error(
+                          'Failed to end span after body read rejected',
+                          e,
+                        );
+                        instrumentation._endSpan(span, {
+                          status: response.status,
+                        });
+                      }
+                    },
+                  );
+                };
+                read();
+              } else {
+                // some older browsers don't have .body implemented
+                endSpanOnSuccess(span, response);
+              }
+            } catch (error) {
+              instrumentation._diag.error(
+                'Failed to read fetch response body',
+                error,
+              );
+              instrumentation._endSpan(span, { status: response.status });
+            }
+            return response;
+          }
+
+          function onError(span: Span, error: FetchError): never {
+            try {
+              endSpanOnError(span, error);
+            } catch (e: unknown) {
+              // endSpanOnError failed — fall back to ending the span directly.
+              // No `status`: no response was ever received for this request.
+              instrumentation._diag.error(
+                'Failed to end span on fetch error',
+                e,
+              );
+              instrumentation._endSpan(span, {});
+            }
+            throw error;
+          }
+
+          const fetchContext = trace.setSpan(context.active(), createdSpan);
+          return context.with(fetchContext, () => {
+            // Call request hook before injection so hooks cannot tamper with propagation headers.
+            // Also, this means the hook will see `options.headers` in the same type as passed in,
+            // rather than as a `Headers` instance set by `_addHeaders()`.
+            instrumentation._callRequestHook(createdSpan, options);
+            options = instrumentation._addHeaders(options, url, fetchContext);
+
+            return original
+              .apply(
+                globalThis,
+                options instanceof Request ? [options] : [url, options],
+              )
+              .then(
+                onSuccess.bind(globalThis, createdSpan),
+                onError.bind(globalThis, createdSpan),
+              );
+          });
+        } catch (e: unknown) {
+          instrumentation._diag.error('Failed to instrument fetch request', e);
+        }
+        return original.apply(this, args);
+      };
+    };
+  }
+
+  /**
+   * Creates a new span
+   */
+  protected _createSpan(
+    url: string,
+    options: Partial<Request | RequestInit> = {},
+  ): Span {
+    const attributes = {} as Attributes;
+    const parsedUrl = parseUrl(url);
+    const origMethod = options.method;
+    const normMethod = normalizeHttpRequestMethod(options.method || 'GET');
+    const serverPort = serverPortFromUrl(parsedUrl);
+    const name = normMethod;
+    const { sanitizeUrl } = this._config;
+
+    attributes[ATTR_HTTP_REQUEST_METHOD] = normMethod;
+    attributes[ATTR_URL_FULL] = sanitizeUrl ? sanitizeUrl(url) : url;
+    attributes[ATTR_SERVER_ADDRESS] = parsedUrl.hostname;
+    if (serverPort) {
+      attributes[ATTR_SERVER_PORT] = serverPort;
+    }
+    if (origMethod && origMethod !== normMethod) {
+      attributes[ATTR_HTTP_REQUEST_METHOD_ORIGINAL] = origMethod;
+    }
+
+    return this.tracer.startSpan(name, {
+      kind: SpanKind.CLIENT,
+      attributes,
+    });
+  }
+
+  protected abstract _endSpan(span: Span, response: FetchResponse): void;
+
+  private _applyAttributesAfterFetch(
+    span: Span,
+    request: Request | RequestInit,
+    result: Response | FetchError,
+  ) {
+    const applyCustomAttributesOnSpan =
+      this._config.applyCustomAttributesOnSpan;
+    if (applyCustomAttributesOnSpan) {
+      this._safeExecute('applyCustomAttributesOnSpan hook failed', () =>
+        applyCustomAttributesOnSpan(span, request, result),
+      );
+    }
+  }
+
+  /**
+   * Calls the request hook if defined
+   */
+  private _callRequestHook(span: Span, request: Request | RequestInit) {
+    const requestHook = this._config.requestHook;
+
+    if (requestHook) {
+      this._safeExecute('requestHook failed', () => requestHook(span, request));
+    }
+  }
+
+  /**
+   * Returns the options to send, a copy when the caller passed an init object.
+   */
+  protected abstract _addHeaders(
+    options: Request | RequestInit,
+    url: string,
+    ctx: Context,
+  ): Request | RequestInit;
+}
