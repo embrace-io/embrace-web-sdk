@@ -437,6 +437,22 @@ the span's creation (see `EmbraceTracerProvider` below). Span start and end are
 converted explicitly and never get that anchoring, so raw-offset events would
 drift out of their own span's bounds.
 
+#### FetchInstrumentation
+
+One CLIENT span per traced `fetch()` call: the OpenTelemetry Browser fetch
+instrumentation, with spans in the shape of the OTel JS one. Unlike document
+load, its start and end are `Date.now()` values, so raw offsets are right here:
+the span anchors them to `Date.now()` as of its creation, which keeps the
+events inside the span.
+
+| Telemetry field                                    | Source                                     | Method                                                                   |
+| -------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------ |
+| span start                                         | — (the call)                               | none: `EmbraceExtendedSpan.start()` uses `Date.now()`                    |
+| span end                                           | the end of the response body, or the error | `Date.now()` then, passed to `end()` after the 300ms wait for the entry  |
+| network span events (`fetchStart` … `responseEnd`) | the matching resource timing entry         | raw offset to `addEvent`, converted by the span                          |
+| `CORS Preflight` child span start, end and events  | the preflight's resource timing entry      | raw offsets, converted by the span                                       |
+| window for matching the resource timing entry      | —                                          | `performance.now()` at the call and at the end, the frame of the entries |
+
 ### Instrumentations outside both frames
 
 These handle no origin-relative offsets at all — only pure durations,
