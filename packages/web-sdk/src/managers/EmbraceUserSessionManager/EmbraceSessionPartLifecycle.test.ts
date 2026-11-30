@@ -1828,6 +1828,81 @@ describe('EmbraceUserSessionManager session part lifecycle', () => {
       });
     });
 
+    const storedUserSession = () =>
+      JSON.parse(localStorage.getItem(STATE_KEY) as string) as {
+        userSessionStartTs: number;
+        userSessionMaxEndTs: number;
+        userSessionMaxDurationSeconds: number;
+        userSessionEndTs?: number;
+      };
+
+    it("starts the next user session at the other tab's end, while this tab's parts keep their own times", () => {
+      setUpTabs();
+      thisTab.startSessionPartInternal({ reason: 'init' });
+      clock.tick(1000);
+      // The other tab has no part open, so it doesn't start the next user
+      // session.
+      otherTab.endUserSession();
+      const { userSessionEndTs } = storedUserSession();
+      // The end reaches this tab a little later.
+      clock.tick(20);
+      const reactionTs = perf.getNow();
+
+      deliverOtherTabWrites();
+
+      const [ended] = memoryExporter.getFinishedSpans();
+      expect(hrTimeToMilliseconds(ended.endTime)).to.equal(reactionTs);
+      expect(
+        thisTab.getUserSessionAttributes()?.['emb.user_session_start_ts'],
+      ).to.equal(userSessionEndTs);
+      const next = storedUserSession();
+      expect(next.userSessionStartTs).to.equal(userSessionEndTs);
+      expect(next.userSessionMaxEndTs).to.equal(
+        (userSessionEndTs as number) +
+          next.userSessionMaxDurationSeconds * 1000,
+      );
+    });
+
+    it("starts the next user session at the other tab's end when that tab's clock puts it in this tab's future", () => {
+      setUpTabs();
+      thisTab.startSessionPartInternal({ reason: 'init' });
+      clock.tick(1000);
+      const endTs = perf.getNow() + 500;
+      otherTabStorage.setItem(
+        STATE_KEY,
+        JSON.stringify({
+          ...storedUserSession(),
+          ended: true,
+          endReason: 'manual',
+          userSessionEndTs: endTs,
+          inactivityDeadlineTs: endTs,
+          userSessionProperties: {},
+        }),
+      );
+
+      deliverOtherTabWrites();
+
+      const [ended] = memoryExporter.getFinishedSpans();
+      expect(hrTimeToMilliseconds(ended.endTime)).to.equal(perf.getNow());
+      expect(
+        thisTab.getUserSessionAttributes()?.['emb.user_session_start_ts'],
+      ).to.equal(endTs);
+    });
+
+    it('starts the next user session at its own rollover when the end reaches it after the clock-skew tolerance', () => {
+      setUpTabs();
+      thisTab.startSessionPartInternal({ reason: 'init' });
+      otherTab.endUserSession();
+      clock.tick(60 * 1000 + 1);
+      const reactionTs = perf.getNow();
+
+      deliverOtherTabWrites();
+
+      expect(
+        thisTab.getUserSessionAttributes()?.['emb.user_session_start_ts'],
+      ).to.equal(reactionTs);
+    });
+
     it("keeps the user session while another tab is active, past the deadline this tab's part end wrote", () => {
       setUpTabs();
       thisTab.startSessionPartInternal({ reason: 'init' });
@@ -2670,6 +2745,110 @@ describe('EmbraceUserSessionManager session part lifecycle', () => {
         'emb.session_part_number',
         2,
       );
+    });
+  });
+
+  describe('next user session start', () => {
+    // Every read of the clock moves it forward, as time passes while a
+    // rollover runs.
+    const createAdvancingPerf = () => {
+      const advancingPerf = new MockPerformanceManager(clock);
+      const getNow = advancingPerf.getNow;
+      let reads = 0;
+
+      advancingPerf.getNow = () => getNow() + reads++;
+
+      return advancingPerf;
+    };
+
+    const createTab = (tabPerf: PerformanceManager) =>
+      new EmbraceUserSessionManager({
+        sessionPartCounters: counters,
+        diag,
+        storage,
+        limitManager,
+        perf: tabPerf,
+        visibilityDoc: window.document,
+        dynamicConfigManager: createTestDynamicConfigManager({
+          userSessionMaxDurationSeconds: 3600,
+          userSessionInactivityTimeoutSeconds: 3600,
+          userSessionForegroundInactivityTimeoutSeconds: 3600,
+        }),
+      });
+
+    const storedUserSession = () =>
+      JSON.parse(
+        inMemoryStorage.getItem('embrace_user_session_state') as string,
+      ) as { userSessionStartTs: number; userSessionMaxEndTs: number };
+
+    it("starts a new user session at its first part's start", () => {
+      // An epoch time, so the span's start reads as one rather than as an
+      // offset from the time origin.
+      clock.setSystemTime(1_700_000_000_000);
+      const tab = createTab(createAdvancingPerf());
+      tab.startSessionPartInternal({ reason: 'init' });
+      const userSessionStartTs =
+        tab.getUserSessionAttributes()?.['emb.user_session_start_ts'];
+
+      tab.endSessionPartInternal({ reason: 'background' });
+
+      expect(
+        hrTimeToMilliseconds(memoryExporter.getFinishedSpans()[0].startTime),
+      ).to.equal(userSessionStartTs);
+    });
+
+    it('starts the next user session at the rollover after a manual end', () => {
+      const tab = createTab(createAdvancingPerf());
+      tab.startSessionPartInternal({ reason: 'init' });
+      clock.tick(1000);
+
+      tab.endUserSession();
+
+      const rolloverTs = hrTimeToMilliseconds(
+        memoryExporter.getFinishedSpans()[0].endTime,
+      );
+      expect(
+        tab.getUserSessionAttributes()?.['emb.user_session_start_ts'],
+      ).to.equal(rolloverTs);
+      expect(storedUserSession()).to.include({
+        userSessionStartTs: rolloverTs,
+        userSessionMaxEndTs: rolloverTs + 3600 * 1000,
+      });
+    });
+
+    it('starts the next user session at the rollover after a max-duration end', () => {
+      const tab = createTab(createAdvancingPerf());
+      tab.startSessionPartInternal({ reason: 'init' });
+
+      clock.tick(3600 * 1000);
+
+      const [ended] = memoryExporter.getFinishedSpans();
+      expect(ended.attributes).to.include({
+        'emb.user_session_termination_reason': 'max_duration_reached',
+      });
+      const rolloverTs = hrTimeToMilliseconds(ended.endTime);
+      expect(
+        tab.getUserSessionAttributes()?.['emb.user_session_start_ts'],
+      ).to.equal(rolloverTs);
+      expect(storedUserSession().userSessionMaxEndTs).to.equal(
+        rolloverTs + 3600 * 1000,
+      );
+    });
+
+    it('starts a user session created after a gap at its first part, not at the end', () => {
+      const tab = createTab(perf);
+      tab.startSessionPartInternal({ reason: 'init' });
+      tab.endSessionPartInternal({ reason: 'background' });
+      // With no part open, nothing starts the next user session.
+      tab.endUserSession();
+      // Within the clock-skew tolerance: only a rollover starts at the end.
+      clock.tick(10 * 1000);
+
+      tab.startSessionPartInternal({ reason: 'foreground' });
+
+      expect(
+        tab.getUserSessionAttributes()?.['emb.user_session_start_ts'],
+      ).to.equal(perf.getNow());
     });
   });
 

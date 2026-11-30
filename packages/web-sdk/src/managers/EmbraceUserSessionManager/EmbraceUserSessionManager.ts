@@ -54,6 +54,7 @@ import {
 import type { LimitManagerInternal } from '../EmbraceLimitManager/index.ts';
 import { EmbraceExtendedSpan } from '../EmbraceTraceManager/EmbraceExtendedSpan.ts';
 import {
+  CLOCK_SKEW_TOLERANCE_MS,
   DEFAULT_ACTIVITY_EVENTS,
   DEFAULT_ACTIVITY_THROTTLE_MS,
   DEFAULT_USER_SESSION_FOREGROUND_INACTIVITY_TIMEOUT_SECONDS,
@@ -408,8 +409,15 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
 
     const activeSessionPartId = generateUUID();
     const previouslyRecordedCounts = this._nextSessionPartCounts;
+    // Explicit, so the part starts and ends on the same clock, and its user
+    // session, when it creates one, starts at the same time.
+    const startTimeEpochMillis = timestamp ?? this._perf.getNow();
 
-    this._beginUserSessionForPartStart(activeSessionPartId);
+    this._beginUserSessionForPartStart(
+      activeSessionPartId,
+      startTimeEpochMillis,
+      reason === 'user_session_rollover',
+    );
 
     const attributes: Attributes = {
       ...this.getUserSessionAttributes(),
@@ -422,8 +430,6 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
     };
 
     this._activeSessionPartId = activeSessionPartId;
-    // Explicit, so the part starts and ends on the same clock.
-    const startTimeEpochMillis = timestamp ?? this._perf.getNow();
     let span: EmbraceExtendedSpan;
     try {
       span = EmbraceExtendedSpan.from(
@@ -575,7 +581,7 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
         this._userSessionStore.write(
           createEndedUserSessionState(
             stored,
-            now,
+            partEndTs,
             userSessionEndReason,
             finalSessionPartId,
           ),
@@ -757,7 +763,10 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
    * timer. Rotating writes the user-session number counter; the caller
    * persists the state row.
    */
-  private _loadOrCreateUserSessionState(now: number): {
+  private _loadOrCreateUserSessionState(
+    timestamp: number,
+    isRollover = false,
+  ): {
     state: UserSessionState;
     created: boolean;
   } {
@@ -767,7 +776,7 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
       !state ||
       isUserSessionEnded(
         state,
-        now,
+        timestamp,
         this._userSessionStore.readLastActivity()?.ts ?? null,
       )
     ) {
@@ -800,7 +809,11 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
         userSessionForegroundInactivityTimeoutSeconds,
       } = this._resolveUserSessionDurations();
       state = createUserSessionState({
-        now,
+        now: this._resolveUserSessionStartTs(
+          predecessor,
+          timestamp,
+          isRollover,
+        ),
         userSessionId: predecessor?.nextUserSessionId,
         previousUserSessionId: this._previousUserSessionId,
         previousFinalSessionPartId: predecessor
@@ -818,8 +831,27 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
     // Re-armed on every call, part starts included: timers don't count time
     // asleep, so one armed before a sleep would fire late by the time slept.
     // Re-arming from now keeps it due at userSessionMaxEndTs.
-    this._setupMaxDurationTimer(state, now);
+    this._setupMaxDurationTimer(state, this._perf.getNow());
     return { state, created };
+  }
+
+  // A rollover follows its predecessor's end right away, so the next user
+  // session starts at that end, the same in every tab that rolls over from it,
+  // while each tab's parts keep their own times. Any other part start, or a
+  // rollover further than the clock-skew tolerance from the end, starts it at
+  // the part's start, so a gap between user sessions is never folded in.
+  private _resolveUserSessionStartTs(
+    predecessor: UserSessionState | null,
+    partStartTs: number,
+    isRollover: boolean,
+  ): number {
+    const endTs = predecessor?.ended ? predecessor.userSessionEndTs : undefined;
+
+    return isRollover &&
+      endTs !== undefined &&
+      Math.abs(partStartTs - endTs) <= CLOCK_SKEW_TOLERANCE_MS
+      ? endTs
+      : partStartTs;
   }
 
   /**
@@ -827,9 +859,15 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
    * `_loadOrCreateUserSessionState` to provide a non-null, non-expired state,
    * so `getUserSessionAttributes()` is guaranteed non-null after this.
    */
-  private _beginUserSessionForPartStart(sessionPartId: string): void {
-    const now = this._perf.getNow();
-    const { state } = this._loadOrCreateUserSessionState(now);
+  private _beginUserSessionForPartStart(
+    sessionPartId: string,
+    startTimeEpochMillis: number,
+    isRollover: boolean,
+  ): void {
+    const { state } = this._loadOrCreateUserSessionState(
+      startTimeEpochMillis,
+      isRollover,
+    );
 
     const partState = {
       ...state,
@@ -943,9 +981,9 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
       // The paired end/start share one boundary timestamp so the consecutive
       // part spans tile without an artificial gap. Real gaps in the part
       // timeline (page load, hidden tab) stay meaningful because those paths
-      // start a part without passing a timestamp. The timestamp anchors the
-      // spans only; user-session state and timers always use the actual call
-      // time.
+      // start a part without passing a timestamp. The next user session is
+      // created at the same timestamp, so its first part doesn't start before
+      // it; timers use the actual call time.
       const boundaryTimestamp = this._perf.getNow();
       this.endSessionPartInternal({
         reason: 'user_session_ended',
@@ -957,7 +995,7 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
       // another tab started after this part did, which the part end leaves
       // alone.
       if (userSessionEndReason === 'manual') {
-        this._endStoredUserSession(userSessionEndReason);
+        this._endStoredUserSession(userSessionEndReason, boundaryTimestamp);
       }
 
       this.startSessionPartInternal({
@@ -974,6 +1012,7 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
 
   private _endStoredUserSession(
     userSessionEndReason: UserSessionEndReason,
+    endTs = this._perf.getNow(),
   ): void {
     const stored = this._readCurrentUserSession();
 
@@ -982,7 +1021,7 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
       this._userSessionStore.write(
         createEndedUserSessionState(
           stored,
-          this._perf.getNow(),
+          endTs,
           userSessionEndReason,
           this._userSessionStore.readFinalSessionPartId(stored.userSessionId),
         ),

@@ -71,6 +71,13 @@ const receivedPart = async (
   return received[receivedUserSessionId]?.[receivedSessionPartId];
 };
 
+const receivedParts = async (receivedUserSessionId: string) => {
+  const response = await fetch('http://localhost:3001/received-spans');
+  const received = (await response.json()) as ReceivedSpans;
+
+  return Object.values(received[receivedUserSessionId] ?? {});
+};
+
 const receivedEndReason = async (
   receivedUserSessionId: string,
   receivedSessionPartId: string,
@@ -175,12 +182,42 @@ test.describe('Cross-tab user sessions', () => {
 
     await expect
       .poll(() => receivedPart(firstUserSessionId, thisTabPartId))
-      .toEqual({
+      .toMatchObject({
         endReason: 'user_session_ended',
         terminationReason: 'manual',
       });
-    expect(await receivedPart(firstUserSessionId, otherTabPartId)).toEqual({
-      endReason: 'background',
-    });
+    const otherTabPart = await receivedPart(firstUserSessionId, otherTabPartId);
+    expect(otherTabPart?.endReason).toBe('background');
+    expect(otherTabPart?.terminationReason).toBeUndefined();
+  });
+
+  test('starts the next user session at the rollover in every tab, so its parts agree on its start', async ({
+    context,
+  }) => {
+    const thisTab = await openTab(context);
+    const otherTab = await openTab(context);
+    const firstUserSessionId = await userSessionId(thisTab);
+
+    await thisTab.evaluate(() => window.EMBRACE_SDK.session.endUserSession());
+    await expect
+      .poll(() => userSessionId(otherTab))
+      .not.toBe(firstUserSessionId);
+    const nextUserSessionId = (await userSessionId(thisTab)) as string;
+    expect(await userSessionId(otherTab)).toBe(nextUserSessionId);
+    await hideTab(thisTab);
+    await hideTab(otherTab);
+
+    await expect
+      .poll(async () => (await receivedParts(nextUserSessionId)).length)
+      .toBe(2);
+    const parts = await receivedParts(nextUserSessionId);
+    const { userSessionStartTs } = parts[0];
+    for (const part of parts) {
+      expect(part.userSessionStartTs).toBe(userSessionStartTs);
+      // Allows for the nanosecond conversion of the span's start.
+      expect(part.startTimeMs).toBeGreaterThanOrEqual(
+        (userSessionStartTs as number) - 0.01,
+      );
+    }
   });
 });

@@ -106,9 +106,16 @@ const recordSpans = (request: OtlpJson<IExportTraceServiceRequest>) => {
   const sessionPartSpan = resourceSpans?.[0]?.scopeSpans?.[0]?.spans?.find(
     (span) => span.name === 'emb-session-part',
   );
+  const attributeValue = (key: string) =>
+    (sessionPartSpan?.attributes ?? []).find((attr) => attr.key === key)?.value;
   const stringAttribute = (key: string) =>
-    (sessionPartSpan?.attributes ?? []).find((attr) => attr.key === key)?.value
-      ?.stringValue ?? undefined;
+    attributeValue(key)?.stringValue ?? undefined;
+  const numberAttribute = (key: string) => {
+    const value = attributeValue(key);
+    const number = value?.doubleValue ?? value?.intValue;
+
+    return number === undefined ? undefined : Number(number);
+  };
   const userSessionId = stringAttribute('emb.user_session_id');
 
   if (sessionPartSpan && !userSessionId) {
@@ -135,6 +142,8 @@ const recordSpans = (request: OtlpJson<IExportTraceServiceRequest>) => {
           terminationReason: stringAttribute(
             'emb.user_session_termination_reason',
           ),
+          userSessionStartTs: numberAttribute('emb.user_session_start_ts'),
+          startTimeMs: Number(sessionPartSpan.startTimeUnixNano) / 1e6,
         };
       }
       logReceivedSessionPartSpan(resourceSpans, sessionPartSpan, userSessionId);

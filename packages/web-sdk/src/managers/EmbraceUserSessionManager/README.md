@@ -167,12 +167,18 @@ engaged part start, storage holds the ended user session and the getters report
 none. On that start the manager reads the stored state; if it is missing,
 expired or ended, it creates the next user session from it: the stored
 user session's `nextUserSessionId` as the ID, its number plus one, and its ID as
-the previous ID. Every tab that creates the successor therefore creates the same
-one. With no predecessor, or one stored by an SDK version without
-`nextUserSessionId`, the ID is random, and with no predecessor the number comes
-from the `embrace_user_session_number` counter. It then marks a part active,
-persists the state, arms the max-duration timer, and starts reserving the
-part's counters (see [Session part counters](#session-part-counters)).
+the previous ID. Every tab that creates the successor therefore gives it the
+same ID, number and previous ID. The next user session starts at the part's
+start, so its first part never starts before it. One created by a rollover
+starts at the ended marker's end time instead, which for the tab that ended it
+is the rollover's own boundary, so tabs rolling over from the same end agree on
+its start time and max end (see
+[Reacting to other tabs](#reacting-to-other-tabs)). With no predecessor, or one
+stored by an SDK version without `nextUserSessionId`, the ID is random, and with
+no predecessor the number comes from the `embrace_user_session_number` counter.
+It then marks a part active, persists the state, arms the max-duration timer,
+and starts reserving the part's counters (see
+[Session part counters](#session-part-counters)).
 
 ### Expiry
 
@@ -241,15 +247,16 @@ through a rollover.
 | `inactivity`           | Foreground inactivity timer fires while a part is active and no tab had activity within `userSessionInactivityTimeoutSeconds`. | Yes, stamped as the user-session termination reason on the final part span, paired with that part's `web_foreground_inactivity` end reason. When the inactivity deadline is instead found expired at the next part start (no part was active to run the timer), the prior part span has already been exported, so no reason is stamped. |
 
 On rollover the manager samples one boundary timestamp, ends the active part
-with that timestamp, marks the stored user session as ended, and starts
+with that timestamp, marks the stored user session as ended at it, and starts
 the next part with the same timestamp so the two part spans tile without a gap.
-The follow-up start creates the next user session if the tab is still engaged,
-or silently no-ops if not (the next engagement event will create it).
+The follow-up start creates the next user session at that timestamp if the tab
+is still engaged, or silently no-ops if not (the next engagement event will
+create it).
 
 An ended user session stays in storage as an ended marker: the same row with
 `ended: true`, `endReason` set to the `UserSessionEndReason`,
-`finalSessionPartId` set to the final part, `inactivityDeadlineTs` set to the
-end time, and no properties. A tab that missed
+`finalSessionPartId` set to the final part, `userSessionEndTs` and
+`inactivityDeadlineTs` set to the end time, and no properties. A tab that missed
 the end can still create the same successor from it, other tabs end their parts
 with the same reason, and SDK versions that don't know `ended` read it as
 expired.
@@ -419,7 +426,14 @@ already follow storage. With a part open:
   with the termination reason from the ended marker when it's the final part.
   After a manual or max-duration end, the next part starts right away with
   `user_session_rollover`, in the next user session, created from the ended
-  one if no tab has written it yet.
+  one if no tab has written it yet. Each tab's parts keep its own times, but a
+  next user session created by a rollover starts at the marker's end time
+  (`userSessionEndTs`), so every tab rolling over from the same end creates it
+  with the same start time and max end. When the end is more than the
+  clock-skew tolerance (1 minute) from the rollover, for example because the
+  tab learns of it late, the next user session starts at the rollover instead.
+  Only rollovers use the end time: a user session created at any other part
+  start, after a gap, starts at that part's start.
 - When another user session replaces the part's without its end reaching this
   tab, the part ends with `user_session_ended`, as a max-duration end when its
   user session is past its max end, and the next part starts in the stored user

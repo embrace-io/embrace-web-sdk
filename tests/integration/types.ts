@@ -2,6 +2,9 @@ type SessionPartInfo = {
   endReason?: string;
   /** Only the final session part carries one. */
   terminationReason?: string;
+  userSessionStartTs?: number;
+  /** The session part span's start, in epoch milliseconds. */
+  startTimeMs?: number;
 };
 
 type ReceivedSpans = Record<string, Record<string, SessionPartInfo>>;
