@@ -220,4 +220,54 @@ test.describe('Cross-tab user sessions', () => {
       );
     }
   });
+
+  test('starts the next user session at the max end in tabs whose max-duration timers fire together', async ({
+    context,
+  }) => {
+    const thisTab = await openTab(context);
+    // The user session reaches its max end in a few seconds. Each tab arms its
+    // timer for it when it loads.
+    const userSessionMaxEndTs = await thisTab.evaluate((key) => {
+      const state = JSON.parse(localStorage.getItem(key) as string) as {
+        userSessionMaxEndTs: number;
+      };
+
+      state.userSessionMaxEndTs = Date.now() + 5000;
+      localStorage.setItem(key, JSON.stringify(state));
+
+      return state.userSessionMaxEndTs;
+    }, STATE_KEY);
+    await thisTab.reload();
+    await thisTab.waitForFunction(() => Boolean(window.EMBRACE_SDK));
+    const otherTab = await openTab(context);
+    const firstUserSessionId = (await userSessionId(thisTab)) as string;
+
+    await expect
+      .poll(() => userSessionId(thisTab), { timeout: 15_000 })
+      .not.toBe(firstUserSessionId);
+    await expect
+      .poll(() => userSessionId(otherTab))
+      .not.toBe(firstUserSessionId);
+    const nextUserSessionId = (await userSessionId(thisTab)) as string;
+    expect(await userSessionId(otherTab)).toBe(nextUserSessionId);
+    await hideTab(thisTab);
+    await hideTab(otherTab);
+
+    await expect
+      .poll(async () => (await receivedParts(nextUserSessionId)).length)
+      .toBe(2);
+    for (const part of await receivedParts(nextUserSessionId)) {
+      expect(part.userSessionStartTs).toBe(userSessionMaxEndTs);
+    }
+    const endedParts = async () =>
+      (await receivedParts(firstUserSessionId)).filter(
+        (part) => part.endReason === 'user_session_ended',
+      );
+    await expect.poll(async () => (await endedParts()).length).toBe(2);
+    expect(
+      (await endedParts()).filter(
+        (part) => part.terminationReason === 'max_duration_reached',
+      ),
+    ).toHaveLength(1);
+  });
 });

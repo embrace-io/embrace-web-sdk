@@ -170,9 +170,11 @@ user session's `nextUserSessionId` as the ID, its number plus one, and its ID as
 the previous ID. Every tab that creates the successor therefore gives it the
 same ID, number and previous ID. The next user session starts at the part's
 start, so its first part never starts before it. One created by a rollover
-starts at the ended marker's end time instead, which for the tab that ended it
-is the rollover's own boundary, so tabs rolling over from the same end agree on
-its start time and max end (see
+starts at the ended user session's end instead: its max end after a
+max-duration end, otherwise the ended marker's end time, which for the tab that
+ended it is the rollover's own boundary. Tabs rolling over from the same end
+therefore agree on its start time and max end, even when several tabs'
+max-duration timers fire together (see
 [Reacting to other tabs](#reacting-to-other-tabs)). With no predecessor, or one
 stored by an SDK version without `nextUserSessionId`, the ID is random, and with
 no predecessor the number comes from the `embrace_user_session_number` counter.
@@ -249,9 +251,9 @@ through a rollover.
 On rollover the manager samples one boundary timestamp, ends the active part
 with that timestamp, marks the stored user session as ended at it, and starts
 the next part with the same timestamp so the two part spans tile without a gap.
-The follow-up start creates the next user session at that timestamp if the tab
-is still engaged, or silently no-ops if not (the next engagement event will
-create it).
+The follow-up start creates the next user session at that timestamp, or at the
+ended user session's max end after a max-duration end, if the tab is still
+engaged, or silently no-ops if not (the next engagement event will create it).
 
 An ended user session stays in storage as an ended marker: the same row with
 `ended: true`, `endReason` set to the `UserSessionEndReason`,
@@ -427,13 +429,17 @@ already follow storage. With a part open:
   After a manual or max-duration end, the next part starts right away with
   `user_session_rollover`, in the next user session, created from the ended
   one if no tab has written it yet. Each tab's parts keep its own times, but a
-  next user session created by a rollover starts at the marker's end time
-  (`userSessionEndTs`), so every tab rolling over from the same end creates it
-  with the same start time and max end. When the end is more than the
-  clock-skew tolerance (1 minute) from the rollover, for example because the
-  tab learns of it late, the next user session starts at the rollover instead.
-  Only rollovers use the end time: a user session created at any other part
-  start, after a gap, starts at that part's start.
+  next user session created by a rollover starts at the ended user session's
+  end, so every tab rolling over from the same end creates it with the same
+  start time and max end. After a max-duration end that's the max end
+  (`userSessionMaxEndTs`): every tab's timer fires for it at about the same
+  moment, and each can write its own end time before seeing another's. After a
+  manual end it's the marker's end time (`userSessionEndTs`). When the end is
+  more than the clock-skew tolerance (1 minute) from the rollover, for example
+  because the tab learns of it late or its timer fired late, the next user
+  session starts at the rollover instead. Only rollovers use the end time: a
+  user session created at any other part start, after a gap, starts at that
+  part's start.
 - When another user session replaces the part's without its end reaching this
   tab, the part ends with `user_session_ended`, as a max-duration end when its
   user session is past its max end, and the next part starts in the stored user

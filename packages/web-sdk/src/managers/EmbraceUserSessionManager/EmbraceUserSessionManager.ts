@@ -837,18 +837,26 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
 
   // A rollover follows its predecessor's end right away, so the next user
   // session starts at that end, the same in every tab that rolls over from it,
-  // while each tab's parts keep their own times. Any other part start, or a
-  // rollover further than the clock-skew tolerance from the end, starts it at
-  // the part's start, so a gap between user sessions is never folded in.
+  // while each tab's parts keep their own times. A max-duration end counts from
+  // the max end: every tab's timer fires for it at about the same moment, and
+  // each can write its own end before seeing another's. Any other part start,
+  // or a rollover further than the clock-skew tolerance from the end, starts it
+  // at the part's start, so a gap between user sessions is never folded in.
   private _resolveUserSessionStartTs(
     predecessor: UserSessionState | null,
     partStartTs: number,
     isRollover: boolean,
   ): number {
-    const endTs = predecessor?.ended ? predecessor.userSessionEndTs : undefined;
+    if (!isRollover || !predecessor?.ended) {
+      return partStartTs;
+    }
 
-    return isRollover &&
-      endTs !== undefined &&
+    const endTs =
+      predecessor.endReason === 'max_duration_reached'
+        ? predecessor.userSessionMaxEndTs
+        : predecessor.userSessionEndTs;
+
+    return endTs !== undefined &&
       Math.abs(partStartTs - endTs) <= CLOCK_SKEW_TOLERANCE_MS
       ? endTs
       : partStartTs;

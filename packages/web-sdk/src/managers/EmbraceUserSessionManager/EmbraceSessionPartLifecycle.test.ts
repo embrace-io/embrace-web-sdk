@@ -1889,6 +1889,35 @@ describe('EmbraceUserSessionManager session part lifecycle', () => {
       ).to.equal(endTs);
     });
 
+    it("starts the next user session at the max end after another tab's max-duration end", () => {
+      setUpTabs();
+      thisTab.startSessionPartInternal({ reason: 'init' });
+      clock.tick(1000);
+      // A user session at its max end, which the other tab's timer ended a
+      // little after.
+      const maxEndTs = perf.getNow() - 5;
+      otherTabStorage.setItem(
+        STATE_KEY,
+        JSON.stringify({
+          ...storedUserSession(),
+          userSessionMaxEndTs: maxEndTs,
+          ended: true,
+          endReason: 'max_duration_reached',
+          userSessionEndTs: maxEndTs + 2,
+          inactivityDeadlineTs: maxEndTs + 2,
+          userSessionProperties: {},
+        }),
+      );
+
+      deliverOtherTabWrites();
+
+      const [ended] = memoryExporter.getFinishedSpans();
+      expect(hrTimeToMilliseconds(ended.endTime)).to.equal(perf.getNow());
+      expect(
+        thisTab.getUserSessionAttributes()?.['emb.user_session_start_ts'],
+      ).to.equal(maxEndTs);
+    });
+
     it('starts the next user session at its own rollover when the end reaches it after the clock-skew tolerance', () => {
       setUpTabs();
       thisTab.startSessionPartInternal({ reason: 'init' });
@@ -2751,21 +2780,24 @@ describe('EmbraceUserSessionManager session part lifecycle', () => {
   describe('next user session start', () => {
     // Every read of the clock moves it forward, as time passes while a
     // rollover runs.
-    const createAdvancingPerf = () => {
+    const createAdvancingPerf = (offset = 0) => {
       const advancingPerf = new MockPerformanceManager(clock);
       const getNow = advancingPerf.getNow;
       let reads = 0;
 
-      advancingPerf.getNow = () => getNow() + reads++;
+      advancingPerf.getNow = () => getNow() + offset + reads++;
 
       return advancingPerf;
     };
 
-    const createTab = (tabPerf: PerformanceManager) =>
+    const createTab = (
+      tabPerf: PerformanceManager,
+      tabStorage: NamespacedStorage = storage,
+    ) =>
       new EmbraceUserSessionManager({
         sessionPartCounters: counters,
         diag,
-        storage,
+        storage: tabStorage,
         limitManager,
         perf: tabPerf,
         visibilityDoc: window.document,
@@ -2816,9 +2848,10 @@ describe('EmbraceUserSessionManager session part lifecycle', () => {
       });
     });
 
-    it('starts the next user session at the rollover after a max-duration end', () => {
+    it('starts the next user session at the max end after a max-duration end, while the rollover keeps its own time', () => {
       const tab = createTab(createAdvancingPerf());
       tab.startSessionPartInternal({ reason: 'init' });
+      const { userSessionMaxEndTs } = storedUserSession();
 
       clock.tick(3600 * 1000);
 
@@ -2826,12 +2859,71 @@ describe('EmbraceUserSessionManager session part lifecycle', () => {
       expect(ended.attributes).to.include({
         'emb.user_session_termination_reason': 'max_duration_reached',
       });
-      const rolloverTs = hrTimeToMilliseconds(ended.endTime);
+      expect(hrTimeToMilliseconds(ended.endTime)).to.be.above(
+        userSessionMaxEndTs,
+      );
       expect(
         tab.getUserSessionAttributes()?.['emb.user_session_start_ts'],
-      ).to.equal(rolloverTs);
+      ).to.equal(userSessionMaxEndTs);
       expect(storedUserSession().userSessionMaxEndTs).to.equal(
-        rolloverTs + 3600 * 1000,
+        userSessionMaxEndTs + 3600 * 1000,
+      );
+    });
+
+    it('starts the next user session at the same max end in tabs whose max-duration timers fire together', () => {
+      const thisTab = createTab(createAdvancingPerf());
+      thisTab.startSessionPartInternal({ reason: 'init' });
+      const { userSessionMaxEndTs } = storedUserSession();
+
+      // Each tab works from its own copy of the same live user session, as if
+      // neither saw the other's writes before its timer fired, and the other
+      // tab's clock reads half a millisecond ahead.
+      const otherTabBacking = new InMemoryStorage();
+      otherTabBacking.setItem(
+        'embrace_user_session_state',
+        inMemoryStorage.getItem('embrace_user_session_state') as string,
+      );
+      const otherTab = createTab(
+        createAdvancingPerf(0.5),
+        new NamespacedStorage({ storage: otherTabBacking, diag }),
+      );
+      otherTab.startSessionPartInternal({ reason: 'init' });
+
+      clock.tick(3600 * 1000);
+
+      const [firstEndTs, secondEndTs] = memoryExporter
+        .getFinishedSpans()
+        .map((span) => hrTimeToMilliseconds(span.endTime));
+      expect(firstEndTs).to.not.equal(secondEndTs);
+      expect(
+        thisTab.getUserSessionAttributes()?.['emb.user_session_start_ts'],
+      ).to.equal(userSessionMaxEndTs);
+      expect(
+        otherTab.getUserSessionAttributes()?.['emb.user_session_start_ts'],
+      ).to.equal(userSessionMaxEndTs);
+      expect(
+        JSON.parse(
+          otherTabBacking.getItem('embrace_user_session_state') as string,
+        ),
+      ).to.include({
+        userSessionMaxEndTs: storedUserSession().userSessionMaxEndTs,
+      });
+    });
+
+    it('starts the next user session at the rollover when the max-duration timer fires after the clock-skew tolerance', () => {
+      const tabPerf = new MockPerformanceManager(clock);
+      const tab = createTab(tabPerf);
+      tab.startSessionPartInternal({ reason: 'init' });
+      // The timer fires late, as after the machine slept.
+      const getNow = tabPerf.getNow;
+      tabPerf.getNow = () => getNow() + 60 * 1000 + 1;
+
+      clock.tick(3600 * 1000);
+
+      expect(
+        tab.getUserSessionAttributes()?.['emb.user_session_start_ts'],
+      ).to.equal(
+        hrTimeToMilliseconds(memoryExporter.getFinishedSpans()[0].endTime),
       );
     });
 
