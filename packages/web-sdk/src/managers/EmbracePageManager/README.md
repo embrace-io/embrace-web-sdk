@@ -5,7 +5,8 @@ and the sole listener of the Navigation API for soft-navigation detection.
 
 ## Component responsibilities
 
-- **`EmbracePageManager`** — holds the current route/page-id/label, listens
+- **`EmbracePageManager`** — holds the current route/page-id/label and the
+  page's full URL (`getCurrentUrl`), listens
   to `window.navigation`'s `currententrychange`, and on every
   `setCurrentRoute` call notifies subscribers via `addRouteChangedListener`.
   On construction, it sets the initial route from the current location,
@@ -76,6 +77,23 @@ listener, which `EmbraceUserSessionManager.endSessionPartInternal` fires
 before ending the outgoing session-part span itself. Rolling over first
 means the outgoing route span is already ended and queued by the time
 that part's span flushes, so it is attributed to the outgoing part.
+
+### `browser.url.full` during the rollover
+
+`BrowserSpanProcessor` and `BrowserLogRecordProcessor` stamp
+`browser.url.full` from `getCurrentUrl()` rather than `document.URL`. By the
+time `currententrychange` fires, `document.URL` is already the next page's,
+while the rollover is still ending the outgoing part. `getCurrentUrl()` returns
+the URL captured by the last `setCurrentRoute`, so what the rollover ends (the
+outgoing `ux.surface` span, logs emitted from session-part-ended listeners)
+carries the outgoing URL, consistent with its `app.surface.id`.
+
+Without the Navigation API there is no rollover on a URL change, so
+`getCurrentUrl()` returns `null` and the processors use `document.URL`.
+
+Each `emb-session-part` span gets `browser.url.full` when it starts, from the
+location at that moment, since a soft navigation ends the part after the
+browser is already on the next URL.
 
 ### Route spans never outlive their session part
 

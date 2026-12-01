@@ -10,6 +10,7 @@ import type { EmbracePageManagerArgs } from './types.ts';
 export class EmbracePageManager implements PageManager {
   private _currentRoute: Route | null = null;
   private _currentPageId: string | null = null;
+  private _currentUrl: string | null = null;
   private _pageLabel: string | null = null;
   private readonly _titleDocument: TitleDocument | undefined;
   private readonly _useDocumentTitleAsPageLabel: boolean;
@@ -48,6 +49,14 @@ export class EmbracePageManager implements PageManager {
 
   public getCurrentRoute = () => this._currentRoute;
 
+  // With the Navigation API every URL change sets a route, so the stored URL
+  // is the current page's, except during a soft navigation's rollover, which
+  // runs before the next route is set: there it is still the outgoing URL
+  // while location.href is already the next one. Without the API nothing
+  // rolls over on a URL change, so callers use document.URL.
+  public getCurrentUrl = (): string | null =>
+    this._navigationHost.navigation ? this._currentUrl : null;
+
   public setPageLabel = (label: string): void => {
     this._pageLabel = label;
   };
@@ -67,6 +76,7 @@ export class EmbracePageManager implements PageManager {
     }
 
     this._currentRoute = route;
+    this._currentUrl = this._navigationHost.location.href;
 
     if (route.label) {
       this._pageLabel = route.label;
@@ -86,6 +96,7 @@ export class EmbracePageManager implements PageManager {
   public clearCurrentRoute = () => {
     this._currentRoute = null;
     this._currentPageId = null;
+    this._currentUrl = null;
     this._pageLabel = null;
   };
 
@@ -117,11 +128,18 @@ export class EmbracePageManager implements PageManager {
 
     // Order matters: rolling over first ends the outgoing route span (via the
     // session-part-ended listener) while it's still open, so it's
-    // attributed to the outgoing part.
-    this._userSessionManager?.rolloverSessionPartInternal({
-      endReason: 'web_soft_navigation',
-      startReason: 'web_soft_navigation',
-    });
+    // attributed to the outgoing part, and what the rollover ends still gets
+    // the outgoing route's page id and URL.
+    try {
+      this._userSessionManager?.rolloverSessionPartInternal({
+        endReason: 'web_soft_navigation',
+        startReason: 'web_soft_navigation',
+      });
+    } catch (error) {
+      // The next route must still be set, or the outgoing URL would stay
+      // current until the next navigation.
+      this._diag.warn('Error while rolling over the session part', error);
+    }
 
     this._setInitialRouteFromCurrentLocation();
   };

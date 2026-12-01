@@ -43,6 +43,7 @@ describe('PageAPI', () => {
       setPageLabel: sinon.stub(),
       getPageLabel: sinon.stub(),
       addRouteChangedListener: sinon.stub().returns(() => {}),
+      getCurrentUrl: sinon.stub().returns(null),
     };
     pageAPI.setGlobalPageManager(mockPageManager);
     const pageManager = pageAPI.getPageManager();
@@ -61,6 +62,7 @@ describe('PageAPI', () => {
       setPageLabel: sinon.stub(),
       getPageLabel: sinon.stub(),
       addRouteChangedListener: sinon.stub().returns(() => {}),
+      getCurrentUrl: sinon.stub().returns(null),
     };
     pageAPI.setGlobalPageManager(mockPageManager);
 

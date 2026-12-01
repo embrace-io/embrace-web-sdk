@@ -2060,6 +2060,46 @@ describe('initSDK', () => {
     });
   });
 
+  describe('browser.url.full on a soft navigation', () => {
+    it("stamps the outgoing URL on the session part and route span the navigation ends, and the next URL on the new part's", async () => {
+      const startUrl = window.location.href;
+      const result = initSDK({
+        logExporters: [logExporter],
+        spanExporters: [spanExporter],
+      });
+      if (!result) {
+        throw new Error('initSDK failed');
+      }
+
+      try {
+        // Query and hash only, so the test page's path stays the same.
+        window.history.pushState(
+          null,
+          '',
+          `${window.location.pathname}${window.location.search}&step=2#details`,
+        );
+        const nextUrl = window.location.href;
+        (result.session as UserSessionManagerInternal).endSessionPartInternal({
+          reason: 'background',
+        });
+        await result.flush();
+
+        const urlsByType = (type: string) =>
+          spanExporter
+            .getFinishedSpans()
+            .filter((span) => span.attributes['emb.type'] === type)
+            .map((span) => span.attributes['browser.url.full']);
+        expect(urlsByType('ux.session_part')).to.deep.equal([
+          startUrl,
+          nextUrl,
+        ]);
+        expect(urlsByType('ux.surface')).to.deep.equal([startUrl, nextUrl]);
+      } finally {
+        window.history.replaceState(null, '', startUrl);
+      }
+    });
+  });
+
   describe('SDK zero time reset listeners', () => {
     it('advances the SDK zero time when the browser fires pageshow', () => {
       const result = initSDK({

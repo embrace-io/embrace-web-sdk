@@ -1,11 +1,37 @@
+import {
+  InMemoryLogRecordExporter,
+  LoggerProvider,
+  SimpleLogRecordProcessor,
+} from '@opentelemetry/sdk-logs';
+import {
+  InMemorySpanExporter,
+  SimpleSpanProcessor,
+  TracerProvider,
+} from '@opentelemetry/sdk-trace';
 import * as chai from 'chai';
 import * as sinon from 'sinon';
 import sinonChai from 'sinon-chai';
 import { UUID_PATTERN } from '../../../tests/utils/constants.ts';
+import {
+  setupTestStorage,
+  TEST_DYNAMIC_CONFIG_MANAGER,
+} from '../../../tests/utils/index.ts';
 import type { Route } from '../../api-page/index.ts';
 import type { NavigationHost, TitleDocument } from '../../common/index.ts';
+import { NavigationInstrumentation } from '../../instrumentations/index.ts';
+import {
+  BrowserLogRecordProcessor,
+  BrowserSpanProcessor,
+  PageLogRecordProcessor,
+  PageSpanProcessor,
+} from '../../processors/index.ts';
 import { OTelPerformanceManager } from '../../utils/index.ts';
+import {
+  DEFAULT_LIMITS,
+  EmbraceLimitManager,
+} from '../EmbraceLimitManager/index.ts';
 import type { UserSessionManagerInternal } from '../EmbraceUserSessionManager/index.ts';
+import { EmbraceUserSessionManager } from '../EmbraceUserSessionManager/index.ts';
 import { EmbracePageManager } from './EmbracePageManager.ts';
 
 chai.use(sinonChai);
@@ -178,6 +204,112 @@ describe('EmbracePageManager', () => {
     ).to.not.throw();
 
     void expect(otherListener.calledOnce).to.be.true;
+  });
+
+  describe('getCurrentUrl', () => {
+    let location: { href: string; pathname: string };
+
+    const navigate = (href: string) => {
+      location.href = href;
+      location.pathname = new URL(href).pathname;
+    };
+
+    beforeEach(() => {
+      location = {
+        href: 'https://example.com/home?ref=ad#top',
+        pathname: '/home',
+      };
+    });
+
+    describe('with the Navigation API', () => {
+      let navigation: FakeNavigation;
+      let rolloverStub: sinon.SinonStub;
+      let manager: EmbracePageManager;
+
+      beforeEach(() => {
+        navigation = new FakeNavigation();
+        rolloverStub = sinon.stub();
+        manager = new EmbracePageManager({
+          navigationHost: {
+            navigation: navigation as unknown as Navigation,
+            location,
+          },
+          userSessionManager: {
+            rolloverSessionPartInternal: rolloverStub,
+          } as unknown as UserSessionManagerInternal,
+        });
+      });
+
+      it('returns the full URL of the initial route', () => {
+        expect(manager.getCurrentUrl()).to.equal(
+          'https://example.com/home?ref=ad#top',
+        );
+      });
+
+      it('returns the outgoing URL during the soft-navigation rollover and the next URL after it', () => {
+        let urlDuringRollover: string | null = null;
+        rolloverStub.callsFake(() => {
+          urlDuringRollover = manager.getCurrentUrl();
+        });
+
+        navigate('https://example.com/product?id=1#reviews');
+        navigation.fire('https://example.com/home?ref=ad#top');
+
+        expect(urlDuringRollover).to.equal(
+          'https://example.com/home?ref=ad#top',
+        );
+        expect(manager.getCurrentUrl()).to.equal(
+          'https://example.com/product?id=1#reviews',
+        );
+      });
+
+      it('returns the URL before a query/hash-only change during the rollover and the URL after it once done', () => {
+        const urlsDuringRollover: Array<string | null> = [];
+        rolloverStub.callsFake(() => {
+          urlsDuringRollover.push(manager.getCurrentUrl());
+        });
+
+        navigate('https://example.com/home?ref=email#top');
+        navigation.fire('https://example.com/home?ref=ad#top');
+        expect(manager.getCurrentUrl()).to.equal(
+          'https://example.com/home?ref=email#top',
+        );
+
+        navigate('https://example.com/home?ref=email#pricing');
+        navigation.fire('https://example.com/home?ref=email#top');
+
+        expect(urlsDuringRollover).to.deep.equal([
+          'https://example.com/home?ref=ad#top',
+          'https://example.com/home?ref=email#top',
+        ]);
+        expect(manager.getCurrentUrl()).to.equal(
+          'https://example.com/home?ref=email#pricing',
+        );
+      });
+
+      it('returns null once the route is cleared', () => {
+        manager.clearCurrentRoute();
+
+        void expect(manager.getCurrentUrl()).to.be.null;
+      });
+    });
+
+    describe('without the Navigation API', () => {
+      let manager: EmbracePageManager;
+
+      beforeEach(() => {
+        manager = new EmbracePageManager({ navigationHost: { location } });
+      });
+
+      it('returns null, so callers use document.URL', () => {
+        void expect(manager.getCurrentUrl()).to.be.null;
+
+        navigate('https://example.com/product?id=1');
+        manager.setCurrentRoute({ path: '/product', url: '/product' });
+
+        void expect(manager.getCurrentUrl()).to.be.null;
+      });
+    });
   });
 
   describe('soft navigation (currententrychange)', () => {
@@ -368,6 +500,226 @@ describe('EmbracePageManager', () => {
           userSessionManager,
         });
       }).to.not.throw();
+    });
+  });
+
+  describe('browser.url.full on signals completed during a soft navigation', () => {
+    let location: { href: string; pathname: string };
+    let navigation: FakeNavigation;
+    let spanExporter: InMemorySpanExporter;
+    let logExporter: InMemoryLogRecordExporter;
+    let userSessionManager: EmbraceUserSessionManager;
+    let manager: EmbracePageManager;
+    let navigationInstrumentation: NavigationInstrumentation;
+
+    const urlDocument = {
+      get URL() {
+        return location.href;
+      },
+    };
+
+    const navigate = (href: string) => {
+      location.href = href;
+      location.pathname = new URL(href).pathname;
+    };
+
+    // Mirrors initSDK: Browser* processors run before Page* processors, and
+    // session-part-end listeners (LoAF, max scroll depth, rage clicks) emit
+    // logs while the part ends.
+    const setup = ({ withNavigationApi }: { withNavigationApi: boolean }) => {
+      userSessionManager = new EmbraceUserSessionManager({
+        dynamicConfigManager: TEST_DYNAMIC_CONFIG_MANAGER,
+        limitManager: new EmbraceLimitManager(DEFAULT_LIMITS),
+        perf: new OTelPerformanceManager(),
+        storage: setupTestStorage(),
+        visibilityDoc: window.document,
+        urlDocument,
+      });
+      manager = new EmbracePageManager({
+        navigationHost: withNavigationApi
+          ? { navigation: navigation as unknown as Navigation, location }
+          : { location },
+        userSessionManager,
+        useDocumentTitleAsPageLabel: false,
+      });
+
+      spanExporter = new InMemorySpanExporter();
+      const tracerProvider = new TracerProvider({
+        spanProcessors: [
+          new BrowserSpanProcessor({ urlDocument, pageManager: manager }),
+          new PageSpanProcessor({ pageManager: manager }),
+          new SimpleSpanProcessor({ exporter: spanExporter }),
+        ],
+      });
+      logExporter = new InMemoryLogRecordExporter();
+      const logger = new LoggerProvider({
+        processors: [
+          new BrowserLogRecordProcessor({ urlDocument, pageManager: manager }),
+          new PageLogRecordProcessor({ pageManager: manager }),
+          new SimpleLogRecordProcessor({ exporter: logExporter }),
+        ],
+      }).getLogger('test-logger');
+
+      userSessionManager.setTracerProvider(tracerProvider);
+      userSessionManager.addSessionPartEndedListener(() => {
+        logger.emit({ body: 'session part ended' });
+      });
+
+      navigationInstrumentation = new NavigationInstrumentation({
+        pageManager: manager,
+      });
+      navigationInstrumentation.setUserSessionManager(userSessionManager);
+      navigationInstrumentation.setTracerProvider(tracerProvider);
+      navigationInstrumentation.enable();
+
+      userSessionManager.startSessionPartInternal({ reason: 'init' });
+    };
+
+    const spanSummaries = (type: string) =>
+      spanExporter
+        .getFinishedSpans()
+        .filter((span) => span.attributes['emb.type'] === type)
+        .map((span) => ({
+          url: span.attributes['browser.url.full'],
+          pageId: span.attributes['app.surface.id'],
+        }));
+
+    const logSummaries = () =>
+      logExporter.getFinishedLogRecords().map((log) => ({
+        url: log.attributes['browser.url.full'],
+        pageId: log.attributes['app.surface.id'],
+      }));
+
+    beforeEach(() => {
+      location = {
+        href: 'https://example.com/home?ref=ad#top',
+        pathname: '/home',
+      };
+      navigation = new FakeNavigation();
+    });
+
+    afterEach(() => {
+      navigationInstrumentation.disable();
+    });
+
+    it("keeps the outgoing page's URL on the session part span, route span and part-end logs of a soft navigation", () => {
+      setup({ withNavigationApi: true });
+      const homePageId = manager.getCurrentPageId();
+
+      navigate('https://example.com/product?id=1#reviews');
+      navigation.fire('https://example.com/home?ref=ad#top');
+      const productPageId = manager.getCurrentPageId();
+      userSessionManager.endSessionPartInternal({ reason: 'background' });
+
+      const home = {
+        url: 'https://example.com/home?ref=ad#top',
+        pageId: homePageId,
+      };
+      const product = {
+        url: 'https://example.com/product?id=1#reviews',
+        pageId: productPageId,
+      };
+      expect(spanSummaries('ux.session_part')).to.deep.equal([home, product]);
+      expect(spanSummaries('ux.surface')).to.deep.equal([home, product]);
+      expect(logSummaries()).to.deep.equal([home, product]);
+    });
+
+    it('keeps the URL before a query/hash-only soft navigation on the outgoing part', () => {
+      setup({ withNavigationApi: true });
+
+      navigate('https://example.com/home?ref=email#pricing');
+      navigation.fire('https://example.com/home?ref=ad#top');
+      userSessionManager.endSessionPartInternal({ reason: 'background' });
+
+      expect(
+        spanSummaries('ux.session_part').map((span) => span.url),
+      ).to.deep.equal([
+        'https://example.com/home?ref=ad#top',
+        'https://example.com/home?ref=email#pricing',
+      ]);
+      expect(logSummaries().map((log) => log.url)).to.deep.equal([
+        'https://example.com/home?ref=ad#top',
+        'https://example.com/home?ref=email#pricing',
+      ]);
+    });
+
+    it('reports the page a span completed on when it was in flight across a soft navigation', () => {
+      setup({ withNavigationApi: true });
+      const tracer = new TracerProvider({
+        spanProcessors: [
+          new BrowserSpanProcessor({ urlDocument, pageManager: manager }),
+          new SimpleSpanProcessor({ exporter: spanExporter }),
+        ],
+      }).getTracer('test-tracer');
+      const span = tracer.startSpan('in-flight');
+
+      navigate('https://example.com/product?id=1');
+      navigation.fire('https://example.com/home?ref=ad#top');
+      span.end();
+
+      const inFlight = spanExporter
+        .getFinishedSpans()
+        .find((finished) => finished.name === 'in-flight');
+      expect(inFlight?.attributes['browser.url.full']).to.equal(
+        'https://example.com/product?id=1',
+      );
+    });
+
+    it('carries the current URL on parts started on foreground, web_activity and user_session_rollover', () => {
+      setup({ withNavigationApi: true });
+      navigate('https://example.com/product?id=1');
+      navigation.fire('https://example.com/home?ref=ad#top');
+      userSessionManager.endSessionPartInternal({ reason: 'background' });
+
+      userSessionManager.startSessionPartInternal({ reason: 'foreground' });
+      userSessionManager.endSessionPartInternal({ reason: 'background' });
+      userSessionManager.startSessionPartInternal({ reason: 'web_activity' });
+      userSessionManager.endUserSession();
+      userSessionManager.endSessionPartInternal({ reason: 'background' });
+
+      const partUrls = spanExporter
+        .getFinishedSpans()
+        .filter((span) => span.attributes['emb.type'] === 'ux.session_part')
+        .map((span) => [
+          span.attributes['emb.session_part_start_reason'],
+          span.attributes['browser.url.full'],
+        ]);
+      expect(partUrls).to.deep.equal([
+        ['init', 'https://example.com/home?ref=ad#top'],
+        ['web_soft_navigation', 'https://example.com/product?id=1'],
+        ['foreground', 'https://example.com/product?id=1'],
+        ['web_activity', 'https://example.com/product?id=1'],
+        ['user_session_rollover', 'https://example.com/product?id=1'],
+      ]);
+    });
+
+    it('still sets the next route when the rollover throws', () => {
+      setup({ withNavigationApi: true });
+      sinon
+        .stub(userSessionManager, 'rolloverSessionPartInternal')
+        .throws(new Error('boom'));
+
+      navigate('https://example.com/product?id=1');
+      navigation.fire('https://example.com/home?ref=ad#top');
+
+      expect(manager.getCurrentRoute()).to.deep.equal({ url: '/product' });
+      expect(manager.getCurrentUrl()).to.equal(
+        'https://example.com/product?id=1',
+      );
+    });
+
+    it('falls back to document.URL when the URL changes with no Navigation API and no route reported', () => {
+      setup({ withNavigationApi: false });
+
+      navigate('https://example.com/product?id=1');
+      userSessionManager.endSessionPartInternal({ reason: 'background' });
+
+      expect(logSummaries().map((log) => log.url)).to.deep.equal([
+        'https://example.com/product?id=1',
+      ]);
+      expect(spanSummaries('ux.surface').map((span) => span.url)).to.deep.equal(
+        ['https://example.com/product?id=1'],
+      );
     });
   });
 });
