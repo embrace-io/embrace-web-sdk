@@ -8,7 +8,12 @@ Requires Node.js 26 and the npm it includes (`devEngines` in `package.json`).
 git clone git@github.com:embrace-io/embrace-web-sdk.git
 cd embrace-web-sdk
 npm install
+npx lefthook install
 ```
+
+`npx lefthook install` sets up the pre-commit hooks (lint, typecheck) once per clone. npm can't
+run it for you: `.npmrc` sets `ignore-scripts=true` so a compromised dependency can't run code
+during `npm install`.
 
 ### Working behind a corporate proxy
 

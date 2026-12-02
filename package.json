@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prepare": "npx -y lefthook install -f",
     "clean": "node scripts/emb-rm.js '**/.turbo' '**/.next' '**/dist' '**/node_modules'",
     "build": "turbo run build",
     "test": "turbo run test",
@@ -98,8 +97,5 @@
       "version": "^26.12.1",
       "onFail": "error"
     }
-  },
-  "allowScripts": {
-    "lefthook@2.1.14": true
   }
 }
