@@ -2,6 +2,8 @@
 
 ## Setup
 
+Requires Node.js 26 and the npm it includes (`devEngines` in `package.json`).
+
 ```sh
 git clone git@github.com:embrace-io/embrace-web-sdk.git
 cd embrace-web-sdk
