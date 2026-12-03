@@ -694,7 +694,14 @@ describe('DOMStateInstrumentation', () => {
     // 50k-deep layout tree; the walk itself only reads children.
     container.style.display = 'none';
     document.body.appendChild(container);
+    const chunkParents: Element[] = [];
     restorers.push(() => {
+      // Firefox tears down a removed subtree recursively, so removing the whole
+      // chain at once overflows Linux's default 8 MB stack. Detach it one chunk
+      // at a time from the leaf up.
+      for (const parent of chunkParents.reverse()) {
+        parent.replaceChildren();
+      }
       container.remove();
     });
     // Unclosed <div> tags nest under the parser, chunked to stay inside engine
@@ -703,6 +710,7 @@ describe('DOMStateInstrumentation', () => {
     let remaining = DOM_STATE_MAX_TRAVERSED_ELEMENTS;
     while (remaining > 0) {
       const chunk = Math.min(400, remaining);
+      chunkParents.push(leaf);
       leaf.innerHTML = '<div>'.repeat(chunk);
       remaining -= chunk;
       while (leaf.firstElementChild) {
