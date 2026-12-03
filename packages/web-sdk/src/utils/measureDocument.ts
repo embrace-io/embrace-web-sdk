@@ -7,8 +7,9 @@
  * no scroll root.
  *
  * `scrollableHeight` is the scrollable range the measurement supports, floored
- * at zero: exact off a scroll root, approximate where the viewport came from
- * the window. Take it rather than subtracting the boxes, which can go negative.
+ * at zero: exact to the pixel off a scroll root, approximate where the viewport
+ * came from the window. Take it rather than subtracting the boxes, which can go
+ * negative.
  */
 export interface DocumentMeasurement {
   documentHeight: number;
