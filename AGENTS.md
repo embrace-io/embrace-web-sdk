@@ -7,7 +7,6 @@ Observability SDK for web applications built on OpenTelemetry. Captures Spans (t
 **NEVER**:
 
 - Reference change-history in code, comments, or commits (`updated`, `legacy`, `old`, `previously`, "renamed from"). Describing a freshly-created runtime entity as `new` (e.g. "the new span") is fine
-  - `LegacyOTelInstrumentation` is a temporary name for the default fetch and XHR instrumentations, which stay on OTel JS until they move to OpenTelemetry Browser. `initSDK` accepts only OpenTelemetry Browser instrumentations
 - Name competing observability vendors in source or docs
 
 **ALWAYS**:
@@ -48,7 +47,7 @@ api-*/          Public APIs with no-op defaults (traces, logs, sessions, users, 
 managers/       Concrete implementations (EmbraceTraceManager, EmbraceLogManager, etc.)
 processors/     Span/Log processing chain (scrubbing, batching, session correlation)
 exporters/      OTLP serialization for Embrace backend
-instrumentations/  Auto-capture plugins (web-vitals, clicks, rage-click, navigation, exceptions, etc.); fetch/XHR use upstream OTel instrumentations
+instrumentations/  Auto-capture plugins (web-vitals, clicks, rage-click, navigation, exceptions, fetch, XHR, etc.); fetch and XHR keep the span shape of the OTel JS instrumentations
 sdk/            Entry point (initSDK) and configuration
 transport/      HTTP transport with retry logic
 ```
@@ -58,6 +57,8 @@ transport/      HTTP transport with retry logic
 **Proxy/No-Op Pattern**: Public APIs (`trace`, `log`, `session`, `user`, `page`) default to no-ops until SDK initializes. Safe to call before initialization.
 
 **Processor Chain**: Spans and logs flow through processors that add attributes, scrub sensitive data, and batch for export.
+
+**Instrumentations**: `initSDK` accepts only OpenTelemetry Browser instrumentations (`InstrumentationBase` from `@opentelemetry/browser-api`). An OTel JS instrumentation that a JavaScript caller passes is skipped, without changing it, and logged as an error.
 
 **Layered Architecture**: `api-*` (interfaces/proxies) → `managers/` (implementations) → `processors/exporters/` (infrastructure)
 
