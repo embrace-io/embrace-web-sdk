@@ -20,16 +20,14 @@ export class PageSpanProcessor implements SpanProcessor {
 
   // Attach page attributes at span end to capture the page where the span completed
   public onEnding(span: Span): void {
-    // If the span already has page attributes, do not override them
-    if (
-      !span.attributes[KEY_EMB_PAGE_PATH] ||
-      !span.attributes[KEY_EMB_PAGE_ID]
-    ) {
+    // A span with a page id was attributed when it started (route spans), possibly
+    // to an earlier page than the one it ends on.
+    if (!span.attributes[KEY_EMB_PAGE_ID]) {
       const currentRoute = this._pageManager.getCurrentRoute();
       const currentPageId = this._pageManager.getCurrentPageId();
 
       if (currentRoute && currentPageId) {
-        if (currentRoute.path) {
+        if (currentRoute.path && !span.attributes[KEY_EMB_PAGE_PATH]) {
           span.attributes[KEY_EMB_PAGE_PATH] = currentRoute.path;
         }
 
