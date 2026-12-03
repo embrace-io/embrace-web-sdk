@@ -16,6 +16,7 @@ import {
   setupTestWebVitalListeners,
   TEST_DYNAMIC_CONFIG_MANAGER,
 } from '../../../../tests/utils/index.ts';
+import type { NavigationHost } from '../../../common/index.ts';
 import {
   EMB_TYPES,
   KEY_APP_SURFACE_LABEL,
@@ -3732,10 +3733,10 @@ describe('WebVitalsInstrumentation', () => {
       );
 
       expect(record.attributes).to.deep.include({
-        [KEY_BROWSER_URL_FULL]: 'https://example.com/page-a',
-        [KEY_EMB_PAGE_PATH]: '/page-a',
-        [KEY_EMB_PAGE_ID]: attributedPageID,
-        [KEY_APP_SURFACE_LABEL]: 'Page A',
+        'browser.url.full': 'https://example.com/page-a',
+        'app.surface.name': '/page-a',
+        'app.surface.id': attributedPageID,
+        'app.surface.label': 'Page A',
       });
       expect(record.attributes['browser.web_vital.navigation_url']).to.equal(
         'https://example.com/page-b',
@@ -3786,9 +3787,9 @@ describe('WebVitalsInstrumentation', () => {
       const records = memoryExporter.getFinishedLogRecords();
       expect(records).to.have.lengthOf(1);
       expect(records[0].attributes).to.deep.include({
-        [KEY_BROWSER_URL_FULL]: 'https://example.com/page-b',
-        [KEY_EMB_PAGE_PATH]: '/page-b',
-        [KEY_EMB_PAGE_ID]: attributedPageID,
+        'browser.url.full': 'https://example.com/page-b',
+        'app.surface.name': '/page-b',
+        'app.surface.id': attributedPageID,
       });
       expect(
         records[0].attributes['browser.web_vital.navigation_url'],
@@ -3809,7 +3810,7 @@ describe('WebVitalsInstrumentation', () => {
         lcpMetric({ navigationURL: 'https://example.com/page-b' }),
       );
 
-      expect(record.attributes[KEY_BROWSER_URL_FULL]).to.equal(
+      expect(record.attributes['browser.url.full']).to.equal(
         'https://example.com/page-a',
       );
     });
@@ -3832,7 +3833,7 @@ describe('WebVitalsInstrumentation', () => {
         }),
       );
 
-      expect(record.attributes[KEY_BROWSER_URL_FULL]).to.equal(
+      expect(record.attributes['browser.url.full']).to.equal(
         'https://example.com/page-a',
       );
       expect(record.attributes['browser.web_vital.navigation_url']).to.equal(
@@ -3854,11 +3855,116 @@ describe('WebVitalsInstrumentation', () => {
         lcpMetric({ navigationType: 'soft-navigation', navigationId: 2 }),
       );
 
-      expect(record.attributes[KEY_BROWSER_URL_FULL]).to.equal(
+      expect(record.attributes['browser.url.full']).to.equal(
         'https://example.com/page-a',
       );
       void expect(record.attributes['browser.web_vital.navigation_url']).to.be
         .undefined;
+    });
+
+    // No navigation property, as in browsers without the Navigation API.
+    it('should report the document URL with the entry page keys when the page manager does not see the route change', () => {
+      stubSupportedEntryTypes([]);
+      const urlDocument = { URL: 'https://example.com/' };
+      const navigationHost: NavigationHost = {
+        location: { href: 'https://example.com/', pathname: '/' },
+      };
+      const pageManager = new EmbracePageManager({ navigationHost });
+      const entryPageID = pageManager.getCurrentPageId();
+      instrumentation = new WebVitalsInstrumentation({
+        diag,
+        perf,
+        listeners: mockWebVitalListeners,
+        urlDocument,
+        pageManager,
+      });
+      instrumentation.enable();
+
+      urlDocument.URL = 'https://example.com/dashboard';
+      const record = emitLCP(
+        lcpMetric({ navigationURL: 'https://example.com/' }),
+      );
+
+      expect(record.attributes['browser.url.full']).to.equal(
+        'https://example.com/dashboard',
+      );
+      expect(record.attributes['app.surface.id']).to.equal(entryPageID);
+      void expect(record.attributes['app.surface.name']).to.be.undefined;
+      expect(record.attributes['browser.web_vital.navigation_url']).to.equal(
+        'https://example.com/',
+      );
+    });
+
+    // At a soft navigation web-vitals runs the attribution listener first: it reports
+    // the next navigation's CLS before the emit listener finalizes the previous one.
+    it('should attribute CLS to its own navigation when it is finalized after the next navigation starts', () => {
+      stubSupportedEntryTypes(['soft-navigation']);
+      const testDocument = { URL: 'https://example.com/page-a' };
+      const pageManager = new EmbracePageManager();
+      pageManager.setCurrentRoute({ path: '/page-a', url: '/page-a' });
+      instrumentation = new WebVitalsInstrumentation({
+        diag,
+        perf,
+        listeners: mockWebVitalListeners,
+        urlDocument: testDocument,
+        pageManager,
+      });
+      instrumentation.enable();
+      const pageAID = pageManager.getCurrentPageId();
+
+      const changeFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
+      const finalFunc = clsStub.getCall(1).args[0] as WebVitalOnReport;
+
+      const clsMetric = (
+        overrides: Partial<CLSMetricWithAttribution>,
+      ): CLSMetricWithAttribution =>
+        ({
+          name: 'CLS',
+          value: 0,
+          rating: 'good',
+          delta: 0,
+          entries: [],
+          attribution: {},
+          ...overrides,
+        }) as CLSMetricWithAttribution;
+
+      changeFunc(
+        clsMetric({ id: 'a1', navigationType: 'navigate', navigationId: 1 }),
+      );
+
+      testDocument.URL = 'https://example.com/page-b';
+      pageManager.setCurrentRoute({ path: '/page-b', url: '/page-b' });
+      const pageBID = pageManager.getCurrentPageId();
+      changeFunc(
+        clsMetric({
+          id: 'a2',
+          navigationType: 'soft-navigation',
+          navigationId: 2,
+        }),
+      );
+      finalFunc(
+        clsMetric({ id: 'e1', navigationType: 'navigate', navigationId: 1 }),
+      );
+      finalFunc(
+        clsMetric({
+          id: 'e2',
+          navigationType: 'soft-navigation',
+          navigationId: 2,
+        }),
+      );
+
+      const records = memoryExporter.getFinishedLogRecords();
+      expect(records).to.have.lengthOf(2);
+      expect(records[0].attributes).to.deep.include({
+        'browser.url.full': 'https://example.com/page-a',
+        'app.surface.name': '/page-a',
+        'app.surface.id': pageAID,
+      });
+      expect(records[1].attributes).to.deep.include({
+        'browser.url.full': 'https://example.com/page-b',
+        'app.surface.name': '/page-b',
+        'app.surface.id': pageBID,
+      });
     });
 
     it('should refresh the attributed page for CLS when the metric id changes with an unchanged largestShiftTarget', () => {

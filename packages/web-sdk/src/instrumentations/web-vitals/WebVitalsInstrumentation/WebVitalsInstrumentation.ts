@@ -303,15 +303,17 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
   private readonly _includeRawAttribution: boolean;
   private readonly _softNavsActive: boolean;
   private readonly _pageManager: PageManager;
-  private readonly _attributedPage: Record<
+  // Keyed by navigationId: with soft navigations, the attribution listener sees the
+  // next navigation's metric before the emit listener finalizes the previous one.
+  private readonly _attributedPages: Record<
     Metric['name'],
-    AttributedPage | undefined
+    Map<number, AttributedPage>
   > = {
-    INP: undefined,
-    LCP: undefined,
-    CLS: undefined,
-    FCP: undefined,
-    TTFB: undefined,
+    INP: new Map(),
+    LCP: new Map(),
+    CLS: new Map(),
+    FCP: new Map(),
+    TTFB: new Map(),
   };
   private _largestShiftTargetForCLS: string | undefined | null = null;
   private _clsMetricId: string | undefined = undefined;
@@ -382,15 +384,15 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
                 // A new metric ID means CLS has reset for a soft navigation.
                 this._clsMetricId = clsMetric.id;
                 this._largestShiftTargetForCLS = target;
-                this._attributedPage.CLS = this._currentAttributedPage();
+                this._attributePage(metric);
               } else if (this._largestShiftTargetForCLS !== target) {
                 // When the largest shift target changes, make sure the attributed page is updated
                 // to reflect the page where that shift occurred.
                 this._largestShiftTargetForCLS = target;
-                this._attributedPage.CLS = this._currentAttributedPage();
+                this._attributePage(metric);
               }
             } else {
-              this._attributedPage[metric.name] = this._currentAttributedPage();
+              this._attributePage(metric);
             }
           },
           { reportAllChanges: true, reportSoftNavs },
@@ -407,6 +409,26 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
         { reportSoftNavs },
       );
     });
+  }
+
+  private _attributePage(metric: Metric): void {
+    this._attributedPages[metric.name].set(
+      metric.navigationId,
+      this._currentAttributedPage(),
+    );
+  }
+
+  private _attributedPageFor(metric: Metric): AttributedPage | undefined {
+    const pages = this._attributedPages[metric.name];
+    // Metrics finalize in navigation order, so earlier navigations will not report
+    // again. Keep this navigation's page: CLS can report again on the next hide.
+    for (const navigationId of pages.keys()) {
+      if (navigationId === metric.navigationId) {
+        break;
+      }
+      pages.delete(navigationId);
+    }
+    return pages.get(metric.navigationId);
   }
 
   private _currentAttributedPage(): AttributedPage {
@@ -461,7 +483,7 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
   }
 
   private _emitWebVital(metric: MetricWithAttribution): void {
-    const attributedPage = this._attributedPage[metric.name];
+    const attributedPage = this._attributedPageFor(metric);
     // Resolve by the metric's own event time rather than reading the
     // currently active part: web-vitals can defer a metric's report well
     // past when its underlying entry occurred (e.g. INP/CLS finalize on
@@ -489,8 +511,8 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
                 metric.navigationInteractionId,
             }
           : {}),
-        // Without soft-navigation support this stays pinned to the entry URL for the
-        // whole SPA visit, so it names a navigation, never the page that rendered.
+        // Without soft-navigation support this is the hard navigation's URL for the whole
+        // visit, so it differs from browser.url.full after a client-side route change.
         ...(metric.navigationURL != null
           ? { [KEY_BROWSER_WEB_VITAL_NAVIGATION_URL]: metric.navigationURL }
           : {}),
