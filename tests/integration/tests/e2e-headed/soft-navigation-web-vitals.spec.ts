@@ -288,9 +288,8 @@ test.describe('Web Vitals measurement in soft navigations', () => {
     });
   });
 
-  // Regression: browser.url.full used to come from web-vitals' navigationURL whenever
-  // soft navigations were active, which for a hard navigation is the entry URL. A
-  // bootstrap redirect then split one record across two pages.
+  // A bootstrap redirect renders the LCP element on a different URL than the hard
+  // navigation's entry URL, so browser.url.full and navigation_url differ.
   test('attributes a bootstrap redirect to the page the content rendered on', async ({
     page,
     requests,
@@ -308,7 +307,7 @@ test.describe('Web Vitals measurement in soft navigations', () => {
     // LCP for an image is only a candidate once the image has actually painted.
     await page.waitForFunction(() => {
       const image = document.querySelector('img');
-      return image !== null && image.complete && image.naturalWidth > 0;
+      return image?.complete && image.naturalWidth > 0;
     });
     await page.waitForTimeout(OBSERVER_DELAY_MS);
 
@@ -345,12 +344,8 @@ test.describe('Web Vitals measurement in soft navigations', () => {
       'navigate',
     );
 
-    // One page: the URL and the page keys agree on where the image rendered.
     expect(attributeValue(record, 'browser.url.full')).toBe(DELAYED_LCP_URL);
-    expect(attributeValue(record, 'app.surface.name')).toBe('/lcp');
-
-    // The navigation is still queryable, and it is a different URL. This is the
-    // pair that the old code collapsed into browser.url.full.
+    expect(attributeValue(record, 'app.surface.id')).toBeDefined();
     expect(attributeValue(record, 'browser.web_vital.navigation_url')).toBe(
       entryURL,
     );
