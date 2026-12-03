@@ -9,6 +9,7 @@ import {
   KEY_EMB_PAGE_ID,
   KEY_EMB_PAGE_PATH,
 } from '../../constants/index.ts';
+import { NavigationInstrumentation } from '../../instrumentations/index.ts';
 import { EmbracePageManager } from '../../managers/index.ts';
 import { PageSpanProcessor } from './PageSpanProcessor.ts';
 
@@ -122,6 +123,64 @@ describe('PageSpanProcessor', () => {
     void expect(readableSpan.attributes[KEY_EMB_PAGE_PATH]).to.be.equal(
       '/some/other/path',
     );
+  });
+
+  it('should not attach the current page keys to a span that carries its own page id', () => {
+    pageManager.setCurrentRoute(mockRoute);
+
+    const span = tracer.startSpan('span-with-page-id', {
+      attributes: { 'app.surface.id': 'attributed-page-id' },
+    });
+    span.end();
+
+    const finishedSpans = memoryExporter.getFinishedSpans();
+    expect(finishedSpans).to.have.lengthOf(1);
+    const readableSpan = finishedSpans[0];
+
+    expect(readableSpan.attributes['app.surface.id']).to.equal(
+      'attributed-page-id',
+    );
+    expect(readableSpan.attributes).to.not.have.property('app.surface.name');
+  });
+
+  it('should keep a surface name the span already has and attach the current page id', () => {
+    pageManager.setCurrentRoute(mockRoute);
+
+    const span = tracer.startSpan('span-with-name', {
+      attributes: { 'app.surface.name': '/custom/path' },
+    });
+    span.end();
+
+    const finishedSpans = memoryExporter.getFinishedSpans();
+    expect(finishedSpans).to.have.lengthOf(1);
+    const readableSpan = finishedSpans[0];
+
+    expect(readableSpan.attributes['app.surface.name']).to.equal(
+      '/custom/path',
+    );
+    expect(readableSpan.attributes['app.surface.id']).to.equal(
+      pageManager.getCurrentPageId(),
+    );
+  });
+
+  it('should keep a path-less route span on its own page when the next route ends it', () => {
+    pageManager.clearCurrentRoute();
+    const navigationInstrumentation = new NavigationInstrumentation({
+      pageManager,
+    });
+    navigationInstrumentation.enable();
+
+    pageManager.setCurrentRoute({ url: '/orders/456' });
+    const firstPageID = pageManager.getCurrentPageId();
+    pageManager.setCurrentRoute({ path: '/other', url: '/other' });
+    navigationInstrumentation.disable();
+
+    const routeSpan = memoryExporter
+      .getFinishedSpans()
+      .find((span) => span.name === '/orders/456');
+
+    expect(routeSpan?.attributes['app.surface.id']).to.equal(firstPageID);
+    expect(routeSpan?.attributes).to.not.have.property('app.surface.name');
   });
 
   it('should not override surface label attribute', () => {
