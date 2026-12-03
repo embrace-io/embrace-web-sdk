@@ -89,6 +89,42 @@ describe('PageLogRecordProcessor', () => {
     expect(log.attributes[KEY_EMB_PAGE_PATH]).to.equal('/custom/path');
   });
 
+  it('should leave every page attribute alone when the record carries its own page id', () => {
+    pageManager.setCurrentRoute(mockRoute);
+    pageManager.setPageLabel('CurrentLabel');
+
+    logger.emit({
+      body: 'some log',
+      attributes: { 'app.surface.id': 'attributed-page-id' },
+    });
+
+    const finishedLogs = memoryExporter.getFinishedLogRecords();
+    expect(finishedLogs).to.have.lengthOf(1);
+    const log = finishedLogs[0];
+
+    expect(log.attributes['app.surface.id']).to.equal('attributed-page-id');
+    void expect(log.attributes['app.surface.name']).to.be.undefined;
+    void expect(log.attributes['app.surface.label']).to.be.undefined;
+  });
+
+  it('should keep a surface name the record already has and attach the current page id', () => {
+    pageManager.setCurrentRoute(mockRoute);
+
+    logger.emit({
+      body: 'some log',
+      attributes: { 'app.surface.name': '/custom/path' },
+    });
+
+    const finishedLogs = memoryExporter.getFinishedLogRecords();
+    expect(finishedLogs).to.have.lengthOf(1);
+    const log = finishedLogs[0];
+
+    expect(log.attributes['app.surface.name']).to.equal('/custom/path');
+    expect(log.attributes['app.surface.id']).to.equal(
+      pageManager.getCurrentPageId(),
+    );
+  });
+
   it('should not override surface label attribute', () => {
     pageManager.setCurrentRoute(mockRoute);
     pageManager.setPageLabel('DefaultLabel');
