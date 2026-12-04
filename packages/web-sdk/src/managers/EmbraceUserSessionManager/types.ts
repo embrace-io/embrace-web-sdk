@@ -51,6 +51,12 @@ export interface UserSessionState {
    */
   readonly finalSessionPartId?: string | null;
   /**
+   * When the user session ended, set on its ended marker: the boundary its
+   * ending session part's span ended at. Tabs that roll over from the marker
+   * start the next user session at it.
+   */
+  readonly userSessionEndTs?: number;
+  /**
    * The previous user session's `finalSessionPartId`, copied when this one was
    * created from it, for that user session's parts that end afterward.
    */

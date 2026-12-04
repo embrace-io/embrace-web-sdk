@@ -79,7 +79,7 @@ export const createUserSessionState = ({
 /** The row an ended user session leaves in storage. */
 export const createEndedUserSessionState = (
   state: UserSessionState,
-  now: number,
+  endTs: number,
   endReason?: UserSessionEndReason,
   finalSessionPartId: string | null = null,
 ): UserSessionState => ({
@@ -87,6 +87,7 @@ export const createEndedUserSessionState = (
   ended: true,
   endReason,
   finalSessionPartId,
-  inactivityDeadlineTs: now,
+  userSessionEndTs: endTs,
+  inactivityDeadlineTs: endTs,
   userSessionProperties: {},
 });
