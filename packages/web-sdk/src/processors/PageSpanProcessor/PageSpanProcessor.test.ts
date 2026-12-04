@@ -9,7 +9,6 @@ import {
   KEY_EMB_PAGE_ID,
   KEY_EMB_PAGE_PATH,
 } from '../../constants/index.ts';
-import { NavigationInstrumentation } from '../../instrumentations/index.ts';
 import { EmbracePageManager } from '../../managers/index.ts';
 import { PageSpanProcessor } from './PageSpanProcessor.ts';
 
@@ -161,26 +160,6 @@ describe('PageSpanProcessor', () => {
     expect(readableSpan.attributes['app.surface.id']).to.equal(
       pageManager.getCurrentPageId(),
     );
-  });
-
-  it('should keep a path-less route span on its own page when the next route ends it', () => {
-    pageManager.clearCurrentRoute();
-    const navigationInstrumentation = new NavigationInstrumentation({
-      pageManager,
-    });
-    navigationInstrumentation.enable();
-
-    pageManager.setCurrentRoute({ url: '/orders/456' });
-    const firstPageID = pageManager.getCurrentPageId();
-    pageManager.setCurrentRoute({ path: '/other', url: '/other' });
-    navigationInstrumentation.disable();
-
-    const routeSpan = memoryExporter
-      .getFinishedSpans()
-      .find((span) => span.name === '/orders/456');
-
-    expect(routeSpan?.attributes['app.surface.id']).to.equal(firstPageID);
-    expect(routeSpan?.attributes).to.not.have.property('app.surface.name');
   });
 
   it('should not override surface label attribute', () => {

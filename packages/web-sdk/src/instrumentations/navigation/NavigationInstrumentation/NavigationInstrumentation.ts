@@ -2,8 +2,10 @@ import type { Span } from '@opentelemetry/api';
 import type { PageManager, Route } from '../../../api-page/index.ts';
 import { page } from '../../../api-page/index.ts';
 import type { SessionPartStartedEvent } from '../../../api-sessions/index.ts';
+import type { URLDocument } from '../../../common/index.ts';
 import {
   EMB_TYPES,
+  KEY_BROWSER_URL_FULL,
   KEY_EMB_PAGE_ID,
   KEY_EMB_PAGE_PATH,
   KEY_EMB_TYPE,
@@ -19,15 +21,18 @@ const PATH_OPTIONS_RE = /\([^()]+\)/g;
 export class NavigationInstrumentation extends EmbraceInstrumentationBase {
   private readonly _shouldCleanupPathOptionsFromRouteName: boolean = true;
   private readonly _pageManager: PageManager;
+  private readonly _urlDocument: URLDocument;
   private _currentRouteSpan: Span | null = null;
   private _currentRouteSpanUrl: string | null = null;
   private _currentRouteSpanPath: string | undefined = undefined;
+  private _currentRouteSpanFullUrl: string | null = null;
   private _removeRouteChangedListener: (() => void) | null = null;
 
   public constructor({
     diag,
     shouldCleanupPathOptionsFromRouteName = true,
     pageManager,
+    urlDocument = window.document,
   }: NavigationInstrumentationArgs) {
     super({
       instrumentationName: 'NavigationInstrumentation',
@@ -39,6 +44,7 @@ export class NavigationInstrumentation extends EmbraceInstrumentationBase {
     this._shouldCleanupPathOptionsFromRouteName =
       shouldCleanupPathOptionsFromRouteName;
     this._pageManager = pageManager ?? page.getPageManager();
+    this._urlDocument = urlDocument;
   }
 
   private readonly _onRouteChanged = (route: Route): void => {
@@ -56,6 +62,14 @@ export class NavigationInstrumentation extends EmbraceInstrumentationBase {
       return;
     }
 
+    // The browser is already on the next route's URL, which BrowserSpanProcessor
+    // would otherwise stamp on the outgoing span.
+    if (this._currentRouteSpanFullUrl !== null) {
+      this._currentRouteSpan?.setAttribute(
+        KEY_BROWSER_URL_FULL,
+        this._currentRouteSpanFullUrl,
+      );
+    }
     this._endRouteSpan();
     this._startRouteSpan(route);
   };
@@ -74,6 +88,8 @@ export class NavigationInstrumentation extends EmbraceInstrumentationBase {
     });
     this._currentRouteSpanUrl = route.url;
     this._currentRouteSpanPath = route.path;
+    this._currentRouteSpanFullUrl =
+      this._pageManager.getCurrentUrl() ?? this._urlDocument.URL;
 
     return this._currentRouteSpan;
   };
@@ -88,6 +104,7 @@ export class NavigationInstrumentation extends EmbraceInstrumentationBase {
       this._currentRouteSpan = null;
       this._currentRouteSpanUrl = null;
       this._currentRouteSpanPath = undefined;
+      this._currentRouteSpanFullUrl = null;
     }
   };
 
