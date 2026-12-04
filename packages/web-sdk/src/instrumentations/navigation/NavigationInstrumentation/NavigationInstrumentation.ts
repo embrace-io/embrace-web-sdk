@@ -88,8 +88,7 @@ export class NavigationInstrumentation extends EmbraceInstrumentationBase {
     });
     this._currentRouteSpanUrl = route.url;
     this._currentRouteSpanPath = route.path;
-    this._currentRouteSpanFullUrl =
-      this._pageManager.getCurrentUrl() ?? this._urlDocument.URL;
+    this._currentRouteSpanFullUrl = this._urlDocument.URL;
 
     return this._currentRouteSpan;
   };
