@@ -27,7 +27,7 @@ export class PageSpanProcessor implements SpanProcessor {
       const currentPageId = this._pageManager.getCurrentPageId();
 
       if (currentRoute && currentPageId) {
-        if (currentRoute.path && !span.attributes[KEY_EMB_PAGE_PATH]) {
+        if (currentRoute.path) {
           span.attributes[KEY_EMB_PAGE_PATH] = currentRoute.path;
         }
 

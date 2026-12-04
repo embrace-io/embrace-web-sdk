@@ -142,7 +142,7 @@ describe('PageSpanProcessor', () => {
     expect(readableSpan.attributes).to.not.have.property('app.surface.name');
   });
 
-  it('should keep a surface name the span already has and attach the current page id', () => {
+  it('should replace a surface name the span has without a page id with the current page', () => {
     pageManager.setCurrentRoute(mockRoute);
 
     const span = tracer.startSpan('span-with-name', {
@@ -155,7 +155,7 @@ describe('PageSpanProcessor', () => {
     const readableSpan = finishedSpans[0];
 
     expect(readableSpan.attributes['app.surface.name']).to.equal(
-      '/custom/path',
+      '/products/:id',
     );
     expect(readableSpan.attributes['app.surface.id']).to.equal(
       pageManager.getCurrentPageId(),
