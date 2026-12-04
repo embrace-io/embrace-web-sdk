@@ -3738,9 +3738,6 @@ describe('WebVitalsInstrumentation', () => {
         'app.surface.id': attributedPageID,
         'app.surface.label': 'Page A',
       });
-      expect(record.attributes['browser.web_vital.navigation_url']).to.equal(
-        'https://example.com/page-b',
-      );
     });
 
     // CLS re-captures its attributed page when the largest shift moves, so it is the
@@ -3791,9 +3788,6 @@ describe('WebVitalsInstrumentation', () => {
         'app.surface.name': '/page-b',
         'app.surface.id': attributedPageID,
       });
-      expect(
-        records[0].attributes['browser.web_vital.navigation_url'],
-      ).to.equal('https://example.com/page-a');
     });
 
     it('should keep browser.url.full on the attributed page when soft navigations are unsupported', () => {
@@ -3836,30 +3830,6 @@ describe('WebVitalsInstrumentation', () => {
       expect(record.attributes['browser.url.full']).to.equal(
         'https://example.com/page-a',
       );
-      expect(record.attributes['browser.web_vital.navigation_url']).to.equal(
-        'https://example.com/page-b',
-      );
-    });
-
-    it('should omit browser.web_vital.navigation_url when the metric has none', () => {
-      stubSupportedEntryTypes(['soft-navigation']);
-      instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
-        listeners: mockWebVitalListeners,
-        urlDocument: { URL: 'https://example.com/page-a' },
-      });
-      instrumentation.enable();
-
-      const record = emitLCP(
-        lcpMetric({ navigationType: 'soft-navigation', navigationId: 2 }),
-      );
-
-      expect(record.attributes['browser.url.full']).to.equal(
-        'https://example.com/page-a',
-      );
-      void expect(record.attributes['browser.web_vital.navigation_url']).to.be
-        .undefined;
     });
 
     // No navigation property, as in browsers without the Navigation API.
@@ -3890,9 +3860,6 @@ describe('WebVitalsInstrumentation', () => {
       );
       expect(record.attributes['app.surface.id']).to.equal(entryPageID);
       void expect(record.attributes['app.surface.name']).to.be.undefined;
-      expect(record.attributes['browser.web_vital.navigation_url']).to.equal(
-        'https://example.com/',
-      );
     });
 
     // At a soft navigation web-vitals runs the attribution listener first: it reports

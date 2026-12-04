@@ -37,7 +37,6 @@ import {
   KEY_BROWSER_WEB_VITAL_NAME,
   KEY_BROWSER_WEB_VITAL_NAVIGATION_ID,
   KEY_BROWSER_WEB_VITAL_NAVIGATION_TYPE,
-  KEY_BROWSER_WEB_VITAL_NAVIGATION_URL,
   KEY_BROWSER_WEB_VITAL_RATING,
   KEY_BROWSER_WEB_VITAL_VALUE,
   KEY_EMB_WEB_VITAL_ATTRIBUTION_PREFIX,
@@ -510,11 +509,6 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
               [KEY_BROWSER_WEB_VITAL_INTERACTION_ID]:
                 metric.navigationInteractionId,
             }
-          : {}),
-        // Without soft-navigation support this is the hard navigation's URL for the whole
-        // visit, so it differs from browser.url.full after a client-side route change.
-        ...(metric.navigationURL != null
-          ? { [KEY_BROWSER_WEB_VITAL_NAVIGATION_URL]: metric.navigationURL }
           : {}),
         ...(sessionPartId !== null
           ? { [KEY_EMB_SESSION_PART_ID]: sessionPartId }

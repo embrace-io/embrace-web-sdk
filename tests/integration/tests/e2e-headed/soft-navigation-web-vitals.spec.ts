@@ -289,7 +289,7 @@ test.describe('Web Vitals measurement in soft navigations', () => {
   });
 
   // A bootstrap redirect renders the LCP element on a different URL than the hard
-  // navigation's entry URL, so browser.url.full and navigation_url differ.
+  // navigation's entry URL.
   test('attributes a bootstrap redirect to the page the content rendered on', async ({
     page,
     requests,
@@ -346,8 +346,5 @@ test.describe('Web Vitals measurement in soft navigations', () => {
 
     expect(attributeValue(record, 'browser.url.full')).toBe(DELAYED_LCP_URL);
     expect(attributeValue(record, 'app.surface.id')).toBeDefined();
-    expect(attributeValue(record, 'browser.web_vital.navigation_url')).toBe(
-      entryURL,
-    );
   });
 });
