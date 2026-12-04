@@ -1,8 +1,13 @@
 import type { Logger } from '@opentelemetry/api-logs';
 import { logs } from '@opentelemetry/api-logs';
-import type { InMemoryLogRecordExporter } from '@opentelemetry/sdk-logs';
+import {
+  InMemoryLogRecordExporter,
+  LoggerProvider,
+  SimpleLogRecordProcessor,
+} from '@opentelemetry/sdk-logs';
 import * as chai from 'chai';
 import { setupTestLogExporter } from '../../../tests/utils/index.ts';
+import type { PageManagerInternal } from '../../api-page/index.ts';
 import type {
   URLDocument,
   VisibilityStateDocument,
@@ -72,5 +77,45 @@ describe('EmbraceLogRecordProcessor', () => {
 
     const log = finishedLogs[0];
     expect(log.attributes['emb.is_tab_engaged']).to.be.true;
+  });
+
+  describe('with a page manager', () => {
+    let pageManagerUrl: string | null;
+    let pageManagerExporter: InMemoryLogRecordExporter;
+    let pageManagerLogger: Logger;
+
+    beforeEach(() => {
+      pageManagerUrl = 'https://example.com/home?ref=ad#top';
+      const pageManager = {
+        getCurrentUrl: () => pageManagerUrl,
+      } as unknown as PageManagerInternal;
+      pageManagerExporter = new InMemoryLogRecordExporter();
+      pageManagerLogger = new LoggerProvider({
+        processors: [
+          new EmbraceLogRecordProcessor({
+            urlDocument,
+            visibilityDocument,
+            pageManager,
+          }),
+          new SimpleLogRecordProcessor({ exporter: pageManagerExporter }),
+        ],
+      }).getLogger('test-logger');
+    });
+
+    const emittedUrl = () =>
+      pageManagerExporter.getFinishedLogRecords()[0].attributes['url.full'];
+
+    it("should use the page manager's URL over document.URL for url.full", () => {
+      pageManagerLogger.emit({ body: 'some log' });
+
+      expect(emittedUrl()).to.equal('https://example.com/home?ref=ad#top');
+    });
+
+    it('should fall back to document.URL when the page manager has no URL', () => {
+      pageManagerUrl = null;
+      pageManagerLogger.emit({ body: 'some log' });
+
+      expect(emittedUrl()).to.equal('https://example.com');
+    });
   });
 });

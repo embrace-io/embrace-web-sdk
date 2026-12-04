@@ -1,3 +1,4 @@
+import type { PageManagerInternal } from '../../api-page/index.ts';
 import type {
   URLDocument,
   VisibilityStateDocument,
@@ -5,5 +6,6 @@ import type {
 
 export type EmbraceLogRecordProcessorArgs = {
   urlDocument?: URLDocument;
+  pageManager?: PageManagerInternal;
   visibilityDocument?: VisibilityStateDocument;
 };
