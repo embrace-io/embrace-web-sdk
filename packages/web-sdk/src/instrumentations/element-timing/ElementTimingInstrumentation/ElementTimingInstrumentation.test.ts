@@ -1,12 +1,13 @@
 /* eslint-disable baseline-js/use-baseline */
 
+import { diag } from '@opentelemetry/api';
 import { hrTimeToMilliseconds } from '@opentelemetry/core';
 import type { InMemorySpanExporter } from '@opentelemetry/sdk-trace';
 import * as chai from 'chai';
 import * as sinon from 'sinon';
 import {
-  InMemoryDiagLogger,
   MockPerformanceManager,
+  setupTestDiagLogger,
   setupTestTraceExporter,
 } from '../../../../tests/utils/index.ts';
 import {
@@ -95,14 +96,12 @@ describe('ElementTimingInstrumentation', () => {
     (globalThis as Record<string, unknown>)['PerformanceObserver'] =
       originalPerformanceObserver;
     clock.restore();
+    diag.disable();
   });
 
   it('should observe element entries with buffered: true', () => {
-    const instrumentation = new ElementTimingInstrumentation({
-      perf,
-      limitManager,
-    });
-    instrumentation.enable();
+    const instrumentation = new ElementTimingInstrumentation();
+    instrumentation.enable({ perf, limitManager });
 
     expect(observeOptions).to.deep.equal({ type: 'element', buffered: true });
 
@@ -110,11 +109,8 @@ describe('ElementTimingInstrumentation', () => {
   });
 
   it('should emit a span for an element timing entry', () => {
-    const instrumentation = new ElementTimingInstrumentation({
-      perf,
-      limitManager,
-    });
-    instrumentation.enable();
+    const instrumentation = new ElementTimingInstrumentation();
+    instrumentation.enable({ perf, limitManager });
 
     triggerEntries([
       makeEntry({
@@ -154,11 +150,8 @@ describe('ElementTimingInstrumentation', () => {
   });
 
   it('should not add a load event when loadTime is 0', () => {
-    const instrumentation = new ElementTimingInstrumentation({
-      perf,
-      limitManager,
-    });
-    instrumentation.enable();
+    const instrumentation = new ElementTimingInstrumentation();
+    instrumentation.enable({ perf, limitManager });
 
     triggerEntries([
       makeEntry({ loadTime: 0, renderTime: 200, startTime: 200 }),
@@ -173,11 +166,8 @@ describe('ElementTimingInstrumentation', () => {
   it('should span from navigation start to element startTime', () => {
     clock.tick(1000);
     const timeOriginPerf = new MockPerformanceManager(clock);
-    const instrumentation = new ElementTimingInstrumentation({
-      perf: timeOriginPerf,
-      limitManager,
-    });
-    instrumentation.enable();
+    const instrumentation = new ElementTimingInstrumentation();
+    instrumentation.enable({ perf: timeOriginPerf, limitManager });
 
     triggerEntries([makeEntry({ startTime: 250 })]);
 
@@ -198,11 +188,8 @@ describe('ElementTimingInstrumentation', () => {
     clock.setSystemTime(resetEpoch);
     timeOriginPerf.setZeroTimeOffset(resetEpoch - timeOrigin);
 
-    const instrumentation = new ElementTimingInstrumentation({
-      perf: timeOriginPerf,
-      limitManager,
-    });
-    instrumentation.enable();
+    const instrumentation = new ElementTimingInstrumentation();
+    instrumentation.enable({ perf: timeOriginPerf, limitManager });
 
     triggerEntries([
       makeEntry({ startTime: 700, renderTime: 700, loadTime: 650 }),
@@ -225,11 +212,8 @@ describe('ElementTimingInstrumentation', () => {
     perf.sleep(60 * 60 * 1000);
     clock.tick(500);
 
-    const instrumentation = new ElementTimingInstrumentation({
-      perf,
-      limitManager,
-    });
-    instrumentation.enable();
+    const instrumentation = new ElementTimingInstrumentation();
+    instrumentation.enable({ perf, limitManager });
 
     triggerEntries([
       makeEntry({ startTime: 800, renderTime: 800, loadTime: 0 }),
@@ -247,11 +231,8 @@ describe('ElementTimingInstrumentation', () => {
   });
 
   it('should set element attribute to undefined when entry.element is null', () => {
-    const instrumentation = new ElementTimingInstrumentation({
-      perf,
-      limitManager,
-    });
-    instrumentation.enable();
+    const instrumentation = new ElementTimingInstrumentation();
+    instrumentation.enable({ perf, limitManager });
 
     triggerEntries([makeEntry({ element: null })]);
 
@@ -261,34 +242,31 @@ describe('ElementTimingInstrumentation', () => {
     instrumentation.disable();
   });
 
-  it('should not create an observer when element entry type is unsupported', () => {
-    const diagLogger = new InMemoryDiagLogger();
+  it('stays off when element entry type is unsupported', () => {
+    const diagLogger = setupTestDiagLogger({
+      namespace: 'ElementTimingInstrumentation',
+    });
     class UnsupportedMockPerformanceObserver extends MockPerformanceObserver {
       public static override supportedEntryTypes: string[] = [];
     }
     (globalThis as Record<string, unknown>)['PerformanceObserver'] =
       UnsupportedMockPerformanceObserver;
 
-    const instrumentation = new ElementTimingInstrumentation({
-      perf,
-      diag: diagLogger,
-      limitManager,
-    });
-    instrumentation.enable();
+    const instrumentation = new ElementTimingInstrumentation();
+    instrumentation.enable({ perf, limitManager });
 
     expect(observerCallback).to.be.null;
-    expect(diagLogger.getDebugLogs().some((m) => m.includes('element'))).to.be
-      .true;
+    void expect(instrumentation.isEnabled()).to.be.false;
+    expect(diagLogger.messages('error')).to.deep.equal([
+      'init failed, so this instrumentation stays off: element entries are not supported',
+    ]);
 
     instrumentation.disable();
   });
 
   it('should not emit spans after disable', () => {
-    const instrumentation = new ElementTimingInstrumentation({
-      perf,
-      limitManager,
-    });
-    instrumentation.enable();
+    const instrumentation = new ElementTimingInstrumentation();
+    instrumentation.enable({ perf, limitManager });
 
     instrumentation.disable();
 
@@ -304,11 +282,8 @@ describe('ElementTimingInstrumentation', () => {
       ...DEFAULT_LIMITS,
       maxAllowed: { ...DEFAULT_LIMITS.maxAllowed, element_timing: 2 },
     });
-    const instrumentation = new ElementTimingInstrumentation({
-      perf,
-      limitManager: customLimitManager,
-    });
-    instrumentation.enable();
+    const instrumentation = new ElementTimingInstrumentation();
+    instrumentation.enable({ perf, limitManager: customLimitManager });
 
     triggerEntries([
       makeEntry({ identifier: 'el-0' }),
@@ -322,11 +297,8 @@ describe('ElementTimingInstrumentation', () => {
   });
 
   it('should not enable twice', () => {
-    const instrumentation = new ElementTimingInstrumentation({
-      perf,
-      limitManager,
-    });
-    instrumentation.enable();
+    const instrumentation = new ElementTimingInstrumentation();
+    instrumentation.enable({ perf, limitManager });
     const firstCallback = observerCallback;
 
     instrumentation.enable();
@@ -346,17 +318,34 @@ describe('ElementTimingInstrumentation', () => {
       }
     };
 
-    const diagLogger = new InMemoryDiagLogger();
-    const instrumentation = new ElementTimingInstrumentation({
-      perf,
-      diag: diagLogger,
-      limitManager,
+    const diagLogger = setupTestDiagLogger({
+      namespace: 'ElementTimingInstrumentation',
     });
-    instrumentation.enable();
+    const instrumentation = new ElementTimingInstrumentation();
+    instrumentation.enable({ perf, limitManager });
 
-    expect(diagLogger.getErrorLogs()[0]).to.equal('failed to enable');
+    expect(diagLogger.messages('error')).to.deep.equal([
+      'enable failed: could not observe element entries',
+    ]);
+    void expect(instrumentation.isEnabled()).to.be.false;
 
     globalThis.PerformanceObserver = original;
     instrumentation.disable();
+  });
+
+  describe('isSupported', () => {
+    it('returns true when PerformanceObserver supports element entries', () => {
+      void expect(ElementTimingInstrumentation.isSupported()).to.be.true;
+    });
+
+    it('returns false when PerformanceObserver does not support element entries', () => {
+      class UnsupportedMockPerformanceObserver extends MockPerformanceObserver {
+        public static override supportedEntryTypes: string[] = [];
+      }
+      (globalThis as Record<string, unknown>)['PerformanceObserver'] =
+        UnsupportedMockPerformanceObserver;
+
+      void expect(ElementTimingInstrumentation.isSupported()).to.be.false;
+    });
   });
 });

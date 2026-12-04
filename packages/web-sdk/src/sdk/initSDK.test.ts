@@ -8,11 +8,18 @@ import {
   DiagConsoleLogger,
   DiagLogLevel,
   diag,
+  logs,
   propagation,
+  SeverityNumber,
   trace,
 } from '@opentelemetry/api';
-import { logs, SeverityNumber } from '@opentelemetry/api-logs';
+import type { Instrumentation } from '@opentelemetry/browser-api';
+import { InstrumentationBase } from '@opentelemetry/browser-api';
 import { CompositePropagator } from '@opentelemetry/core';
+import type { Instrumentation as LegacyOTelInstrumentation } from '@opentelemetry/instrumentation';
+import { InstrumentationBase as OTelJSInstrumentationBase } from '@opentelemetry/instrumentation';
+import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
+import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import { InMemoryLogRecordExporter } from '@opentelemetry/sdk-logs';
 import type { ReadableSpan } from '@opentelemetry/sdk-trace';
@@ -38,7 +45,7 @@ import {
   fakeFetchRespondWith,
   fakeFetchRestore,
   fakeFetchWasCalled,
-  InMemoryDiagLogger,
+  setupTestDiagLogger,
   setupTestWebVitalListeners,
 } from '../../tests/utils/index.ts';
 import { log, NoOpLogManager, ProxyLogManager } from '../api-logs/index.ts';
@@ -54,10 +61,12 @@ import {
   ProxyTraceManager,
 } from '../api-traces/index.ts';
 import { NoOpUserManager, ProxyUserManager, user } from '../api-users/index.ts';
+import { EmbraceInstrumentationBase } from '../instrumentations/EmbraceInstrumentationBase/index.ts';
 import type { WebVitalOnReport } from '../instrumentations/index.ts';
 import { RageClickInstrumentation } from '../instrumentations/index.ts';
 import type { UserSessionManagerInternal } from '../managers/EmbraceUserSessionManager/index.ts';
 import {
+  EmbraceLimitManager,
   EmbraceLoggerProvider,
   EmbraceLogManager,
   EmbraceTraceManager,
@@ -217,20 +226,20 @@ describe('initSDK', () => {
   });
 
   it('should require an appID when not setting custom exporters', () => {
-    const diagLogger = new InMemoryDiagLogger();
+    const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
     // @ts-expect-error need to bypass type checking to test this invalid configuration
     const result = initSDK({ diagLogger });
     void expect(result).to.be.false;
 
-    expect(diagLogger.getErrorLogs()).to.have.lengthOf(1);
-    expect(diagLogger.getErrorLogs()[0]).to.equal(
+    expect(diagLogger.messages('error')).to.have.lengthOf(1);
+    expect(diagLogger.messages('error')[0]).to.equal(
       'failed to initialize the SDK: when appID is omitted, at least one logExporter or spanExporter must be set',
     );
   });
 
   describe('appVersion validation', () => {
     it('should reject empty string', () => {
-      const diagLogger = new InMemoryDiagLogger();
+      const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
       const result = initSDK({
         appID: 'abc12',
         appVersion: '',
@@ -238,14 +247,14 @@ describe('initSDK', () => {
       });
       void expect(result).to.be.false;
 
-      expect(diagLogger.getErrorLogs()).to.have.lengthOf(1);
-      expect(diagLogger.getErrorLogs()[0]).to.equal(
+      expect(diagLogger.messages('error')).to.have.lengthOf(1);
+      expect(diagLogger.messages('error')[0]).to.equal(
         'failed to initialize the SDK: if appVersion is specified, it cannot be an empty string.',
       );
     });
 
     it('should reject whitespace-only', () => {
-      const diagLogger = new InMemoryDiagLogger();
+      const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
       const result = initSDK({
         appID: 'abc12',
         appVersion: '   ',
@@ -253,14 +262,14 @@ describe('initSDK', () => {
       });
       void expect(result).to.be.false;
 
-      expect(diagLogger.getErrorLogs()).to.have.lengthOf(1);
-      expect(diagLogger.getErrorLogs()[0]).to.equal(
+      expect(diagLogger.messages('error')).to.have.lengthOf(1);
+      expect(diagLogger.messages('error')[0]).to.equal(
         'failed to initialize the SDK: if appVersion is specified, it cannot be an empty string.',
       );
     });
 
     it('should reject number', () => {
-      const diagLogger = new InMemoryDiagLogger();
+      const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
       const result = initSDK({
         appID: 'abc12',
         // @ts-expect-error testing runtime behavior with invalid type
@@ -269,14 +278,14 @@ describe('initSDK', () => {
       });
       void expect(result).to.be.false;
 
-      expect(diagLogger.getErrorLogs()).to.have.lengthOf(1);
-      expect(diagLogger.getErrorLogs()[0]).to.equal(
+      expect(diagLogger.messages('error')).to.have.lengthOf(1);
+      expect(diagLogger.messages('error')[0]).to.equal(
         'failed to initialize the SDK: if appVersion is specified, it must be a string. Received 123',
       );
     });
 
     it('should reject null', () => {
-      const diagLogger = new InMemoryDiagLogger();
+      const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
       const result = initSDK({
         appID: 'abc12',
         // @ts-expect-error testing runtime behavior with invalid type
@@ -285,38 +294,38 @@ describe('initSDK', () => {
       });
       void expect(result).to.be.false;
 
-      expect(diagLogger.getErrorLogs()).to.have.lengthOf(1);
-      expect(diagLogger.getErrorLogs()[0]).to.equal(
+      expect(diagLogger.messages('error')).to.have.lengthOf(1);
+      expect(diagLogger.messages('error')[0]).to.equal(
         'failed to initialize the SDK: if appVersion is specified, it must be a string. Received null',
       );
     });
 
     it('should accept undefined', () => {
-      const diagLogger = new InMemoryDiagLogger();
+      const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
       const result = initSDK({
         appID: 'abc12',
         diagLogger,
       });
       void expect(result).not.to.be.false;
 
-      expect(diagLogger.getErrorLogs()).to.have.lengthOf(0);
+      expect(diagLogger.messages('error')).to.have.lengthOf(0);
     });
   });
 
   describe('appID validation', () => {
     it('should ensure specified string is 5 characters long', () => {
-      const diagLogger = new InMemoryDiagLogger();
+      const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
       const result = initSDK({ appID: 'long-app-id', diagLogger });
       void expect(result).to.be.false;
 
-      expect(diagLogger.getErrorLogs()).to.have.lengthOf(1);
-      expect(diagLogger.getErrorLogs()[0]).to.equal(
+      expect(diagLogger.messages('error')).to.have.lengthOf(1);
+      expect(diagLogger.messages('error')[0]).to.equal(
         'failed to initialize the SDK: appID should be 5 characters long, or omitted if not using Embrace. Received "long-app-id"',
       );
     });
 
     it('should reject number', () => {
-      const diagLogger = new InMemoryDiagLogger();
+      const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
       const result = initSDK({
         // @ts-expect-error testing runtime behavior with invalid type
         appID: 12345,
@@ -324,14 +333,14 @@ describe('initSDK', () => {
       });
       void expect(result).to.be.false;
 
-      expect(diagLogger.getErrorLogs()).to.have.lengthOf(1);
-      expect(diagLogger.getErrorLogs()[0]).to.equal(
+      expect(diagLogger.messages('error')).to.have.lengthOf(1);
+      expect(diagLogger.messages('error')[0]).to.equal(
         'failed to initialize the SDK: appID must be a string, or omitted if not using Embrace. Received 12345',
       );
     });
 
     it('should reject null', () => {
-      const diagLogger = new InMemoryDiagLogger();
+      const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
       const result = initSDK({
         // @ts-expect-error testing runtime behavior with invalid type
         appID: null,
@@ -339,39 +348,39 @@ describe('initSDK', () => {
       });
       void expect(result).to.be.false;
 
-      expect(diagLogger.getErrorLogs()).to.have.lengthOf(1);
-      expect(diagLogger.getErrorLogs()[0]).to.equal(
+      expect(diagLogger.messages('error')).to.have.lengthOf(1);
+      expect(diagLogger.messages('error')[0]).to.equal(
         'failed to initialize the SDK: appID must be a string, or omitted if not using Embrace. Received null',
       );
     });
 
     it('should reject undefined without exporters', () => {
-      const diagLogger = new InMemoryDiagLogger();
+      const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
       // @ts-expect-error intentionally missing appID
       const result = initSDK({
         diagLogger,
       });
       void expect(result).to.be.false;
 
-      expect(diagLogger.getErrorLogs()).to.have.lengthOf(1);
-      expect(diagLogger.getErrorLogs()[0]).to.equal(
+      expect(diagLogger.messages('error')).to.have.lengthOf(1);
+      expect(diagLogger.messages('error')[0]).to.equal(
         'failed to initialize the SDK: when appID is omitted, at least one logExporter or spanExporter must be set',
       );
     });
 
     it('should accept undefined with exporters', () => {
-      const diagLogger = new InMemoryDiagLogger();
+      const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
       const result = initSDK({
         logExporters: [logExporter],
         spanExporters: [spanExporter],
         diagLogger,
       });
       void expect(result).not.to.be.false;
-      expect(diagLogger.getErrorLogs()).to.have.lengthOf(0);
+      expect(diagLogger.messages('error')).to.have.lengthOf(0);
     });
 
     it('should reject empty string', () => {
-      const diagLogger = new InMemoryDiagLogger();
+      const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
       const result = initSDK({
         appID: '',
         logExporters: [logExporter],
@@ -379,8 +388,8 @@ describe('initSDK', () => {
       });
       void expect(result).to.be.false;
 
-      expect(diagLogger.getErrorLogs()).to.have.lengthOf(1);
-      expect(diagLogger.getErrorLogs()[0]).to.equal(
+      expect(diagLogger.messages('error')).to.have.lengthOf(1);
+      expect(diagLogger.messages('error')[0]).to.equal(
         'failed to initialize the SDK: appID should be 5 characters long, or omitted if not using Embrace. Received ""',
       );
     });
@@ -546,6 +555,209 @@ describe('initSDK', () => {
     }
   });
 
+  it('should enable every default instrumentation exactly once and in order, before the custom ones', () => {
+    // Widened so loaf, element-timing and soft-navigation-performance are built in every test browser.
+    const OriginalPerformanceObserver = globalThis.PerformanceObserver;
+    globalThis.PerformanceObserver = class extends OriginalPerformanceObserver {
+      public static override readonly supportedEntryTypes = [
+        ...OriginalPerformanceObserver.supportedEntryTypes,
+        'long-animation-frame',
+        'element',
+        'soft-navigation',
+      ];
+    };
+    const enableSpies = [
+      sinon.spy(InstrumentationBase.prototype, 'enable'),
+      sinon.spy(FetchInstrumentation.prototype, 'enable'),
+      sinon.spy(XMLHttpRequestInstrumentation.prototype, 'enable'),
+    ];
+    const customInstrumentation = new FakeInstrumentation();
+
+    try {
+      const result = initSDK({
+        logExporters: [logExporter],
+        spanExporters: [spanExporter],
+        instrumentations: [customInstrumentation],
+        defaultInstrumentationConfig: {
+          'empty-root': { rootNode: document.body },
+        },
+      });
+      void expect(result).not.to.be.false;
+
+      const enableCalls = enableSpies
+        .flatMap((spy) => spy.getCalls())
+        .sort((a, b) => (a.calledBefore(b) ? -1 : 1));
+      const enabled = enableCalls.map(
+        (call) => call.thisValue as { instrumentationName: string },
+      );
+
+      expect(enabled.map((i) => i.instrumentationName)).to.deep.equal([
+        'GlobalExceptionInstrumentation',
+        'ClicksInstrumentation',
+        'RageClickInstrumentation',
+        'MaxScrollDepthInstrumentation',
+        'FirstInteractionInstrumentation',
+        'WebVitalsInstrumentation',
+        'LoafInstrumentation',
+        'UserTimingInstrumentation',
+        'ElementTimingInstrumentation',
+        'SoftNavigationPerformanceInstrumentation',
+        'DocumentLoadInstrumentation',
+        'DOMStateInstrumentation',
+        'NavigationInstrumentation',
+        'ServerTimingInstrumentation',
+        '@opentelemetry/instrumentation-fetch',
+        '@opentelemetry/instrumentation-xml-http-request',
+        'EmptyRootInstrumentation',
+        'FakeInstrumentation',
+      ]);
+      expect(new Set(enabled).size).to.equal(enabled.length);
+      expect(enabled.at(-1)).to.equal(customInstrumentation);
+    } finally {
+      for (const spy of enableSpies) {
+        spy.restore();
+      }
+      globalThis.PerformanceObserver = OriginalPerformanceObserver;
+    }
+  });
+
+  it('should keep initializing and enable later instrumentations when one fails to enable', () => {
+    const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
+    const throwingInstrumentation: Instrumentation = {
+      instrumentationName: 'ThrowingInstrumentation',
+      enable: () => {
+        throw new Error('enable broke');
+      },
+      disable: () => {},
+      isEnabled: () => false,
+    };
+    const laterInstrumentation = new FakeInstrumentation();
+
+    const result = initSDK({
+      logExporters: [logExporter],
+      spanExporters: [spanExporter],
+      diagLogger,
+      instrumentations: [throwingInstrumentation, laterInstrumentation],
+      defaultInstrumentationConfig: {
+        omit: new Set(['web-vital', 'document-load']),
+      },
+    });
+
+    void expect(result).not.to.be.false;
+    void expect(laterInstrumentation.isEnabled()).to.be.true;
+    expect(diagLogger.calls('error')).to.deep.include([
+      'failed to enable ThrowingInstrumentation: enable broke',
+      new Error('enable broke'),
+    ]);
+  });
+
+  it('should skip an entry that is not an object and enable later instrumentations', () => {
+    const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
+    const laterInstrumentation = new FakeInstrumentation();
+
+    const result = initSDK({
+      logExporters: [logExporter],
+      spanExporters: [spanExporter],
+      diagLogger,
+      // A JavaScript caller can pass a falsy entry, such as `isProd && instrumentation`
+      instrumentations: [
+        null as unknown as Instrumentation,
+        laterInstrumentation,
+      ],
+      defaultInstrumentationConfig: {
+        omit: new Set(['web-vital', 'document-load']),
+      },
+    });
+
+    void expect(result).not.to.be.false;
+    void expect(laterInstrumentation.isEnabled()).to.be.true;
+    expect(diagLogger.messages('error')).to.include(
+      'skipped null: only OpenTelemetry Browser instrumentations are supported',
+    );
+  });
+
+  it('should skip a user-supplied OTel JS instrumentation and enable later instrumentations', () => {
+    const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
+    const legacyOTelInstrumentation = {
+      instrumentationName: 'LegacyOTelInstrumentation',
+      instrumentationVersion: '1.0.0',
+      enable: sinon.spy(),
+      disable: () => {},
+      setTracerProvider: sinon.spy(),
+      setMeterProvider: () => {},
+      setConfig: () => {},
+      getConfig: () => ({ enabled: false }),
+    } satisfies LegacyOTelInstrumentation;
+    const laterInstrumentation = new FakeInstrumentation();
+
+    const result = initSDK({
+      logExporters: [logExporter],
+      spanExporters: [spanExporter],
+      diagLogger,
+      instrumentations: [
+        // JavaScript callers can pass one despite the option type.
+        legacyOTelInstrumentation as unknown as Instrumentation,
+        laterInstrumentation,
+      ],
+      defaultInstrumentationConfig: {
+        omit: new Set(['web-vital', 'document-load']),
+      },
+    });
+
+    void expect(result).not.to.be.false;
+    void expect(legacyOTelInstrumentation.enable.called).to.be.false;
+    void expect(legacyOTelInstrumentation.setTracerProvider.called).to.be.false;
+    void expect(laterInstrumentation.isEnabled()).to.be.true;
+    expect(diagLogger.messages('error')).to.include(
+      'skipped LegacyOTelInstrumentation: only OpenTelemetry Browser instrumentations are supported',
+    );
+  });
+
+  it('should leave a user-supplied OTel JS instrumentation as it is, reporting through the global providers', async () => {
+    // Not a field: the base constructor calls enable() before subclass fields initialize.
+    let active = false;
+    class SelfEnablingOTelJSInstrumentation extends OTelJSInstrumentationBase {
+      public constructor() {
+        super('SelfEnablingOTelJSInstrumentation', '1.0.0', {});
+      }
+      protected override init() {
+        return [];
+      }
+      public override enable(): void {
+        active = true;
+      }
+      public override disable(): void {
+        active = false;
+      }
+      public emit(): void {
+        if (active) {
+          this.tracer.startSpan('self-enabling span').end();
+        }
+      }
+    }
+    const otelJSInstrumentation = new SelfEnablingOTelJSInstrumentation();
+
+    const result = initSDK({
+      spanExporters: [spanExporter],
+      instrumentations: [otelJSInstrumentation as unknown as Instrumentation],
+      defaultInstrumentationConfig: {
+        omit: new Set(['web-vital', 'document-load']),
+      },
+    });
+
+    if (!result) {
+      throw new Error('SDK failed to initialize');
+    }
+
+    otelJSInstrumentation.emit();
+    await result.flush();
+
+    void expect(active).to.be.true;
+    expect(spanExporter.getFinishedSpans().map((span) => span.name)).to.include(
+      'self-enabling span',
+    );
+  });
+
   it('should register all global managers', async () => {
     const result = initSDK({
       appID: 'abc12',
@@ -610,6 +822,91 @@ describe('initSDK', () => {
     void expect(finishedLogRecords[0].body).to.be.equal('my custom log');
   });
 
+  describe('when a global provider cannot be registered', () => {
+    let registrationStub: SinonStub | undefined;
+
+    afterEach(() => {
+      registrationStub?.restore();
+      registrationStub = undefined;
+    });
+
+    it('should warn when the global TracerProvider is not registered', () => {
+      registrationStub = sinon
+        .stub(trace, 'setGlobalTracerProvider')
+        .returns(false);
+      const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
+
+      const result = initSDK({
+        appID: 'abc12',
+        diagLogger,
+        logLevel: DiagLogLevel.WARN,
+        defaultInstrumentationConfig: { omit: new Set(['document-load']) },
+      });
+      void expect(result).not.to.be.false;
+
+      expect(diagLogger.messages('warn')).to.include(
+        'failed to register the global TracerProvider, so trace.getTracer() will not reach the SDK',
+      );
+      expect(diagLogger.messages('warn')).not.to.include(
+        'failed to register the global LoggerProvider, so logs.getLogger() will not reach the SDK',
+      );
+    });
+
+    it('should warn when the global LoggerProvider is not registered', () => {
+      registrationStub = sinon
+        .stub(logs, 'setGlobalLoggerProvider')
+        .returns(false);
+      const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
+
+      const result = initSDK({
+        appID: 'abc12',
+        diagLogger,
+        logLevel: DiagLogLevel.WARN,
+        defaultInstrumentationConfig: { omit: new Set(['document-load']) },
+      });
+      void expect(result).not.to.be.false;
+
+      expect(diagLogger.messages('warn')).to.include(
+        'failed to register the global LoggerProvider, so logs.getLogger() will not reach the SDK',
+      );
+      expect(diagLogger.messages('warn')).not.to.include(
+        'failed to register the global TracerProvider, so trace.getTracer() will not reach the SDK',
+      );
+    });
+
+    it('should export through the SDK APIs when another API version owns the OTel global', async () => {
+      // What an @opentelemetry/api 1.9 copy, as in OTel JS 2.x, leaves after its first registration.
+      const globalKey = Symbol.for('opentelemetry.js.api.1');
+      Reflect.set(globalThis, globalKey, { version: '1.9.1' });
+      try {
+        const result = initSDK({
+          logExporters: [logExporter],
+          spanExporters: [spanExporter],
+          defaultInstrumentationConfig: {
+            omit: new Set(['web-vital', 'document-load']),
+          },
+        });
+
+        if (!result) {
+          throw new Error('SDK failed to initialize');
+        }
+
+        embtrace.startSpan('my performance span').end();
+        log.message('my custom log', 'info');
+        await result.flush();
+
+        expect(
+          spanExporter.getFinishedSpans().map((span) => span.name),
+        ).to.include('my performance span');
+        expect(
+          logExporter.getFinishedLogRecords().map((record) => record.body),
+        ).to.include('my custom log');
+      } finally {
+        Reflect.deleteProperty(globalThis, globalKey);
+      }
+    });
+  });
+
   it('should allow setting dynamic config through the SDK', () => {
     const refreshRemoteConfigStub = sinon.stub();
     const setConfigStub = sinon.stub();
@@ -621,7 +918,7 @@ describe('initSDK', () => {
       }),
     };
 
-    const diagLogger = new InMemoryDiagLogger();
+    const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
     const result = initSDK({
       appID: 'abc12',
       diagLogger,
@@ -714,7 +1011,7 @@ describe('initSDK', () => {
   });
 
   it('should not initialize on restricted protocols', () => {
-    const diagLogger = new InMemoryDiagLogger();
+    const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
     const result = initSDK({
       appID: 'app12',
       diagLogger,
@@ -724,26 +1021,26 @@ describe('initSDK', () => {
     });
     void expect(result).to.be.false;
 
-    expect(diagLogger.getErrorLogs()).to.have.lengthOf(1);
-    expect(diagLogger.getErrorLogs()[0]).to.equal(
+    expect(diagLogger.messages('error')).to.have.lengthOf(1);
+    expect(diagLogger.messages('error')[0]).to.equal(
       'failed to initialize the SDK: not initializing due to restricted protocol: http:',
     );
   });
 
   it('should not initialize on file protocol by default', () => {
     const spy = sinon.spy(Set.prototype, 'has').withArgs('http:');
-    const diagLogger = new InMemoryDiagLogger();
+    const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
     const result = initSDK({ appID: 'app12', diagLogger });
 
     // Faking the protocol as 'file:' would be a better test, but we can't easily override window.location.protocol, so
     // verify that the protocol was checked against the right default set
     expect(spy.getCall(0).thisValue).to.deep.equal(new Set(['file:']));
     void expect(result).not.to.be.false;
-    expect(diagLogger.getErrorLogs()).to.have.lengthOf(0);
+    expect(diagLogger.messages('error')).to.have.lengthOf(0);
   });
 
   it('should not initialize when CompressionStream is unavailable and sending to Embrace', () => {
-    const diagLogger = new InMemoryDiagLogger();
+    const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
     const originalCompressionStream = (globalThis as never)[
       'CompressionStream'
     ];
@@ -753,8 +1050,8 @@ describe('initSDK', () => {
       const result = initSDK({ appID: 'app12', diagLogger });
       void expect(result).to.be.false;
 
-      expect(diagLogger.getErrorLogs()).to.have.lengthOf(1);
-      expect(diagLogger.getErrorLogs()[0]).to.equal(
+      expect(diagLogger.messages('error')).to.have.lengthOf(1);
+      expect(diagLogger.messages('error')[0]).to.equal(
         'failed to initialize the SDK: CompressionStream is not supported in this browser and required for data compression.',
       );
     } finally {
@@ -764,7 +1061,7 @@ describe('initSDK', () => {
   });
 
   it('should initialize when CompressionStream is unavailable but using custom exporters', () => {
-    const diagLogger = new InMemoryDiagLogger();
+    const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
     const originalCompressionStream = (globalThis as never)[
       'CompressionStream'
     ];
@@ -778,7 +1075,7 @@ describe('initSDK', () => {
       });
       void expect(result).not.to.be.false;
 
-      expect(diagLogger.getErrorLogs()).to.have.lengthOf(0);
+      expect(diagLogger.messages('error')).to.have.lengthOf(0);
     } finally {
       // Restore CompressionStream
       (globalThis as never)['CompressionStream'] = originalCompressionStream;
@@ -796,13 +1093,17 @@ describe('initSDK', () => {
     for (const name of ['localStorage', 'sessionStorage'] as const) {
       it(`should initialize when reading ${name} throws`, () => {
         restoreStorage = blockWindowStorage(name);
-        const diagLogger = new InMemoryDiagLogger();
+        const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
 
-        const result = initSDK({ appID: 'app12', diagLogger });
+        const result = initSDK({
+          appID: 'app12',
+          diagLogger,
+          logLevel: DiagLogLevel.WARN,
+        });
 
         void expect(result).not.to.be.false;
-        expect(diagLogger.getErrorLogs()).to.have.lengthOf(0);
-        expect(diagLogger.getWarnLogs()).to.include(
+        expect(diagLogger.messages('error')).to.have.lengthOf(0);
+        expect(diagLogger.messages('warn')).to.include(
           `${name} is not accessible; keeping its data in memory for this page`,
         );
       });
@@ -1142,7 +1443,7 @@ describe('initSDK', () => {
       for (let i = 0; i < exportedEvents.length; i++) {
         // Default OTel limiting of events drops the oldest events when the limit
         // is reached, because we went 100 over the limit that means we dropped the first 100:
-        // https://github.com/open-telemetry/opentelemetry-js/blob/v2.12.0/packages/sdk-trace/src/Span.ts#L223
+        // https://github.com/open-telemetry/opentelemetry-js/blob/v3.0.0/packages/sdk-trace/src/Span.ts#L232
         const expected = i + 100;
         expect(exportedEvents[i]['name']).to.equal(
           `span-event-${expected.toString()}`,
@@ -1223,11 +1524,7 @@ describe('initSDK', () => {
       ]);
     });
 
-    // This limit is not applied. It appears to be a bug in the OTel package, which does not use the
-    // attributePerEventCountLimit config:
-    // https://github.com/search?q=repo%3Aopen-telemetry%2Fopentelemetry-js+attributePerEventCountLimit&type=code
-    // biome-ignore lint/suspicious/noSkippedTests: waiting on OTel bugfix https://github.com/open-telemetry/opentelemetry-js/pull/6479
-    xit('should apply limits on the attributes of an individual span event', async () => {
+    it('should apply limits on the attributes of an individual span event', async () => {
       fakeFetchRespondWith('');
       const result = initSDK({
         appID: 'abc12',
@@ -1249,8 +1546,8 @@ describe('initSDK', () => {
       const span = embtrace.startSpan('my-span');
       const spanEventAttributes: Record<string, string> = {};
 
-      // Capped at 20 attributes per span event
-      for (let i = 0; i < 40; i++) {
+      // Capped at the OpenTelemetry default of 128 attributes per span event
+      for (let i = 0; i < 200; i++) {
         spanEventAttributes[`span-event-attribute-${i.toString()}`] =
           i.toString();
       }
@@ -1267,7 +1564,7 @@ describe('initSDK', () => {
       const exportedEvents = exportedSpans[0].events;
       expect(exportedEvents).to.have.lengthOf(1);
 
-      expect(exportedEvents[0].attributes).to.have.lengthOf(20);
+      expect(exportedEvents[0].attributes).to.have.lengthOf(128);
     });
 
     it('should apply default data scrubbing to span and log url attribute values', async () => {
@@ -1587,16 +1884,17 @@ describe('initSDK', () => {
         }),
       };
 
-      const diagLogger = new InMemoryDiagLogger();
+      const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
       const result = initSDK({
         appID: 'abc12',
         diagLogger,
+        logLevel: DiagLogLevel.DEBUG,
         dynamicSDKConfigManager: myCustomConfigManager,
         logExporters: [logExporter],
         spanExporters: [spanExporter],
       });
       void expect(result).to.be.false;
-      expect(diagLogger.getDebugLogs()).to.be.deep.equal([
+      expect(diagLogger.messages('debug')).to.be.deep.equal([
         'No existing app instance ID found in session storage, creating a new one',
         'SDK is disabled, skipping initialization.',
       ]);
@@ -1626,10 +1924,10 @@ describe('initSDK', () => {
         user.clearUserId();
         user.getEmbraceUserId();
 
-        // user session (using deprecated method names)
-        session.getSessionId();
-        session.getSessionSpan();
-        session.getSessionStartTime();
+        // user session
+        session.getUserSessionId();
+        session.getSessionPartSpan();
+        session.getUserSessionStartTime();
         session.addProperty('r1', 'my-resource-attr');
         session.removeProperty('r2');
       }).to.not.throw();
@@ -1744,6 +2042,56 @@ describe('initSDK', () => {
       void expect(consoleInfoStub.called).to.be.false;
       void expect(consoleWarnStub.called).to.be.false;
       void expect(consoleErrorStub.calledOnce).to.be.true;
+    });
+  });
+
+  describe('diagLogger', () => {
+    it('should receive the diagnostics of other components', () => {
+      const diagLogger = setupTestDiagLogger({ namespace: 'testing' });
+
+      const result = initSDK({ appID: 'abc12', diagLogger });
+      void expect(result).not.to.be.false;
+      diag.createComponentLogger({ namespace: 'testing' }).error('error');
+
+      expect(diagLogger.messages('error')).to.deep.equal(['error']);
+    });
+
+    it('should receive only the diagnostics at logLevel and above', () => {
+      const diagLogger = setupTestDiagLogger({ namespace: 'testing' });
+
+      const result = initSDK({
+        appID: 'abc12',
+        diagLogger,
+        logLevel: DiagLogLevel.WARN,
+      });
+      void expect(result).not.to.be.false;
+      const testingLogger = diag.createComponentLogger({
+        namespace: 'testing',
+      });
+      testingLogger.info('info');
+      testingLogger.warn('warning');
+      testingLogger.error('error');
+
+      expect(diagLogger.messages('info')).to.deep.equal([]);
+      expect(diagLogger.messages('warn')).to.deep.equal(['warning']);
+      expect(diagLogger.messages('error')).to.deep.equal(['error']);
+    });
+
+    it('should not recurse when the diagLogger writes back to the global diag', () => {
+      // The diagLogger default with 2.x. Installed as the global logger, it calls itself.
+      const result = initSDK({
+        appID: 'abc12',
+        diagLogger: diag.createComponentLogger({ namespace: 'customer' }),
+      });
+      void expect(result).not.to.be.false;
+
+      const testingLogger = diag.createComponentLogger({
+        namespace: 'testing',
+      });
+      expect(() => {
+        testingLogger.error('first error');
+        testingLogger.error('second error');
+      }).to.not.throw();
     });
   });
 
@@ -2076,6 +2424,33 @@ describe('initSDK', () => {
       expect(perf.getZeroTime()).to.be.greaterThan(zeroTimeBefore);
     });
   });
+
+  it('should pass the managers behind the global APIs to every default Embrace instrumentation', () => {
+    const enable = sinon.spy(EmbraceInstrumentationBase.prototype, 'enable');
+    try {
+      const result = initSDK({ spanExporters: [spanExporter] });
+
+      if (!result) {
+        throw new Error('SDK failed to initialize');
+      }
+      const depsPerInstrumentation = new Set(enable.args.map(([deps]) => deps));
+      expect(depsPerInstrumentation.size).to.equal(1);
+      const [deps] = depsPerInstrumentation;
+      expect(deps?.userSessionManager).to.equal(result.session);
+      expect(deps?.userSessionManager).to.equal(
+        (
+          session.getUserSessionManager() as ProxyUserSessionManager
+        ).getDelegate(),
+      );
+      expect(deps?.logManager).to.equal(result.log);
+      expect(deps?.logManager).to.equal(
+        (log.getLogManager() as ProxyLogManager).getDelegate(),
+      );
+      expect(deps?.pageManager).to.equal(result.page);
+    } finally {
+      enable.restore();
+    }
+  });
 });
 
 describe('isolated instances', () => {
@@ -2172,9 +2547,9 @@ describe('isolated instances', () => {
 
     expect(logExporter.getFinishedLogRecords()).to.have.lengthOf(0);
 
-    // Deprecated public path — must be a no-op against the unregistered global.
-    session.endSessionSpan();
-    // New internal path through the proxy's underlying manager — also a no-op.
+    // Public path must be a no-op against the unregistered global.
+    session.endUserSession();
+    // Internal path through the proxy's underlying manager is also a no-op.
     session
       .getUserSessionManager()
       .endSessionPartInternal({ reason: 'web_foreground_inactivity' });
@@ -2236,10 +2611,10 @@ describe('isolated instances', () => {
     expect(record?.attributes['emb.session_part_id']).to.equal(sessionPartId);
   });
 
-  it('should deliver telemetry emitted inside onEnable to the instance exporters', async () => {
+  it('should deliver telemetry emitted inside _onEnable to the instance exporters', async () => {
     class EmitOnEnableInstrumentation extends FakeInstrumentation {
-      public override onEnable(): void {
-        super.onEnable();
+      protected override _onEnable(): void {
+        super._onEnable();
         this.emit();
       }
     }
@@ -2261,16 +2636,139 @@ describe('isolated instances', () => {
 
     await result.flush();
 
-    // registerInstrumentations attaches this instance's providers before it
-    // calls enable(), so anything emitted inside onEnable records here rather
-    // than on the API's no-op providers. Independent of any default
-    // instrumentation, so an upstream change to that order fails this alone.
+    // initSDK passes this instance's providers to enable(), so anything
+    // emitted inside _onEnable records here rather than on the API's no-op
+    // providers. Independent of any default instrumentation.
     expect(
       isolatedLogExporter.getFinishedLogRecords().map((record) => record.body),
     ).to.include('my log');
     expect(
       isolatedSpanExporter.getFinishedSpans().map((span) => span.name),
     ).to.include('my span');
+  });
+
+  it('should pass the configured propagator to instrumentations under registerGlobally: false', () => {
+    class PropagatorRecordingInstrumentation extends FakeInstrumentation {
+      public propagatorAtEnable: TextMapPropagator | undefined;
+
+      protected override _onEnable(): void {
+        super._onEnable();
+        this.propagatorAtEnable = this.propagator;
+      }
+    }
+    const propagator: TextMapPropagator = {
+      inject: () => {},
+      extract: (ctx) => ctx,
+      fields: () => [],
+    };
+    const instrumentation = new PropagatorRecordingInstrumentation();
+
+    const result = initSDK({
+      spanExporters: [spanExporter],
+      propagator,
+      instrumentations: [instrumentation],
+      registerGlobally: false,
+      defaultInstrumentationConfig: {
+        omit: new Set(['web-vital', 'document-load']),
+      },
+    });
+
+    void expect(result).not.to.be.false;
+    expect(instrumentation.propagatorAtEnable).to.equal(propagator);
+  });
+
+  it('should pass the instance managers to an Embrace instrumentation in the instrumentations option under registerGlobally: false', () => {
+    const instrumentation = new FakeInstrumentation();
+
+    const result = initSDK({
+      spanExporters: [spanExporter],
+      instrumentations: [instrumentation],
+      registerGlobally: false,
+      defaultInstrumentationConfig: {
+        omit: new Set(['web-vital', 'document-load']),
+      },
+    });
+
+    if (!result) {
+      throw new Error('SDK failed to initialize');
+    }
+    expect(instrumentation.managers.userSessionManager()).to.equal(
+      result.session,
+    );
+    expect(instrumentation.managers.logManager()).to.equal(result.log);
+    expect(instrumentation.managers.pageManager()).to.equal(result.page);
+
+    const startCount = instrumentation.startCount;
+    (result.session as UserSessionManagerInternal).endSessionPartInternal({
+      reason: 'web_foreground_inactivity',
+    });
+    (result.session as UserSessionManagerInternal).startSessionPartInternal({
+      reason: 'web_activity',
+    });
+    expect(instrumentation.startCount).to.equal(startCount + 1);
+  });
+
+  it('should pass only the providers and propagator to other instrumentations in the instrumentations option', () => {
+    const enable = sinon.spy();
+    const instrumentation: Instrumentation = {
+      instrumentationName: 'OtherInstrumentation',
+      enable,
+      disable: () => {},
+      isEnabled: () => enable.called,
+    };
+
+    const result = initSDK({
+      spanExporters: [spanExporter],
+      instrumentations: [instrumentation],
+      registerGlobally: false,
+      defaultInstrumentationConfig: {
+        omit: new Set(['web-vital', 'document-load']),
+      },
+    });
+
+    void expect(result).not.to.be.false;
+    expect(enable.callCount).to.equal(1);
+    expect(Object.keys(enable.firstCall.args[0])).to.have.members([
+      'tracerProvider',
+      'loggerProvider',
+      'propagator',
+    ]);
+  });
+
+  it('should pass the instance managers to every default Embrace instrumentation under registerGlobally: false', () => {
+    const enable = sinon.spy(EmbraceInstrumentationBase.prototype, 'enable');
+    try {
+      const result = initSDK({
+        spanExporters: [spanExporter],
+        registerGlobally: false,
+      });
+
+      if (!result) {
+        throw new Error('SDK failed to initialize');
+      }
+      expect(enable.callCount).to.be.greaterThan(0);
+      const depsPerInstrumentation = new Set(enable.args.map(([deps]) => deps));
+      expect(depsPerInstrumentation.size).to.equal(1);
+      const [deps] = depsPerInstrumentation;
+      expect(deps?.userSessionManager).to.equal(result.session);
+      expect(deps?.logManager).to.equal(result.log);
+      expect(deps?.pageManager).to.equal(result.page);
+      void expect(deps?.perf).to.exist;
+
+      // The user session manager resets its own limit manager when a session
+      // part ends, so the instrumentations must share that one.
+      const reset = sinon.spy(EmbraceLimitManager.prototype, 'reset');
+      try {
+        (result.session as UserSessionManagerInternal).endSessionPartInternal({
+          reason: 'web_foreground_inactivity',
+        });
+        expect(reset.thisValues).to.include(deps?.limitManager);
+      } finally {
+        reset.restore();
+      }
+    } finally {
+      enable.restore();
+    }
   });
 
   it('should record fetch spans into the instance exporter under registerGlobally: false', async () => {
@@ -2331,10 +2829,9 @@ describe('isolated instances', () => {
 
     await result.flush();
 
-    // This page has already loaded, so the spans are recorded while
-    // registerInstrumentations enables the instrumentation. They must reach
-    // this instance's own exporter even though its tracer provider is only
-    // wired onto the instrumentation after construction.
+    // This page has already loaded, so the spans are recorded while initSDK
+    // enables the instrumentation. They must reach this instance's own
+    // exporter, whose tracer provider is passed to enable().
     const spanNames = isolatedSpanExporter
       .getFinishedSpans()
       .map((span) => span.name);
@@ -2426,7 +2923,7 @@ describe('isolated instances', () => {
       // is ended explicitly, then a fresh activity part is opened and ended.
       // Each instance owns its own userSessionManager, so the parts are
       // isolated per instance and not shared. Each part gets its own route
-      // span: the first when registerInstrumentations enables
+      // span: the first when initSDK enables
       // NavigationInstrumentation on the already-current route, the second
       // when NavigationInstrumentation's part-start listener replays that
       // route for the activity part.

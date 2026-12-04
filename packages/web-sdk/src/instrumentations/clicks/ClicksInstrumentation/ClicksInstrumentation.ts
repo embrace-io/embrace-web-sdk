@@ -20,17 +20,12 @@ export class ClicksInstrumentation extends EmbraceInstrumentationBase {
   private readonly _onClickHandler: (event: MouseEvent) => void;
 
   public constructor({
-    diag,
-    perf,
     shouldTrack,
     innerTextForElement,
   }: ClicksInstrumentationArgs = {}) {
     super({
       instrumentationName: 'ClicksInstrumentation',
       instrumentationVersion: '1.0.0',
-      diag,
-      perf,
-      config: {},
     });
 
     this._onClickHandler = (event: MouseEvent) => {
@@ -73,11 +68,11 @@ export class ClicksInstrumentation extends EmbraceInstrumentationBase {
     };
   }
 
-  public override onDisable(): void {
+  protected override _onDisable(): void {
     document.removeEventListener('click', this._onClickHandler);
   }
 
-  public override onEnable(): void {
+  protected override _onEnable(): void {
     document.addEventListener('click', this._onClickHandler);
   }
 }

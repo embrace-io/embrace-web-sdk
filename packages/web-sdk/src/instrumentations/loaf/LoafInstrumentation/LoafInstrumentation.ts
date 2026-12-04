@@ -1,4 +1,4 @@
-import { SeverityNumber } from '@opentelemetry/api-logs';
+import { SeverityNumber } from '@opentelemetry/api';
 import type { Metric } from 'web-vitals';
 import { EMB_TYPES, KEY_EMB_TYPE } from '../../../constants/index.ts';
 import { generateWebVitalID } from '../../../utils/generateWebVitalID.ts';
@@ -21,7 +21,6 @@ import {
   MAX_SCRIPT_ENTRIES,
   MAX_SCRIPT_URL_LENGTH,
 } from './constants.ts';
-import type { LoafInstrumentationArgs } from './types.ts';
 
 type ScriptSummaryValue = {
   totalDuration: number;
@@ -44,25 +43,26 @@ export class LoafInstrumentation extends EmbraceInstrumentationBase {
   private _totalBlockingDuration = 0;
   private _scriptSummaries: ScriptSummaries = new Map();
 
-  public constructor({ diag, perf }: LoafInstrumentationArgs = {}) {
+  public constructor() {
     super({
       instrumentationName: 'LoafInstrumentation',
       instrumentationVersion: '1.0.0',
-      diag,
-      perf,
-      config: {},
     });
   }
 
-  public override enable(): void {
-    if (isEntryTypeSupported('long-animation-frame')) {
-      super.enable();
-    } else {
-      this._diag.debug('long-animation-frame not supported, skipping');
+  /** Whether this browser reports long-animation-frame entries. */
+  public static isSupported(): boolean {
+    return isEntryTypeSupported('long-animation-frame');
+  }
+
+  protected override _init(): void {
+    // TODO: throw a NotSupportedError DOMException once https://github.com/open-telemetry/opentelemetry-browser/issues/569 is released, so the base logs it at debug level
+    if (!LoafInstrumentation.isSupported()) {
+      throw new Error('long-animation-frame entries are not supported');
     }
   }
 
-  public onEnable(): void {
+  protected override _onEnable(): void {
     this._observer =
       createPerformanceObserver<PerformanceLongAnimationFrameTiming>(
         'long-animation-frame',
@@ -71,9 +71,7 @@ export class LoafInstrumentation extends EmbraceInstrumentationBase {
       );
 
     if (!this._observer) {
-      this._isEnabled = false;
-      this._diag.error('failed to enable');
-      return;
+      throw new Error('could not observe long-animation-frame entries');
     }
 
     this.setSessionPartListeners({
@@ -87,7 +85,7 @@ export class LoafInstrumentation extends EmbraceInstrumentationBase {
     });
   }
 
-  public onDisable(): void {
+  protected override _onDisable(): void {
     this._resetAccumulators();
 
     if (this._observer) {
@@ -97,7 +95,7 @@ export class LoafInstrumentation extends EmbraceInstrumentationBase {
   }
 
   private _processEntry(entry: PerformanceLongAnimationFrameTiming): void {
-    if (!this._isEnabled) {
+    if (!this.isEnabled()) {
       return;
     }
 

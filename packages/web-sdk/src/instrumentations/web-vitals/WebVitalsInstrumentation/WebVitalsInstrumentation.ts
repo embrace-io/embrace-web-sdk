@@ -1,8 +1,6 @@
-import type { Attributes, DiagLogger } from '@opentelemetry/api';
-import type { LogRecord } from '@opentelemetry/api-logs';
-import { SeverityNumber } from '@opentelemetry/api-logs';
+import type { Attributes, DiagLogger, LogRecord } from '@opentelemetry/api';
+import { SeverityNumber } from '@opentelemetry/api';
 import { millisToHrTime } from '@opentelemetry/core';
-import { safeExecuteInTheMiddle } from '@opentelemetry/instrumentation';
 import type {
   CLSMetricWithAttribution,
   INPAttribution,
@@ -11,8 +9,6 @@ import type {
   MetricWithAttribution,
   TTFBAttribution,
 } from 'web-vitals/attribution';
-import type { PageManager } from '../../../api-page/index.ts';
-import { page } from '../../../api-page/index.ts';
 import type { URLDocument } from '../../../common/index.ts';
 import {
   EMB_TYPES,
@@ -300,8 +296,8 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
   private readonly _urlDocument: URLDocument;
   private readonly _urlAttribution: boolean;
   private readonly _includeRawAttribution: boolean;
-  private readonly _softNavsActive: boolean;
-  private readonly _pageManager: PageManager;
+  private readonly _reportSoftNavs: boolean;
+  private _softNavsActive: boolean = false;
   private readonly _attributedPage: Record<
     Metric['name'],
     AttributedPage | undefined
@@ -318,40 +314,37 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
   private _listenersRegistered: boolean = false;
 
   public constructor({
-    diag,
-    perf,
     listeners = WEB_VITALS_ID_TO_LISTENER,
     urlDocument,
     urlAttribution = true,
     includeRawAttribution = true,
     reportSoftNavs = true,
-    pageManager,
     applyCustomLogRecordData,
   }: WebVitalsInstrumentationConfig = {}) {
     super({
       instrumentationName: 'WebVitalsInstrumentation',
       instrumentationVersion: '1.0.0',
-      diag,
-      perf,
-      config: {},
     });
     this._listeners = listeners;
     this._urlDocument = urlDocument ?? window.document;
     this._urlAttribution = urlAttribution;
     this._includeRawAttribution = includeRawAttribution;
-    this._softNavsActive =
-      reportSoftNavs && isEntryTypeSupported('soft-navigation');
-    this._pageManager = pageManager ?? page.getPageManager();
+    this._reportSoftNavs = reportSoftNavs;
     this._applyCustomLogRecordData = applyCustomLogRecordData;
   }
 
-  public override onDisable(): void {
+  protected override _init(): void {
+    this._softNavsActive =
+      this._reportSoftNavs && isEntryTypeSupported('soft-navigation');
+  }
+
+  protected override _onDisable(): void {
     // web-vitals library doesn't support removing listeners, so we pause emission
     // https://github.com/GoogleChrome/web-vitals/issues/357#issuecomment-1593439036
     this._diag.debug('WebVitalsInstrumentation disabled, pausing emission');
   }
 
-  public override onEnable(): void {
+  protected override _onEnable(): void {
     // web-vitals library doesn't support removing listeners, so only register once
     if (this._listenersRegistered) {
       this._diag.debug(
@@ -370,7 +363,7 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
       if (this._urlAttribution) {
         this._listeners[name]?.(
           (metric) => {
-            if (!this._isEnabled) {
+            if (!this.isEnabled()) {
               return;
             }
             if (metric.name === 'CLS') {
@@ -398,7 +391,7 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
 
       this._listeners[name]?.(
         (metric) => {
-          if (!this._isEnabled) {
+          if (!this.isEnabled()) {
             return;
           }
           this._emitWebVital(metric);
@@ -411,9 +404,9 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
   private _currentAttributedPage(): AttributedPage {
     return {
       fullURL: this._urlDocument.URL,
-      path: this._pageManager.getCurrentRoute()?.path,
-      pageID: this._pageManager.getCurrentPageId() ?? undefined,
-      label: this._pageManager.getPageLabel() ?? undefined,
+      path: this.pageManager.getCurrentRoute()?.path,
+      pageID: this.pageManager.getCurrentPageId() ?? undefined,
+      label: this.pageManager.getPageLabel() ?? undefined,
     };
   }
 
@@ -540,14 +533,8 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
     };
 
     if (this._applyCustomLogRecordData) {
-      safeExecuteInTheMiddle(
-        () => this._applyCustomLogRecordData?.(logRecord),
-        (error) => {
-          if (error) {
-            this._diag.error('applyCustomLogRecordData hook failed', error);
-          }
-        },
-        true,
+      this._safeExecute('applyCustomLogRecordData hook failed', () =>
+        this._applyCustomLogRecordData?.(logRecord),
       );
     }
 

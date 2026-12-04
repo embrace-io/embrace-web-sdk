@@ -1,4 +1,4 @@
-import { SeverityNumber } from '@opentelemetry/api-logs';
+import { SeverityNumber } from '@opentelemetry/api';
 import { EMB_TYPES, KEY_EMB_TYPE } from '../../../constants/attributes.ts';
 import { getSelector } from '../../../utils/index.ts';
 import { EmbraceInstrumentationBase } from '../../EmbraceInstrumentationBase/index.ts';
@@ -12,7 +12,6 @@ import {
   ATTR_FIRST_INTERACTION_Y,
   FIRST_INTERACTION_EVENT_NAME,
 } from './constants.ts';
-import type { FirstInteractionInstrumentationArgs } from './types.ts';
 
 interface InteractionData {
   interactionType: FirstInteractionType;
@@ -32,13 +31,10 @@ export class FirstInteractionInstrumentation extends EmbraceInstrumentationBase 
   private readonly _onScroll: (event: Event) => void;
   private _listenersAttached: boolean = false;
 
-  public constructor({ diag, perf }: FirstInteractionInstrumentationArgs = {}) {
+  public constructor() {
     super({
       instrumentationName: 'FirstInteractionInstrumentation',
       instrumentationVersion: '1.0.0',
-      diag,
-      perf,
-      config: {},
     });
 
     this._onClick = (event: PointerEvent): void => {
@@ -68,7 +64,7 @@ export class FirstInteractionInstrumentation extends EmbraceInstrumentationBase 
     };
   }
 
-  public override onEnable(): void {
+  protected override _onEnable(): void {
     this._attachListeners();
     this.setSessionPartListeners({
       start: () => {
@@ -77,7 +73,7 @@ export class FirstInteractionInstrumentation extends EmbraceInstrumentationBase 
     });
   }
 
-  public override onDisable(): void {
+  protected override _onDisable(): void {
     this._detachListeners();
   }
 

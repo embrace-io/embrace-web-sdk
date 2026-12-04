@@ -1,10 +1,10 @@
-import { SeverityNumber } from '@opentelemetry/api-logs';
+import { diag, SeverityNumber } from '@opentelemetry/api';
 import type { InMemoryLogRecordExporter } from '@opentelemetry/sdk-logs';
 import * as chai from 'chai';
 import * as sinon from 'sinon';
 import {
-  InMemoryDiagLogger,
   MockPerformanceManager,
+  setupTestDiagLogger,
   setupTestLogExporter,
   setupTestStorage,
   setupTestTraceExporter,
@@ -129,17 +129,15 @@ describe('LoafInstrumentation', () => {
   });
 
   afterEach(() => {
+    diag.disable();
     (globalThis as Record<string, unknown>)['PerformanceObserver'] =
       originalPerformanceObserver;
     clock.restore();
   });
 
   it('should observe long-animation-frame entries', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     expect(observeOptions).to.deep.equal({
       type: 'long-animation-frame',
@@ -150,11 +148,8 @@ describe('LoafInstrumentation', () => {
   });
 
   it('should emit a report on session part end with correct aggregate metrics', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     triggerEntries([
       makeEntry({
@@ -197,11 +192,8 @@ describe('LoafInstrumentation', () => {
   });
 
   it('should calculate work duration correctly', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     // renderStart present: work = renderStart - startTime = 150 - 100 = 50
     // renderStart = 0 (falsy): work = duration = 80
@@ -223,11 +215,8 @@ describe('LoafInstrumentation', () => {
   });
 
   it('should calculate style and layout duration correctly', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     // styleAndLayoutStart present: startTime + duration - styleAndLayoutStart = 100 + 100 - 180 = 20
     // styleAndLayoutStart = 0: contributes 0
@@ -251,11 +240,8 @@ describe('LoafInstrumentation', () => {
   });
 
   it('should skip first entry for total blocking duration calculation', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     triggerEntries([
       makeEntry({ blockingDuration: 100, firstUIEventTimestamp: 0 }),
@@ -277,11 +263,8 @@ describe('LoafInstrumentation', () => {
   });
 
   it('should filter interaction-driven entries from total blocking duration', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     triggerEntries([
       makeEntry({ blockingDuration: 100, firstUIEventTimestamp: 0 }),
@@ -303,11 +286,8 @@ describe('LoafInstrumentation', () => {
   });
 
   it('should not emit report when there are no entries', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     userSessionManager.endSessionPartInternal({
       reason: 'web_foreground_inactivity',
@@ -320,33 +300,31 @@ describe('LoafInstrumentation', () => {
     instrumentation.disable();
   });
 
-  it('should no-op when PerformanceObserver does not support long-animation-frame', () => {
+  it('stays off when PerformanceObserver does not support long-animation-frame', () => {
     (globalThis as Record<string, unknown>)['PerformanceObserver'] = class {
       public static supportedEntryTypes = ['resource', 'navigation'];
       public observe(): void {}
       public disconnect(): void {}
     };
 
-    const diagLogger = new InMemoryDiagLogger();
-    const instrumentation = new LoafInstrumentation({
-      perf,
-      diag: diagLogger,
+    const diagLogger = setupTestDiagLogger({
+      namespace: 'LoafInstrumentation',
     });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
-    expect(diagLogger.getDebugLogs().length).to.be.greaterThan(0);
+    void expect(instrumentation.isEnabled()).to.be.false;
+    expect(diagLogger.messages('error')).to.deep.equal([
+      'init failed, so this instrumentation stays off: long-animation-frame entries are not supported',
+    ]);
     expect(observerCallback).to.be.null;
 
     instrumentation.disable();
   });
 
   it('should not process entries when disabled', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     instrumentation.disable();
 
@@ -365,22 +343,16 @@ describe('LoafInstrumentation', () => {
   });
 
   it('should disconnect observer on disable', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     instrumentation.disable();
     expect(observerDisconnected).to.be.true;
   });
 
   it('should handle longestDurationExcludingFirst when only one entry', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     triggerEntries([makeEntry({ duration: 100 })]);
     userSessionManager.endSessionPartInternal({
@@ -399,11 +371,8 @@ describe('LoafInstrumentation', () => {
   });
 
   it('should rate total blocking duration as good at exact 200ms boundary', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     triggerEntries([
       makeEntry({ blockingDuration: 0 }),
@@ -424,11 +393,8 @@ describe('LoafInstrumentation', () => {
   });
 
   it('should rate total blocking duration as needs-improvement at 201ms', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     triggerEntries([
       makeEntry({ blockingDuration: 0 }),
@@ -451,11 +417,8 @@ describe('LoafInstrumentation', () => {
   });
 
   it('should rate total blocking duration as needs-improvement at exact 600ms boundary', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     triggerEntries([
       makeEntry({ blockingDuration: 0 }),
@@ -478,11 +441,8 @@ describe('LoafInstrumentation', () => {
   });
 
   it('should rate total blocking duration as poor at 601ms', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     triggerEntries([
       makeEntry({ blockingDuration: 0 }),
@@ -503,11 +463,8 @@ describe('LoafInstrumentation', () => {
   });
 
   it('should not create duplicate observers when enable() is called twice', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     // The observer attaches on enable(); a second enable() must be a no-op.
     instrumentation.enable();
@@ -525,55 +482,9 @@ describe('LoafInstrumentation', () => {
     instrumentation.disable();
   });
 
-  it('should re-register session part end listener when setUserSessionManager is called', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
-
-    triggerEntries([makeEntry({ duration: 60 })]);
-
-    // Create a second session manager and switch to it
-    const limitManager2 = new EmbraceLimitManager(DEFAULT_LIMITS);
-    const storage2 = setupTestStorage();
-    const userSessionManager2 = new EmbraceUserSessionManager({
-      dynamicConfigManager: TEST_DYNAMIC_CONFIG_MANAGER,
-      limitManager: limitManager2,
-      perf,
-      storage: storage2,
-      visibilityDoc: window.document,
-    });
-    userSessionManager2.startSessionPartInternal({ reason: 'init' });
-    const logManager2 = new EmbraceLogManager({
-      userSessionManager: userSessionManager2,
-      limitManager: limitManager2,
-      storage: storage2,
-      visibilityDoc: window.document,
-    });
-    log.setGlobalLogManager(logManager2);
-    instrumentation.setUserSessionManager(userSessionManager2);
-
-    triggerEntries([makeEntry({ duration: 90 })]);
-    userSessionManager2.endSessionPartInternal({
-      reason: 'web_foreground_inactivity',
-    });
-
-    const reports = memoryExporter
-      .getFinishedLogRecords()
-      .filter((l) => l.eventName === 'emb-loaf-report');
-    expect(reports).to.have.lengthOf(1);
-    expect(reports[0].attributes['emb.tbd.loaf_total_duration']).to.equal(150);
-
-    instrumentation.disable();
-  });
-
   it('should not emit a log record when disable() is called', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     triggerEntries([makeEntry({ duration: 100 }), makeEntry({ duration: 80 })]);
 
@@ -586,9 +497,8 @@ describe('LoafInstrumentation', () => {
   });
 
   it('should generate a unique web vital id per session part', () => {
-    const instrumentation = new LoafInstrumentation({ perf });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     triggerEntries([makeEntry({ duration: 100 })]);
     userSessionManager.endSessionPartInternal({
@@ -620,11 +530,8 @@ describe('LoafInstrumentation', () => {
   });
 
   it('should not bleed accumulated data across session parts', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     triggerEntries([makeEntry({ duration: 100 }), makeEntry({ duration: 80 })]);
 
@@ -667,11 +574,8 @@ describe('LoafInstrumentation', () => {
   });
 
   it('should clamp negative style and layout duration to zero', () => {
-    const instrumentation = new LoafInstrumentation({
-      perf,
-    });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     // styleAndLayoutStart > startTime + duration would produce negative value
     triggerEntries([
@@ -697,50 +601,52 @@ describe('LoafInstrumentation', () => {
   });
 
   it('should handle error in entry processing gracefully', () => {
-    const diagLogger = new InMemoryDiagLogger();
-    const instrumentation = new LoafInstrumentation({
-      perf,
-      diag: diagLogger,
+    const diagLogger = setupTestDiagLogger({
+      namespace: 'LoafInstrumentation',
     });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     // Trigger an entry that will cause an error by passing a broken object
+    const error = new Error('broken');
     triggerEntries([
       {
         get duration(): number {
-          throw new Error('broken');
+          throw error;
         },
       } as PerformanceLongAnimationFrameTiming,
     ]);
 
-    expect(diagLogger.getErrorLogs().length).to.be.greaterThan(0);
+    expect(diagLogger.calls('error')).to.deep.equal([
+      ['error processing long-animation-frame entry', error],
+    ]);
 
     instrumentation.disable();
   });
 
   it('should handle error in flush report gracefully', () => {
-    const diagLogger = new InMemoryDiagLogger();
-    const instrumentation = new LoafInstrumentation({
-      perf,
-      diag: diagLogger,
+    const diagLogger = setupTestDiagLogger({
+      namespace: 'LoafInstrumentation',
     });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
     triggerEntries([makeEntry()]);
 
     // Sabotage the logger to trigger an error during flush
+    const error = new Error('emit failed');
     const originalEmit = instrumentation['logger'].emit;
     instrumentation['logger'].emit = () => {
-      throw new Error('emit failed');
+      throw error;
     };
 
     userSessionManager.endSessionPartInternal({
       reason: 'web_foreground_inactivity',
     });
 
-    expect(diagLogger.getErrorLogs().length).to.be.greaterThan(0);
+    expect(diagLogger.calls('error')).to.deep.equal([
+      ['error emitting loaf report', error],
+    ]);
 
     instrumentation['logger'].emit = originalEmit;
     instrumentation.disable();
@@ -756,25 +662,39 @@ describe('LoafInstrumentation', () => {
       }
     };
 
-    const diagLogger = new InMemoryDiagLogger();
-    const instrumentation = new LoafInstrumentation({
-      perf,
-      diag: diagLogger,
+    const diagLogger = setupTestDiagLogger({
+      namespace: 'LoafInstrumentation',
     });
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    const instrumentation = new LoafInstrumentation();
+    instrumentation.enable({ perf, userSessionManager });
 
-    expect(diagLogger.getErrorLogs().length).to.be.greaterThan(0);
+    expect(diagLogger.messages('error')).to.deep.equal([
+      'enable failed: could not observe long-animation-frame entries',
+    ]);
+    void expect(instrumentation.isEnabled()).to.be.false;
 
     globalThis.PerformanceObserver = original;
     instrumentation.disable();
   });
 
+  describe('isSupported', () => {
+    it('returns true when PerformanceObserver supports long-animation-frame', () => {
+      void expect(LoafInstrumentation.isSupported()).to.be.true;
+    });
+
+    it('returns false when PerformanceObserver does not support long-animation-frame', () => {
+      (globalThis as Record<string, unknown>)['PerformanceObserver'] = class {
+        public static supportedEntryTypes = ['resource'];
+      };
+
+      void expect(LoafInstrumentation.isSupported()).to.be.false;
+    });
+  });
+
   describe('script summary', () => {
     it('should emit script summary log with correct aggregated data', () => {
-      const instrumentation = new LoafInstrumentation({ perf });
-      instrumentation.setUserSessionManager(userSessionManager);
-      instrumentation.enable();
+      const instrumentation = new LoafInstrumentation();
+      instrumentation.enable({ perf, userSessionManager });
 
       triggerEntries([
         makeEntry({
@@ -819,9 +739,8 @@ describe('LoafInstrumentation', () => {
     });
 
     it('should group scripts by sourceURL across multiple LoAF entries', () => {
-      const instrumentation = new LoafInstrumentation({ perf });
-      instrumentation.setUserSessionManager(userSessionManager);
-      instrumentation.enable();
+      const instrumentation = new LoafInstrumentation();
+      instrumentation.enable({ perf, userSessionManager });
 
       triggerEntries([
         makeEntry({
@@ -862,9 +781,8 @@ describe('LoafInstrumentation', () => {
     });
 
     it('should limit script entries to 250', () => {
-      const instrumentation = new LoafInstrumentation({ perf });
-      instrumentation.setUserSessionManager(userSessionManager);
-      instrumentation.enable();
+      const instrumentation = new LoafInstrumentation();
+      instrumentation.enable({ perf, userSessionManager });
 
       // 251 scripts with unique URLs and incrementing durations (script 0 has lowest duration)
       const scripts = Array.from({ length: 251 }, (_, i) =>
@@ -892,9 +810,8 @@ describe('LoafInstrumentation', () => {
     });
 
     it('should not emit script summary log when no scripts present', () => {
-      const instrumentation = new LoafInstrumentation({ perf });
-      instrumentation.setUserSessionManager(userSessionManager);
-      instrumentation.enable();
+      const instrumentation = new LoafInstrumentation();
+      instrumentation.enable({ perf, userSessionManager });
 
       triggerEntries([makeEntry({ scripts: [] })]);
 
@@ -911,9 +828,8 @@ describe('LoafInstrumentation', () => {
     });
 
     it('should reset script summaries between session parts', () => {
-      const instrumentation = new LoafInstrumentation({ perf });
-      instrumentation.setUserSessionManager(userSessionManager);
-      instrumentation.enable();
+      const instrumentation = new LoafInstrumentation();
+      instrumentation.enable({ perf, userSessionManager });
 
       triggerEntries([
         makeEntry({
@@ -964,9 +880,8 @@ describe('LoafInstrumentation', () => {
     });
 
     it('should group scripts with empty sourceURL under (inline)', () => {
-      const instrumentation = new LoafInstrumentation({ perf });
-      instrumentation.setUserSessionManager(userSessionManager);
-      instrumentation.enable();
+      const instrumentation = new LoafInstrumentation();
+      instrumentation.enable({ perf, userSessionManager });
 
       triggerEntries([
         makeEntry({
@@ -1003,9 +918,8 @@ describe('LoafInstrumentation', () => {
     });
 
     it('should round float durations to integers in script summary', () => {
-      const instrumentation = new LoafInstrumentation({ perf });
-      instrumentation.setUserSessionManager(userSessionManager);
-      instrumentation.enable();
+      const instrumentation = new LoafInstrumentation();
+      instrumentation.enable({ perf, userSessionManager });
 
       triggerEntries([
         makeEntry({ duration: 80 }),
@@ -1043,9 +957,8 @@ describe('LoafInstrumentation', () => {
     });
 
     it('should truncate script URLs longer than 2048 characters with ellipsis', () => {
-      const instrumentation = new LoafInstrumentation({ perf });
-      instrumentation.setUserSessionManager(userSessionManager);
-      instrumentation.enable();
+      const instrumentation = new LoafInstrumentation();
+      instrumentation.enable({ perf, userSessionManager });
 
       const longURL = `https://example.com/${'a'.repeat(2100)}`;
       const truncatedURL = `https://example.com/${'a'.repeat(2028)}...`;

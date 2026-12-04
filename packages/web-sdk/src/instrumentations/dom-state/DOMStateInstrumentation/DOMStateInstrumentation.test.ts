@@ -1,8 +1,9 @@
-import { SeverityNumber } from '@opentelemetry/api-logs';
+import { diag, SeverityNumber } from '@opentelemetry/api';
 import { hrTimeToMilliseconds } from '@opentelemetry/core';
 import type { InMemoryLogRecordExporter } from '@opentelemetry/sdk-logs';
 import * as chai from 'chai';
 import {
+  setupTestDiagLogger,
   setupTestLogExporter,
   setupTestStorage,
   setupTestTraceExporter,
@@ -138,11 +139,10 @@ describe('DOMStateInstrumentation', () => {
   };
 
   // Mirrors the SDK: construction wires the instrumentation up and the user
-  // session manager onto it, then registerInstrumentations enables it.
+  // session manager onto it, then initSDK enables it.
   const createInstrumentation = (): void => {
     instrumentation = new DOMStateInstrumentation();
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    instrumentation.enable({ userSessionManager });
   };
 
   // Nothing is emitted until a part ends: each part end sends one log, and the
@@ -180,6 +180,7 @@ describe('DOMStateInstrumentation', () => {
   });
 
   afterEach(() => {
+    diag.disable();
     // Tests that register a manager on the global proxy must not leak it into
     // the fold capture of later tests.
     session.setGlobalUserSessionManager(new NoOpUserSessionManager());
@@ -1067,27 +1068,19 @@ describe('DOMStateInstrumentation', () => {
     expect(foldLogs).to.have.lengthOf(1);
   });
 
-  it('contains a throw from the injected diag logger instead of escaping enable', () => {
-    // With no per-instance manager wired the capture attempt takes the
-    // no-engaged-part skip, which logs through the injected diag: caller code,
-    // whose throw would otherwise abort SDK init.
-    let capturedErrors = 0;
-    const throwingDiag = {
-      verbose: () => {},
-      debug: () => {
-        throw new Error('diag debug failed');
-      },
-      info: () => {},
-      warn: () => {},
-      error: () => {
-        capturedErrors++;
-      },
-    };
+  it('contains a throw from the global diag logger instead of escaping enable', () => {
+    const diagLogger = setupTestDiagLogger({
+      namespace: 'DOMStateInstrumentation',
+    });
+    const error = new Error('diag debug failed');
+    diagLogger.debug.withArgs('DOMStateInstrumentation').throws(error);
     expect(() => {
-      instrumentation = new DOMStateInstrumentation({ diag: throwingDiag });
+      instrumentation = new DOMStateInstrumentation();
       instrumentation.enable();
     }).to.not.throw();
-    expect(capturedErrors).to.equal(1);
+    expect(diagLogger.calls('error')).to.deep.equal([
+      ['failed to capture dom-state fold measurement', error],
+    ]);
   });
 
   it('contains a layout-read throw during the load-event capture and still emits the part-end log', () => {

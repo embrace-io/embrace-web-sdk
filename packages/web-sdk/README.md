@@ -260,8 +260,12 @@ initSDK({
 
 View the type definition for `defaultInstrumentationConfig` to see the full set of configuration options.
 
-For more advanced customization you can also include additional instrumentations as long as they conform to the
-`Instrumentation` interface:
+For more advanced customization you can also include additional instrumentations. Each one must be an OpenTelemetry
+Browser instrumentation: built on `InstrumentationBase` from
+[`@opentelemetry/browser-api`](https://www.npmjs.com/package/@opentelemetry/browser-api), or implementing its `Instrumentation`
+interface (`instrumentationName`, `enable(deps)`, `disable()` and `isEnabled()`). `initSDK` calls `enable()` on each one
+with its tracer provider, logger provider and propagator: the `propagator` option, or the SDK's W3C trace context
+propagator when Network Span Forwarding is on:
 
 ```typescript
 import { initSDK } from '@embrace-io/web-sdk';
@@ -272,6 +276,9 @@ initSDK({
   instrumentations: [myCustomInstrumentation],
 });
 ```
+
+`initSDK` skips an instrumentation built on `@opentelemetry/instrumentation` and logs an error. It does not change the
+instrumentation, which enables itself when constructed and reports through the global providers.
 
 ## Custom exporters
 
@@ -532,9 +539,10 @@ from [Custom exporters](#custom-exporters) or else the SDK considers the configu
 The SDK is intended to be imported as a module and transpiled by a bundler. We provide an ES2022 module version for use
 in modern build pipelines. OpenTelemetry set their current minimum language feature support to ES2022. Our default ESM
 SDK targets this as well to ensure compatibility. See more details in
-the [OpenTelemetry docs](https://github.com/open-telemetry/opentelemetry-js#browser-support).
+the [OpenTelemetry docs](https://github.com/open-telemetry/opentelemetry-js#browser-support). Sending to Embrace needs
+at least Chrome and Edge 93, Firefox 113, Safari 16.4 and Samsung Internet 17.
 
-We also provide a CDN version that is transpiled down to ES6/ES2015 for maximum compatibility with older browsers.
+The CDN version targets ES2022 too.
 
 ## Troubleshooting
 
@@ -545,7 +553,7 @@ Please see our [Upgrade Guide](./UPGRADING.md) for specific steps.
 ### Compatibility with OTel packages
 
 The SDK is built on top of OpenTelemetry and, as such, it is possible to use it alongside other OTel libraries.
-**Important: New projects should use OpenTelemetry 2.x.**
+**Important: New projects should use OpenTelemetry 3.x.**
 OpenTelemetry 1.x support is limited to 1.x versions of the SDK, which are deprecated.
 
 If you wish to customize the SDK behavior by configuring custom resources, exporters, processors, or instrumentations,
@@ -553,6 +561,7 @@ you must ensure that you are using versions of the OTel packages that are compat
 
 | Embrace Web SDK | Open Telemetry APIs | Core   | Instrumentations & Contrib |
 | --------------- | ------------------- | ------ | -------------------------- |
+| ^3.0.0          | >=1.10.0 <1.11.0    | ^3.1.1 | >=0.301.2 <0.400.0         |
 | ^2.0.0          | ^1.9.0              | ^2.0.3 | >=0.203.0 <0.300.0         |
 | 1.8.2           | ^1.9.0              | 1.30.1 | 0.57.2                     |
 
@@ -572,6 +581,9 @@ initSDK({
   logLevel: DiagLogLevel.ALL,
 });
 ```
+
+To send these logs to your own logger instead of the console, pass a `DiagLogger` from `@opentelemetry/api` as the
+`diagLogger` option. `logLevel` applies to it too.
 
 In addition, initializing the SDK with `ConsoleLogRecordExporter` and `ConsoleSpanExporter` exporters allows you to take
 a more detailed look at the spans and logs that are being exported from the SDK. These can be setup as custom exporters,

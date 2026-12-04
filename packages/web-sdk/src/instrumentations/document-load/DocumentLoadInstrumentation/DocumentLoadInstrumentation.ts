@@ -21,14 +21,16 @@
  */
 
 import type { Span } from '@opentelemetry/api';
-import { context, propagation, ROOT_CONTEXT, trace } from '@opentelemetry/api';
+import {
+  context,
+  defaultTextMapGetter,
+  ROOT_CONTEXT,
+  trace,
+} from '@opentelemetry/api';
 import { TRACE_PARENT_HEADER } from '@opentelemetry/core';
-import { safeExecuteInTheMiddle } from '@opentelemetry/instrumentation';
 import { ATTR_HTTP_RESPONSE_STATUS_CODE } from '@opentelemetry/semantic-conventions';
 import {
   ATTR_HTTP_RESPONSE_BODY_SIZE,
-  ATTR_HTTP_RESPONSE_CONTENT_LENGTH,
-  ATTR_HTTP_RESPONSE_CONTENT_LENGTH_UNCOMPRESSED,
   ATTR_HTTP_RESPONSE_SIZE,
   ATTR_URL_FULL,
   ATTR_USER_AGENT_ORIGINAL,
@@ -94,8 +96,6 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
   private readonly _ignoreNetworkEvents: boolean;
 
   public constructor({
-    diag,
-    perf,
     applyCustomAttributesOnSpan,
     ignorePerformancePaintEvents = false,
     ignoreNetworkEvents = false,
@@ -103,9 +103,6 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
     super({
       instrumentationName: 'DocumentLoadInstrumentation',
       instrumentationVersion: '1.0.0',
-      diag,
-      perf,
-      config: {},
     });
     this._applyCustomAttributesOnSpan = applyCustomAttributesOnSpan;
     this._ignorePerformancePaintEvents = ignorePerformancePaintEvents;
@@ -169,7 +166,12 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
       (e) => e.getAttribute('name') === TRACE_PARENT_HEADER,
     );
     const traceparent = metaElement?.content || '';
-    context.with(propagation.extract(ROOT_CONTEXT, { traceparent }), () => {
+    const serverContext = this.propagator.extract(
+      ROOT_CONTEXT,
+      { traceparent },
+      defaultTextMapGetter,
+    );
+    context.with(serverContext, () => {
       const rootSpan = this._startSpan(
         AttributeNames.DOCUMENT_LOAD,
         navigationTiming.fetchStart,
@@ -284,19 +286,9 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
       | undefined,
   ) {
     if (applyCustomAttributesOnSpan) {
-      safeExecuteInTheMiddle(
-        () => {
-          applyCustomAttributesOnSpan(span);
-        },
-        (error) => {
-          if (!error) {
-            return;
-          }
-
-          this._diag.error('addCustomAttributesOnSpan', error);
-        },
-        true,
-      );
+      this._safeExecute('addCustomAttributesOnSpan', () => {
+        applyCustomAttributesOnSpan(span);
+      });
     }
   }
 
@@ -311,19 +303,9 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
       | undefined,
   ) {
     if (applyCustomAttributesOnSpan) {
-      safeExecuteInTheMiddle(
-        () => {
-          applyCustomAttributesOnSpan(span, resource);
-        },
-        (error) => {
-          if (!error) {
-            return;
-          }
-
-          this._diag.error('addCustomAttributesOnResourceSpan', error);
-        },
-        true,
-      );
+      this._safeExecute('addCustomAttributesOnResourceSpan', () => {
+        applyCustomAttributesOnSpan(span, resource);
+      });
     }
   }
 
@@ -336,18 +318,6 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
     span: Span,
     resource: EmbracePerformanceResourceTiming,
   ): void {
-    // TODO: remove these deprecated HTTP semconv keys in 3.0; custom-exporter consumers still read them
-    span.setAttribute(
-      ATTR_HTTP_RESPONSE_CONTENT_LENGTH,
-      resource.encodedBodySize,
-    );
-    if (resource.decodedBodySize !== resource.encodedBodySize) {
-      span.setAttribute(
-        ATTR_HTTP_RESPONSE_CONTENT_LENGTH_UNCOMPRESSED,
-        resource.decodedBodySize,
-      );
-    }
-
     span.setAttribute(KEY_EMB_TYPE, EMB_TYPES.ResourceFetch);
 
     /* eslint-disable baseline-js/use-baseline -- not widely available (Safari lacks renderBlockingStatus and responseStatus; deliveryType is newly available); read optionally */
@@ -487,7 +457,7 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
     }
   }
 
-  public override onEnable(): void {
+  protected override _onEnable(): void {
     // An unbuffered subscription registered after the load event is never
     // notified, so the finished entry is read off the timeline instead.
     this._collectIfLoadEventFinished();
@@ -510,13 +480,11 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
     );
 
     if (!this._navigationObserver) {
-      this._diag.warn(
-        'navigation entries are not observable, document load will not be collected',
-      );
+      throw new Error('could not observe navigation entries');
     }
   }
 
-  public override onDisable(): void {
+  protected override _onDisable(): void {
     this._disconnectObserver();
   }
 }

@@ -4,7 +4,7 @@ import type {
   DiagLogLevel,
   TextMapPropagator,
 } from '@opentelemetry/api';
-import type { Instrumentation } from '@opentelemetry/instrumentation';
+import type { Instrumentation } from '@opentelemetry/browser-api';
 import type { FetchInstrumentationConfig } from '@opentelemetry/instrumentation-fetch';
 import type { XMLHttpRequestInstrumentationConfig } from '@opentelemetry/instrumentation-xml-http-request';
 import type { Resource } from '@opentelemetry/resources';
@@ -25,17 +25,9 @@ import type {
 } from '../common/index.ts';
 import type {
   ClicksInstrumentationArgs,
-  DOMStateInstrumentationArgs,
   DocumentLoadInstrumentationArgs,
-  ElementTimingInstrumentationArgs,
   EmptyRootInstrumentationArgs,
-  FirstInteractionInstrumentationArgs,
-  GlobalExceptionInstrumentationArgs,
-  LoafInstrumentationArgs,
-  MaxScrollDepthInstrumentationArgs,
   NavigationInstrumentationArgs,
-  RageClickInstrumentationArgs,
-  ServerTimingInstrumentationArgs,
   SoftNavigationPerformanceInstrumentationArgs,
   UserTimingInstrumentationArgs,
   WebVitalsInstrumentationConfig,
@@ -121,14 +113,20 @@ type BaseSDKInitConfig = {
   /**
    * instrumentations can be set to include instrumentations beyond the default ones provided by Embrace. This does not
    * override Embrace's default instrumentations, to control those set `defaultInstrumentationConfig` instead.
+   * `initSDK` calls `enable()` on each, passing its tracer provider, logger provider and propagator: the `propagator`
+   * option, or the SDK's W3C trace context propagator when network span forwarding is on. Only OpenTelemetry Browser
+   * instrumentations are supported. `initSDK` skips an `@opentelemetry/instrumentation` instrumentation, without
+   * changing it, and logs an error.
    *
    * **default**: []
    */
   instrumentations?: Instrumentation[];
 
   /**
-   * propagator defines a custom context propagator, registered globally when `registerGlobally` is true. Ignored when
-   * network span forwarding is enabled, which uses the SDK's W3C trace context propagator instead
+   * propagator defines a custom context propagator, registered globally when `registerGlobally` is true and passed to
+   * `enable()` of every OpenTelemetry Browser instrumentation, including `instrumentations`, in both modes. The default
+   * fetch and XHR instrumentations use the global propagator. Ignored when network span forwarding is enabled, which uses
+   * the SDK's W3C trace context propagator instead
    *
    * **default**: null
    */
@@ -170,7 +168,7 @@ type BaseSDKInitConfig = {
   logProcessors?: LogRecordProcessor[];
 
   /**
-   * logLevel controls the verbosity of the SDK console logging
+   * logLevel controls the verbosity of the diagnostics written to diagLogger
    *
    * **default**: DiagLogLevel.ERROR
    */
@@ -204,6 +202,14 @@ type BaseSDKInitConfig = {
    */
   additionalQueryParamsToScrub?: string[];
 
+  /**
+   * diagLogger receives the diagnostics of the SDK, its instrumentations and the OpenTelemetry components it uses, at
+   * logLevel and above. initSDK installs it as the global `diag` logger, so a call from a component logger passes the
+   * component's namespace first, such as `'embrace-sdk'`. It must not write back to the global `diag`, as a logger from
+   * `diag.createComponentLogger` does.
+   *
+   * **default**: a console logger
+   */
   diagLogger?: DiagLogger;
 
   /**
@@ -366,6 +372,7 @@ export interface SetupTracesArgs {
   pageManager: PageManager;
   perf: PerformanceManager;
   signalBuffer?: SignalBuffer;
+  diagLogger: DiagLogger;
 }
 
 export interface SetupLogsArgs {
@@ -383,6 +390,7 @@ export interface SetupLogsArgs {
   pageManager: PageManager;
   visibilityDoc: VisibilityStateDocument;
   signalBuffer?: SignalBuffer;
+  diagLogger: DiagLogger;
 }
 
 export interface SetupPageArgs {
@@ -414,33 +422,20 @@ interface NetworkInstrumentationArgs {
 }
 
 export interface SetupDefaultInstrumentationsArgs {
-  logManager?: LogManager;
-  userSessionManager?: UserSessionManagerInternal;
-  pageManager?: PageManager;
-  limitManager?: LimitManagerInternal;
   signalBuffer?: SignalBuffer;
 }
 
 /**
  * Use `omit` to turn a default instrumentation off. No entry accepts `enabled`:
- * initSDK passes every included instrumentation to `registerInstrumentations`,
- * which starts it regardless of that flag.
+ * initSDK enables every included instrumentation.
  */
 export interface DefaultInstrumentationConfig {
   omit?: Set<OptionalInstrumentations>;
-  exception?: GlobalExceptionInstrumentationArgs;
   click?: ClicksInstrumentationArgs;
-  'rage-click'?: RageClickInstrumentationArgs;
-  'max-scroll-depth'?: MaxScrollDepthInstrumentationArgs;
-  'first-interaction'?: FirstInteractionInstrumentationArgs;
   'web-vital'?: WebVitalsInstrumentationConfig;
-  loaf?: LoafInstrumentationArgs;
   'user-timing'?: UserTimingInstrumentationArgs;
-  'element-timing'?: ElementTimingInstrumentationArgs;
-  'server-timing'?: ServerTimingInstrumentationArgs;
   'soft-navigation-performance'?: SoftNavigationPerformanceInstrumentationArgs;
   'document-load'?: DocumentLoadInstrumentationArgs;
-  'dom-state'?: DOMStateInstrumentationArgs;
   navigation?: NavigationInstrumentationArgs;
 
   // Convenience to allow common config arguments for '@opentelemetry/instrumentation-fetch' and

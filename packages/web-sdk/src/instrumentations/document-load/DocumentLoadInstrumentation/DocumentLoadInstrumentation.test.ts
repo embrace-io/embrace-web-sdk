@@ -4,7 +4,7 @@
  */
 
 import type { Attributes, HrTime } from '@opentelemetry/api';
-import { context, propagation, trace } from '@opentelemetry/api';
+import { context, diag, propagation, trace } from '@opentelemetry/api';
 import {
   hrTimeToMilliseconds,
   TRACE_PARENT_HEADER,
@@ -21,6 +21,7 @@ import {
 import { assert } from 'chai';
 import type { SinonStubbedFunction } from 'sinon';
 import * as sinon from 'sinon';
+import { setupTestDiagLogger } from '../../../../tests/utils/index.ts';
 import type { EmbracePerformanceNavigationTiming } from '../../../utils/index.ts';
 import { OTelPerformanceManager } from '../../../utils/index.ts';
 import { DocumentLoadInstrumentation } from '../index.ts';
@@ -283,13 +284,13 @@ describe('DocumentLoad Instrumentation', () => {
     (globalThis as Record<string, unknown>)['PerformanceObserver'] =
       FakePerformanceObserver;
     plugin = new DocumentLoadInstrumentation();
-    plugin.setTracerProvider(provider);
     exporter.reset();
   });
 
   afterEach(() => {
     sandbox.restore();
     context.disable();
+    diag.disable();
     Object.defineProperty(window.document, 'readyState', {
       writable: true,
       value: 'complete',
@@ -315,11 +316,8 @@ describe('DocumentLoad Instrumentation', () => {
       assert.ok(plugin instanceof DocumentLoadInstrumentation);
     });
 
-    /*
-     * Construction only wires the instrumentation up; registerInstrumentations
-     * attaches the providers and enables it afterwards, so nothing may be
-     * collected until then.
-     */
+    // Construction only stores the config; the first enable() resolves the
+    // tracer and starts collecting, so nothing may be collected until then.
     it('should not collect until it is enabled', async () => {
       const spyEntries = sandbox.stub(window.performance, 'getEntriesByType');
       spyEntries.withArgs('navigation').returns([entries]);
@@ -327,7 +325,6 @@ describe('DocumentLoad Instrumentation', () => {
       spyEntries.withArgs('paint').returns([]);
 
       plugin = new DocumentLoadInstrumentation();
-      plugin.setTracerProvider(provider);
       await afterPendingTasks();
 
       assert.strictEqual(documentLoadSpans().length, 0);
@@ -402,7 +399,7 @@ describe('DocumentLoad Instrumentation', () => {
 
         assert.strictEqual(rootSpan.name, 'documentFetch');
         assert.ok(
-          (rootSpan.attributes['http.response_content_length'] as number) > 0,
+          (rootSpan.attributes['http.response.body.size'] as number) > 0,
         );
         assert.strictEqual(fetchSpan.name, 'documentLoad');
         ensureNetworkEventsExists(rsEvents);
@@ -432,7 +429,8 @@ describe('DocumentLoad Instrumentation', () => {
 
     // activationStart moves zero time 200ms past time origin, so the two frames differ
     it('should stamp network events at time origin plus their timing marks', (done) => {
-      plugin = new DocumentLoadInstrumentation({
+      plugin = new DocumentLoadInstrumentation();
+      plugin.enable({
         perf: new OTelPerformanceManager({
           timeOrigin: window.performance.timeOrigin,
           now: () => window.performance.now(),
@@ -441,8 +439,6 @@ describe('DocumentLoad Instrumentation', () => {
           ],
         }),
       });
-      plugin.setTracerProvider(provider);
-      plugin.enable();
 
       setTimeout(() => {
         const [fetchSpan, loadSpan] = exporter.getFinishedSpans();
@@ -827,54 +823,6 @@ describe('DocumentLoad Instrumentation', () => {
       });
     });
 
-    it('should add http.response_content_length_uncompressed to the documentFetch span when the body was transport-encoded', (done) => {
-      spyEntries.withArgs('navigation').returns([
-        {
-          ...entries,
-          encodedBodySize: 100,
-          decodedBodySize: 300,
-        } as PerformanceNavigationTiming,
-      ]);
-
-      plugin.enable();
-
-      setTimeout(() => {
-        const fetchSpan = exporter
-          .getFinishedSpans()
-          .find((s) => s.name === 'documentFetch');
-        assert.isOk(fetchSpan);
-        assert.strictEqual(
-          fetchSpan?.attributes['http.response_content_length'],
-          100,
-        );
-        assert.strictEqual(
-          fetchSpan?.attributes['http.response_content_length_uncompressed'],
-          300,
-        );
-        done();
-      });
-    });
-
-    it('should omit http.response_content_length_uncompressed from the documentFetch span when both body sizes match', (done) => {
-      plugin.enable();
-
-      setTimeout(() => {
-        const fetchSpan = exporter
-          .getFinishedSpans()
-          .find((s) => s.name === 'documentFetch');
-        assert.isOk(fetchSpan);
-        assert.strictEqual(
-          fetchSpan?.attributes['http.response_content_length'],
-          362,
-        );
-        assert.notProperty(
-          fetchSpan?.attributes,
-          'http.response_content_length_uncompressed',
-        );
-        done();
-      });
-    });
-
     it('should omit the documentFetch span sizes when the navigation entry lacks size fields', (done) => {
       const {
         transferSize,
@@ -973,6 +921,20 @@ describe('DocumentLoad Instrumentation', () => {
           );
 
           assert.strictEqual(exporter.getFinishedSpans().length, 2);
+          done();
+        }, 100);
+      });
+
+      it('should extract the server context with the propagator passed to enable()', (done) => {
+        const propagator = new W3CTraceContextPropagator();
+        const extract = sandbox.spy(propagator, 'extract');
+        plugin.enable({ propagator });
+        setTimeout(() => {
+          sinon.assert.calledOnce(extract);
+          assert.deepStrictEqual(extract.firstCall.args[1], {
+            traceparent:
+              '00-ab42124a3c573678d4d8b21ba52df3bf-d21f7bc17caa5aba-01',
+          });
           done();
         }, 100);
       });
@@ -1304,7 +1266,7 @@ describe('DocumentLoad Instrumentation', () => {
           'script',
         );
         assert.strictEqual(
-          resourceSpan.attributes['http.response_content_length'],
+          resourceSpan.attributes['http.response.body.size'],
           1446396,
         );
         assert.strictEqual(
@@ -1314,31 +1276,6 @@ describe('DocumentLoad Instrumentation', () => {
         assert.strictEqual(
           resourceSpan.attributes['http.response.decoded_body_size'],
           1446396,
-        );
-        done();
-      });
-    });
-
-    it('should add http.response_content_length_uncompressed when the body was transport-encoded', (done) => {
-      spyEntries = sandbox.stub(window.performance, 'getEntriesByType');
-      spyEntries.withArgs('navigation').returns([entries]);
-      spyEntries
-        .withArgs('resource')
-        .returns([
-          { ...resources[0], encodedBodySize: 100, decodedBodySize: 300 },
-        ]);
-      spyEntries.withArgs('paint').returns([]);
-
-      plugin.enable();
-      setTimeout(() => {
-        const resourceSpan = exporter.getFinishedSpans()[1];
-        assert.strictEqual(
-          resourceSpan.attributes['http.response_content_length'],
-          100,
-        );
-        assert.strictEqual(
-          resourceSpan.attributes['http.response_content_length_uncompressed'],
-          300,
         );
         done();
       });
@@ -1370,23 +1307,6 @@ describe('DocumentLoad Instrumentation', () => {
         assert.deepStrictEqual(
           resourceSpan?.events.map((e) => e.name),
           ['fetchStart', 'responseEnd'],
-        );
-        done();
-      });
-    });
-
-    it('should omit http.response_content_length_uncompressed when both body sizes match', (done) => {
-      spyEntries = sandbox.stub(window.performance, 'getEntriesByType');
-      spyEntries.withArgs('navigation').returns([entries]);
-      spyEntries.withArgs('resource').returns([resources[0]]);
-      spyEntries.withArgs('paint').returns([]);
-
-      plugin.enable();
-      setTimeout(() => {
-        const resourceSpan = exporter.getFinishedSpans()[1];
-        assert.notProperty(
-          resourceSpan.attributes,
-          'http.response_content_length_uncompressed',
         );
         done();
       });
@@ -1655,7 +1575,7 @@ describe('DocumentLoad Instrumentation', () => {
       });
     });
 
-    it('should have http.response_content_length attribute even if ignoreNetworkEvents is true', (done) => {
+    it('should have http.response.body.size attribute even if ignoreNetworkEvents is true', (done) => {
       plugin = new DocumentLoadInstrumentation({
         ignoreNetworkEvents: true,
       });
@@ -1668,13 +1588,13 @@ describe('DocumentLoad Instrumentation', () => {
         ) as ReadableSpan;
         assert.isOk(resourceSpan, 'resourceFetch span should exist');
         assert.exists(
-          resourceSpan.attributes['http.response_content_length'],
-          'http.response_content_length attribute should exist',
+          resourceSpan.attributes['http.response.body.size'],
+          'http.response.body.size attribute should exist',
         );
         const fetchSpan = spans.find((s) => s.name === 'documentFetch');
         assert.isOk(fetchSpan, 'documentFetch span should exist');
         assert.strictEqual(
-          fetchSpan?.attributes['http.response_content_length'],
+          fetchSpan?.attributes['http.response.body.size'],
           362,
         );
         done();
@@ -1850,26 +1770,22 @@ describe('DocumentLoad Instrumentation', () => {
       assert.strictEqual(documentLoadSpans().length, 1);
     });
 
-    it('should warn and collect nothing when the navigation entry type is unobservable', async () => {
+    it('should stay off and collect nothing when the navigation entry type is unobservable', async () => {
       FakePerformanceObserver.supportedEntryTypes = [];
-      const warnings: string[] = [];
-      plugin = new DocumentLoadInstrumentation({
-        diag: {
-          verbose: () => {},
-          debug: () => {},
-          info: () => {},
-          warn: (message: string) => warnings.push(message),
-          error: () => {},
-        },
+      const diagLogger = setupTestDiagLogger({
+        namespace: 'DocumentLoadInstrumentation',
       });
-      plugin.setTracerProvider(provider);
+      plugin = new DocumentLoadInstrumentation();
 
       plugin.enable();
       await afterPendingTasks();
 
       assert.strictEqual(FakePerformanceObserver.instances.length, 0);
       assert.strictEqual(documentLoadSpans().length, 0);
-      assert.strictEqual(warnings.length, 1);
+      assert.strictEqual(plugin.isEnabled(), false);
+      assert.deepStrictEqual(diagLogger.messages('error'), [
+        'enable failed: could not observe navigation entries',
+      ]);
     });
   });
 

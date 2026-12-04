@@ -7,6 +7,7 @@ Observability SDK for web applications built on OpenTelemetry. Captures Spans (t
 **NEVER**:
 
 - Reference change-history in code, comments, or commits (`updated`, `legacy`, `old`, `previously`, "renamed from"). Describing a freshly-created runtime entity as `new` (e.g. "the new span") is fine
+  - `LegacyOTelInstrumentation` is a temporary name for the default fetch and XHR instrumentations, which stay on OTel JS until they move to OpenTelemetry Browser. `initSDK` accepts only OpenTelemetry Browser instrumentations
 - Name competing observability vendors in source or docs
 
 **ALWAYS**:
@@ -27,7 +28,7 @@ npm run lint:fix
 # Typecheck + ESLint baseline (tsc + eslint --max-warnings 0)
 npm run check
 
-# Validate built artifacts (es-check, bundle size, ESM/CJS split); run after build
+# Validate built artifacts (es-check, bundle size, no-require check); run after build
 npm run validate
 
 # Run demo dev server (http://localhost:4847)
@@ -64,9 +65,8 @@ transport/      HTTP transport with retry logic
 
 | Format | Target | Use Case                                |
 | ------ | ------ | --------------------------------------- |
-| ESM    | ES2022 | npm package (import)                    |
-| CJS    | ES2022 | npm package (require)                   |
-| IIFE   | ES6    | CDN script tag (`window.EmbraceWebSdk`) |
+| ESM    | ES2022 | npm package (import, ESM-only)          |
+| IIFE   | ES2022 | CDN script tag (`window.EmbraceWebSdk`) |
 
 ## Code Conventions
 
@@ -132,13 +132,14 @@ Golden files are nondeterministic: instance IDs, trace/span IDs, and timestamps 
 
 - Hardcode contract / wire-format values in tests (attribute keys, payload shapes). Importing them defeats the test. Importing purely-internal constants is fine
 - No test-only escape hatches (`_setX`/`_resetX`). If defensive code is unreachable, delete it rather than expose a hook to cover it
+- Instrumentations log through a component logger on the global `diag`. Install `setupTestDiagLogger({ namespace: 'RageClickInstrumentation' })` with the instrumentation's name, since other components log to the same channel, and assert `messages(level)` with `deep.equal`. Assert `calls(level)` instead where an argument after the message matters, such as the caught error. `initSDK` installs its `diagLogger` as the global logger, so pass it `setupTestDiagLogger({ namespace: 'embrace-sdk' })`. Use `InMemoryDiagLogger` only where a `diag` is injected (managers, processors)
 
 ## Constraints
 
 ### Browser Compatibility
 
 - Baseline Widely Available APIs only (eslint-plugin-baseline-js enforced)
-- CDN bundle targets ES6
+- CDN bundle targets ES2022
 
 ### Error Handling
 

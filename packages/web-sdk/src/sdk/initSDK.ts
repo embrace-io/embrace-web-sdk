@@ -3,10 +3,15 @@ import {
   DiagConsoleLogger,
   DiagLogLevel,
   diag,
+  logs,
   propagation,
   trace,
 } from '@opentelemetry/api';
-import { logs } from '@opentelemetry/api-logs';
+import type {
+  Instrumentation,
+  InstrumentationDeps,
+} from '@opentelemetry/browser-api';
+import type { Instrumentation as LegacyOTelInstrumentation } from '@opentelemetry/instrumentation';
 import { registerInstrumentations } from '@opentelemetry/instrumentation';
 import { emptyResource } from '@opentelemetry/resources';
 import type { LogRecordProcessor } from '@opentelemetry/sdk-logs';
@@ -28,6 +33,8 @@ import {
   getLogEndpoint,
   getTraceEndpoint,
 } from '../exporters/index.ts';
+import type { EmbraceInstrumentationDeps } from '../instrumentations/EmbraceInstrumentationBase/index.ts';
+import { EmbraceInstrumentationBase } from '../instrumentations/EmbraceInstrumentationBase/index.ts';
 import {
   DEFAULT_LIMITS,
   EmbraceDynamicConfigManager,
@@ -70,6 +77,7 @@ import {
   nsfConfigValidation,
   OTelPerformanceManager,
   SDK_LOAD_ORIGIN_OFFSET,
+  withConsoleOnReentry,
 } from '../utils/index.ts';
 import { getDefaultAttributeScrubbers } from './defaultAttributeScrubbers.ts';
 import { registry } from './registry.ts';
@@ -105,9 +113,7 @@ export const initSDK = (
     logLevel = DiagLogLevel.ERROR,
     embraceDataURL,
     embraceConfigURL,
-    diagLogger = diag.createComponentLogger({
-      namespace: 'embrace-sdk',
-    }),
+    diagLogger: providedDiagLogger,
     dynamicSDKConfigManager: providedDynamicSDKConfigManager,
     dynamicSDKConfig,
     registerGlobally = true,
@@ -116,6 +122,7 @@ export const initSDK = (
     useDocumentTitleAsPageLabel = true,
   }: SDKInitConfig = {} as SDKInitConfig,
 ): SDKControl | false => {
+  const diagLogger = diag.createComponentLogger({ namespace: 'embrace-sdk' });
   try {
     if (registerGlobally) {
       const existingSDK = registry.registered();
@@ -127,9 +134,12 @@ export const initSDK = (
       }
     }
 
-    diag.setLogger(new DiagConsoleLogger(), {
-      logLevel,
-    });
+    diag.setLogger(
+      providedDiagLogger
+        ? withConsoleOnReentry(providedDiagLogger)
+        : new DiagConsoleLogger(),
+      { logLevel },
+    );
 
     if (typeof window === 'undefined') {
       diagLogger.warn('browser not detected, skipping initialization');
@@ -290,15 +300,16 @@ export const initSDK = (
       'soft-navigation-performance',
     );
     const signalBuffer = softNavigationEnabled ? new SignalBuffer() : undefined;
+    const tracePropagator = nsfValid
+      ? new EmbraceW3CTraceContextPropagator()
+      : propagator;
 
     const { tracerProvider, embraceTraceManager } = setupTraces({
       resource: resourceWithWebSDKAttributes,
       userManager,
       spanExporters,
       spanProcessors,
-      propagator: nsfValid
-        ? new EmbraceW3CTraceContextPropagator()
-        : propagator,
+      propagator: tracePropagator,
       contextManager,
       attributeScrubbers: finalAttributeScrubbers,
       registerGlobally,
@@ -307,6 +318,7 @@ export const initSDK = (
       pageManager,
       perf,
       signalBuffer,
+      diagLogger,
     });
 
     userSessionManager.setTracerProvider(tracerProvider);
@@ -329,37 +341,73 @@ export const initSDK = (
       pageManager,
       visibilityDoc: window.document,
       signalBuffer,
+      diagLogger,
     });
 
-    // We require setupInstrumentation to run last, after setupLogs and setupTraces. This is how OTel works wrt
-    // the dependencies between instrumentations and global providers. We need the providers for tracers, and logs to be
-    // setup before we enable instrumentations.
-    if (!registerGlobally) {
-      registerInstrumentations({
-        tracerProvider,
-        loggerProvider,
-        instrumentations: [
-          setupDefaultInstrumentations(defaultInstrumentationConfig, {
-            logManager: embraceLogManager,
-            userSessionManager,
-            pageManager,
-            limitManager,
-            signalBuffer,
-          }),
-          ...instrumentations,
-        ],
-      });
-    } else {
-      registerInstrumentations({
-        instrumentations: [
-          setupDefaultInstrumentations(defaultInstrumentationConfig, {
-            pageManager,
-            limitManager,
-            signalBuffer,
-          }),
-          ...instrumentations,
-        ],
-      });
+    // Enabled last: enable(deps) and registerInstrumentations need the providers set up above.
+    const instrumentationDeps: InstrumentationDeps = {
+      tracerProvider,
+      loggerProvider,
+      propagator: tracePropagator ?? undefined,
+    };
+    // Only Embrace instrumentations get the managers, which are internal. Passed in both registerGlobally modes, so
+    // they use this instance's managers, not the global ones.
+    const embraceInstrumentationDeps: EmbraceInstrumentationDeps = {
+      ...instrumentationDeps,
+      userSessionManager,
+      logManager: embraceLogManager,
+      limitManager,
+      perf,
+      pageManager,
+    };
+    const defaultInstrumentations = setupDefaultInstrumentations(
+      defaultInstrumentationConfig,
+      { signalBuffer },
+    );
+    // The option type rejects OTel JS instrumentations, but JavaScript callers can still pass one.
+    const userInstrumentations = instrumentations.filter((instrumentation) => {
+      if (typeof instrumentation !== 'object' || instrumentation === null) {
+        diagLogger.error(
+          `skipped ${String(instrumentation)}: only OpenTelemetry Browser instrumentations are supported`,
+        );
+        return false;
+      }
+      if (!isLegacyOTelInstrumentation(instrumentation)) {
+        return true;
+      }
+      // Left as it is: the caller may also register it, with registerInstrumentations.
+      diagLogger.error(
+        `skipped ${instrumentation.instrumentationName}: only OpenTelemetry Browser instrumentations are supported`,
+      );
+      return false;
+    });
+    // Per item so both kinds still enable in array order, and a throwing enable()
+    // neither stops the rest nor fails initSDK after the globals are set.
+    for (const instrumentation of [
+      ...defaultInstrumentations,
+      ...userInstrumentations,
+    ]) {
+      try {
+        if (isLegacyOTelInstrumentation(instrumentation)) {
+          registerInstrumentations({
+            tracerProvider,
+            loggerProvider,
+            instrumentations: [instrumentation],
+          });
+        } else {
+          instrumentation.enable(
+            instrumentation instanceof EmbraceInstrumentationBase
+              ? embraceInstrumentationDeps
+              : instrumentationDeps,
+          );
+        }
+      } catch (e) {
+        const message = e instanceof Error ? e.message : 'Unknown error.';
+        diagLogger.error(
+          `failed to enable ${instrumentation.instrumentationName}: ${message}`,
+          e,
+        );
+      }
     }
 
     diagLogger.info('successfully initialized the SDK');
@@ -396,6 +444,13 @@ export const initSDK = (
     return false;
   }
 };
+
+// The default fetch and XHR instrumentations are OTel JS ones, which take providers through
+// setters, so registerInstrumentations drives them.
+const isLegacyOTelInstrumentation = (
+  instrumentation: Instrumentation | LegacyOTelInstrumentation,
+): instrumentation is LegacyOTelInstrumentation =>
+  'setTracerProvider' in instrumentation;
 
 const setupUser = ({ registerGlobally, sdkLocalStorage }: SetupUserArgs) => {
   const embraceUserManager = new EmbraceUserManager({
@@ -446,6 +501,7 @@ const setupTraces = ({
   pageManager,
   perf,
   signalBuffer,
+  diagLogger,
 }: SetupTracesArgs) => {
   const finalSpanProcessors: SpanProcessor[] = [
     ...spanProcessors,
@@ -492,13 +548,17 @@ const setupTraces = ({
     },
   });
 
-  const embraceTraceManager = new EmbraceTraceManager({
-    tracerProvider: registerGlobally ? undefined : tracerProvider,
-  });
+  // Passed directly in both modes, so the SDK APIs keep working when the global cannot be registered.
+  const embraceTraceManager = new EmbraceTraceManager({ tracerProvider });
 
   if (registerGlobally) {
     embraceTrace.setGlobalTraceManager(embraceTraceManager);
-    trace.setGlobalTracerProvider(tracerProvider);
+    // Fails for the same reasons as setGlobalLoggerProvider in setupLogs
+    if (!trace.setGlobalTracerProvider(tracerProvider)) {
+      diagLogger.warn(
+        'failed to register the global TracerProvider, so trace.getTracer() will not reach the SDK',
+      );
+    }
     // Unset leaves the no-op propagator: no traceparent inject or extract
     if (propagator) {
       propagation.setGlobalPropagator(propagator);
@@ -527,6 +587,7 @@ const setupLogs = ({
   pageManager,
   visibilityDoc,
   signalBuffer,
+  diagLogger,
 }: SetupLogsArgs) => {
   const finalLogProcessors: LogRecordProcessor[] = [
     ...logProcessors,
@@ -570,13 +631,19 @@ const setupLogs = ({
   const embraceLogManager = new EmbraceLogManager({
     userSessionManager,
     limitManager,
-    loggerProvider: registerGlobally ? undefined : loggerProvider,
+    loggerProvider,
     storage: sdkLocalStorage,
     visibilityDoc,
   });
 
   if (registerGlobally) {
-    logs.setGlobalLoggerProvider(loggerProvider);
+    // Fails when a LoggerProvider is already registered, or when the page's OTel global
+    // belongs to another API version (such as api 1.9 from OTel JS 2.x).
+    if (!logs.setGlobalLoggerProvider(loggerProvider)) {
+      diagLogger.warn(
+        'failed to register the global LoggerProvider, so logs.getLogger() will not reach the SDK',
+      );
+    }
     log.setGlobalLogManager(embraceLogManager);
   }
 

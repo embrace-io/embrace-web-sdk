@@ -1,4 +1,4 @@
-import { SeverityNumber } from '@opentelemetry/api-logs';
+import { SeverityNumber } from '@opentelemetry/api';
 import { EMB_PERFORMANCE_INSTRUMENTATIONS } from '../../../constants/attributes.ts';
 import {
   EMB_TYPES,
@@ -26,24 +26,15 @@ export class UserTimingInstrumentation extends EmbraceInstrumentationBase {
   private _seenEntries: Set<string> = new Set();
   private readonly _allowedEntries: UserTimingEntryFilter | undefined;
 
-  public constructor({
-    diag,
-    perf,
-    limitManager,
-    allowedEntries,
-  }: UserTimingInstrumentationArgs = {}) {
+  public constructor({ allowedEntries }: UserTimingInstrumentationArgs = {}) {
     super({
       instrumentationName: 'UserTimingInstrumentation',
       instrumentationVersion: '1.0.0',
-      diag,
-      perf,
-      limitManager,
-      config: {},
     });
     this._allowedEntries = allowedEntries;
   }
 
-  public override onEnable(): void {
+  protected override _onEnable(): void {
     this._seenEntries = new Set();
 
     this._markObserver = createPerformanceObserver<PerformanceMark>(
@@ -67,11 +58,11 @@ export class UserTimingInstrumentation extends EmbraceInstrumentationBase {
     }
 
     if (!this._markObserver && !this._measureObserver) {
-      this._isEnabled = false;
+      throw new Error('could not observe mark or measure entries');
     }
   }
 
-  public onDisable(): void {
+  protected override _onDisable(): void {
     if (this._markObserver) {
       this._markObserver.disconnect();
       this._markObserver = null;
@@ -86,7 +77,7 @@ export class UserTimingInstrumentation extends EmbraceInstrumentationBase {
   }
 
   private _processEntry(entry: PerformanceMark | PerformanceMeasure): void {
-    if (!this._isEnabled) {
+    if (!this.isEnabled()) {
       return;
     }
 

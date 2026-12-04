@@ -1,4 +1,6 @@
-import type { Instrumentation } from '@opentelemetry/instrumentation';
+import { diag } from '@opentelemetry/api';
+import type { Instrumentation } from '@opentelemetry/browser-api';
+import type { Instrumentation as LegacyOTelInstrumentation } from '@opentelemetry/instrumentation';
 import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
 import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request';
 import {
@@ -6,7 +8,6 @@ import {
   DOMStateInstrumentation,
   DocumentLoadInstrumentation,
   ElementTimingInstrumentation,
-  EmbraceInstrumentationBase,
   EmptyRootInstrumentation,
   FirstInteractionInstrumentation,
   GlobalExceptionInstrumentation,
@@ -26,20 +27,14 @@ import type {
 
 export const setupDefaultInstrumentations = (
   config: DefaultInstrumentationConfig = {},
-  {
-    logManager,
-    userSessionManager,
-    pageManager,
-    limitManager,
-    signalBuffer,
-  }: SetupDefaultInstrumentationsArgs,
-): Instrumentation[] => {
-  const instrumentations: Instrumentation[] = [];
+  { signalBuffer }: SetupDefaultInstrumentationsArgs,
+): Array<Instrumentation | LegacyOTelInstrumentation> => {
+  const instrumentations: Array<Instrumentation | LegacyOTelInstrumentation> =
+    [];
+  const diagLogger = diag.createComponentLogger({ namespace: 'embrace-sdk' });
 
   if (!config.omit?.has('exception')) {
-    instrumentations.push(
-      new GlobalExceptionInstrumentation(config['exception']),
-    );
+    instrumentations.push(new GlobalExceptionInstrumentation());
   }
 
   if (!config.omit?.has('click')) {
@@ -47,29 +42,29 @@ export const setupDefaultInstrumentations = (
   }
 
   if (!config.omit?.has('rage-click')) {
-    instrumentations.push(new RageClickInstrumentation(config['rage-click']));
+    instrumentations.push(new RageClickInstrumentation());
   }
 
   if (!config.omit?.has('max-scroll-depth')) {
-    instrumentations.push(
-      new MaxScrollDepthInstrumentation(config['max-scroll-depth']),
-    );
+    instrumentations.push(new MaxScrollDepthInstrumentation());
   }
 
   if (!config.omit?.has('first-interaction')) {
-    instrumentations.push(
-      new FirstInteractionInstrumentation(config['first-interaction']),
-    );
+    instrumentations.push(new FirstInteractionInstrumentation());
   }
 
   if (!config.omit?.has('web-vital')) {
-    instrumentations.push(
-      new WebVitalsInstrumentation({ ...config['web-vital'], pageManager }),
-    );
+    instrumentations.push(new WebVitalsInstrumentation(config['web-vital']));
   }
 
+  // TODO: remove the isSupported() checks below once https://github.com/open-telemetry/opentelemetry-browser/issues/569 is released; they only keep
+  // _init()'s unsupported-browser error out of the console
   if (!config.omit?.has('loaf')) {
-    instrumentations.push(new LoafInstrumentation({ ...config['loaf'] }));
+    if (LoafInstrumentation.isSupported()) {
+      instrumentations.push(new LoafInstrumentation());
+    } else {
+      diagLogger.debug('loaf not supported, skipping');
+    }
   }
 
   if (!config.omit?.has('user-timing')) {
@@ -77,22 +72,28 @@ export const setupDefaultInstrumentations = (
   }
 
   if (!config.omit?.has('element-timing')) {
-    instrumentations.push(
-      new ElementTimingInstrumentation({
-        limitManager,
-        ...config['element-timing'],
-      }),
-    );
+    if (ElementTimingInstrumentation.isSupported()) {
+      instrumentations.push(new ElementTimingInstrumentation());
+    } else {
+      diagLogger.debug('element-timing not supported, skipping');
+    }
   }
 
   if (!config.omit?.has('soft-navigation-performance')) {
-    instrumentations.push(
-      new SoftNavigationPerformanceInstrumentation({
-        limitManager,
-        signalBuffer,
-        ...config['soft-navigation-performance'],
-      }),
-    );
+    if (
+      SoftNavigationPerformanceInstrumentation.isSupported(
+        config['soft-navigation-performance']?.navigationHost,
+      )
+    ) {
+      instrumentations.push(
+        new SoftNavigationPerformanceInstrumentation({
+          signalBuffer,
+          ...config['soft-navigation-performance'],
+        }),
+      );
+    } else {
+      diagLogger.debug('soft-navigation-performance not supported, skipping');
+    }
   }
 
   if (!config.omit?.has('document-load')) {
@@ -102,29 +103,17 @@ export const setupDefaultInstrumentations = (
   }
 
   if (!config.omit?.has('dom-state')) {
-    instrumentations.push(new DOMStateInstrumentation(config['dom-state']));
+    instrumentations.push(new DOMStateInstrumentation());
   }
 
-  instrumentations.push(
-    new NavigationInstrumentation({ pageManager, ...config['navigation'] }),
-  );
+  instrumentations.push(new NavigationInstrumentation(config['navigation']));
 
   if (!config.omit?.has('server-timing')) {
-    instrumentations.push(
-      new ServerTimingInstrumentation({
-        limitManager,
-        ...config['server-timing'],
-      }),
-    );
+    instrumentations.push(new ServerTimingInstrumentation());
   }
 
-  /*
-   * Upstream patches fetch and XHR from the constructor unless enabled is false.
-   * Starting them disabled gives every instrumentation here one lifecycle:
-   * registerInstrumentations enables all of them. Upstream enable() never
-   * writes config.enabled back, so these two report false for their lifetime;
-   * getConfig().enabled is not a liveness signal.
-   */
+  // Upstream patches fetch and XHR in the constructor unless enabled is false; initSDK enables them once the providers exist.
+  // Upstream enable() never sets config.enabled, so it reads false for their lifetime.
   if (!config.omit?.has('@opentelemetry/instrumentation-fetch')) {
     instrumentations.push(
       new FetchInstrumentation({
@@ -156,22 +145,6 @@ export const setupDefaultInstrumentations = (
     instrumentations.push(
       new EmptyRootInstrumentation({ ...config['empty-root'] }),
     );
-  }
-
-  for (const instrumentation of instrumentations) {
-    if (instrumentation instanceof EmbraceInstrumentationBase) {
-      if (userSessionManager) {
-        instrumentation.setUserSessionManager(userSessionManager);
-      }
-
-      if (logManager) {
-        instrumentation.setLogManager(logManager);
-      }
-
-      if (limitManager) {
-        instrumentation.setLimitManager(limitManager);
-      }
-    }
   }
 
   return instrumentations;

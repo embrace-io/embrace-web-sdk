@@ -1,5 +1,5 @@
 import type { Attributes } from '@opentelemetry/api';
-import { SeverityNumber } from '@opentelemetry/api-logs';
+import { SeverityNumber } from '@opentelemetry/api';
 import { EMB_TYPES, KEY_EMB_TYPE } from '../../../constants/attributes.ts';
 import type { DocumentMeasurement } from '../../../utils/index.ts';
 import { measureDocument } from '../../../utils/index.ts';
@@ -18,7 +18,6 @@ import {
   DOM_STATE_EVENT_NAME,
   DOM_STATE_MAX_TRAVERSED_ELEMENTS,
 } from './constants.ts';
-import type { DOMStateInstrumentationArgs } from './types.ts';
 
 /*
   Captures DOM-shape measurements as one `dom-state` log per session part end:
@@ -41,13 +40,10 @@ export class DOMStateInstrumentation extends EmbraceInstrumentationBase {
   private _foldMeasured: boolean = false;
   private _pendingFoldAttributes: Attributes | null = null;
 
-  public constructor({ diag, perf }: DOMStateInstrumentationArgs = {}) {
+  public constructor() {
     super({
       instrumentationName: 'DOMStateInstrumentation',
       instrumentationVersion: '1.0.0',
-      diag,
-      perf,
-      config: {},
     });
 
     this._onLoad = (): void => {
@@ -55,7 +51,7 @@ export class DOMStateInstrumentation extends EmbraceInstrumentationBase {
     };
   }
 
-  public override onEnable(): void {
+  protected override _onEnable(): void {
     if (this._hasLoadEventFired()) {
       // Attaching to a page that already loaded: no load event is coming, and
       // a part already running fired part-start before the listener below
@@ -93,7 +89,7 @@ export class DOMStateInstrumentation extends EmbraceInstrumentationBase {
     });
   }
 
-  public override onDisable(): void {
+  protected override _onDisable(): void {
     window.removeEventListener('load', this._onLoad);
     this._pendingFoldAttributes = null;
   }
