@@ -107,7 +107,7 @@ describe('PageLogRecordProcessor', () => {
     void expect(log.attributes['app.surface.label']).to.be.undefined;
   });
 
-  it('should keep a surface name the record already has and attach the current page id', () => {
+  it('should replace a surface name the record has without a page id with the current page', () => {
     pageManager.setCurrentRoute(mockRoute);
 
     logger.emit({
@@ -119,7 +119,7 @@ describe('PageLogRecordProcessor', () => {
     expect(finishedLogs).to.have.lengthOf(1);
     const log = finishedLogs[0];
 
-    expect(log.attributes['app.surface.name']).to.equal('/custom/path');
+    expect(log.attributes['app.surface.name']).to.equal('/products/:id');
     expect(log.attributes['app.surface.id']).to.equal(
       pageManager.getCurrentPageId(),
     );

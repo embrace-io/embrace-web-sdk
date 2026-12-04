@@ -29,7 +29,7 @@ export class PageLogRecordProcessor implements LogRecordProcessor {
     const currentRoute = this._pageManager.getCurrentRoute();
 
     if (currentRoute) {
-      if (currentRoute.path && !logRecord.attributes[KEY_EMB_PAGE_PATH]) {
+      if (currentRoute.path) {
         logRecord.setAttribute(KEY_EMB_PAGE_PATH, currentRoute.path);
       }
 
