@@ -81,19 +81,17 @@ that part's span flushes, so it is attributed to the outgoing part.
 ### `browser.url.full` during the rollover
 
 `BrowserSpanProcessor` and `BrowserLogRecordProcessor` stamp
-`browser.url.full` from `getCurrentUrl()` rather than `document.URL`. By the
-time `currententrychange` fires, `document.URL` is already the next page's,
+`browser.url.full`, and `EmbraceLogRecordProcessor` stamps a log's `url.full`,
+from `getCurrentUrl()` rather than `document.URL`. By the time
+`currententrychange` fires, `document.URL` is already the next page's,
 while the rollover is still ending the outgoing part. `getCurrentUrl()` returns
 the URL captured by the last `setCurrentRoute`, so what the rollover ends (the
-outgoing `ux.surface` span, logs emitted from session-part-ended listeners)
-carries the outgoing URL, consistent with its `app.surface.id`.
+outgoing `emb-session-part` and `ux.surface` spans, logs emitted from
+session-part-ended listeners) carries the outgoing URL, consistent with its
+`app.surface.id`.
 
 Without the Navigation API there is no rollover on a URL change, so
 `getCurrentUrl()` returns `null` and the processors use `document.URL`.
-
-Each `emb-session-part` span gets `browser.url.full` when it starts, from the
-location at that moment, since a soft navigation ends the part after the
-browser is already on the next URL.
 
 ### Route spans never outlive their session part
 

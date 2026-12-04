@@ -7,7 +7,7 @@ import {
 } from '@opentelemetry/sdk-logs';
 import * as chai from 'chai';
 import { setupTestLogExporter } from '../../../tests/utils/index.ts';
-import type { PageManager } from '../../api-page/index.ts';
+import type { PageManagerInternal } from '../../api-page/index.ts';
 import type { URLDocument } from '../../common/index.ts';
 import { KEY_BROWSER_URL_FULL } from '../../constants/index.ts';
 import { BrowserLogRecordProcessor } from './BrowserLogRecordProcessor.ts';
@@ -98,7 +98,7 @@ describe('BrowserLogRecordProcessor', () => {
       pageManagerUrl = 'https://example.com/home?ref=ad#top';
       const pageManager = {
         getCurrentUrl: () => pageManagerUrl,
-      } as unknown as PageManager;
+      } as unknown as PageManagerInternal;
       pageManagerExporter = new InMemoryLogRecordExporter();
       pageManagerLogger = new LoggerProvider({
         processors: [

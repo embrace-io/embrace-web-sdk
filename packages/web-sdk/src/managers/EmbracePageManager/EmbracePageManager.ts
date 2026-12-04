@@ -1,13 +1,13 @@
 import type { DiagLogger } from '@opentelemetry/api';
 import { diag } from '@opentelemetry/api';
-import type { PageManager, Route } from '../../api-page/index.ts';
+import type { PageManagerInternal, Route } from '../../api-page/index.ts';
 import type { NavigationHost, TitleDocument } from '../../common/index.ts';
 import type { PerformanceManager } from '../../utils/index.ts';
 import { generateUUID, OTelPerformanceManager } from '../../utils/index.ts';
 import type { UserSessionManagerInternal } from '../EmbraceUserSessionManager/index.ts';
 import type { EmbracePageManagerArgs } from './types.ts';
 
-export class EmbracePageManager implements PageManager {
+export class EmbracePageManager implements PageManagerInternal {
   private _currentRoute: Route | null = null;
   private _currentPageId: string | null = null;
   private _currentUrl: string | null = null;
@@ -49,11 +49,10 @@ export class EmbracePageManager implements PageManager {
 
   public getCurrentRoute = () => this._currentRoute;
 
-  // With the Navigation API every URL change sets a route, so the stored URL
-  // is the current page's, except during a soft navigation's rollover, which
-  // runs before the next route is set: there it is still the outgoing URL
-  // while location.href is already the next one. Without the API nothing
-  // rolls over on a URL change, so callers use document.URL.
+  // During a soft navigation's rollover, which runs before the next route is
+  // set, this is still the outgoing URL while document.URL is already the
+  // next one. null tells callers to use document.URL: without the Navigation
+  // API nothing rolls over on a URL change, and before any route is set.
   public getCurrentUrl = (): string | null =>
     this._navigationHost.navigation ? this._currentUrl : null;
 

@@ -6,10 +6,7 @@ import type {
   UserSessionEndReason,
   UserSessionManager,
 } from '../../api-sessions/manager/types.ts';
-import type {
-  URLDocument,
-  VisibilityStateDocument,
-} from '../../common/index.ts';
+import type { VisibilityStateDocument } from '../../common/index.ts';
 import type { DynamicConfigManager } from '../../sdk/index.ts';
 import type {
   NamespacedStorage,
@@ -186,11 +183,6 @@ export interface EmbraceUserSessionManagerArgs {
    * focus.
    */
   visibilityDoc: VisibilityStateDocument;
-  /**
-   * Read for the URL of the page a session part starts on. Defaults to
-   * `window.document`.
-   */
-  urlDocument?: URLDocument;
   /**
    * Limit manager used for property/breadcrumb truncation and
    * dropped-record counting.

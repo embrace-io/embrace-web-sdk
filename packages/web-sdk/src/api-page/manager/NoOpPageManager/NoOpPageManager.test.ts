@@ -24,10 +24,6 @@ describe('NoOpPageManager', () => {
     expect(pageId).to.equal('');
   });
 
-  it('should return null for getCurrentUrl', () => {
-    void expect(noOpPageManager.getCurrentUrl()).to.be.null;
-  });
-
   it('should do nothing for clearCurrentRoute', () => {
     void expect(() => {
       noOpPageManager.clearCurrentRoute();

@@ -26,10 +26,6 @@ export class ProxyPageManager implements PageManager {
     return this.getDelegate().getCurrentPageId();
   }
 
-  public getCurrentUrl(): string | null {
-    return this.getDelegate().getCurrentUrl();
-  }
-
   public setPageLabel(label: string): void {
     this.getDelegate().setPageLabel(label);
   }

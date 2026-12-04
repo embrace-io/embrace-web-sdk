@@ -15,14 +15,6 @@ export interface PageManager {
 
   getCurrentPageId: () => string | null;
 
-  /**
-   * Full URL (origin, path, query and hash) of the current page, or `null`
-   * when soft navigations aren't tracked (no Navigation API). During a soft
-   * navigation's session part rollover, this is still the outgoing page's
-   * URL.
-   */
-  getCurrentUrl: () => string | null;
-
   setPageLabel: (label: string) => void;
 
   getPageLabel: () => string | null;
@@ -33,4 +25,8 @@ export interface PageManager {
   // learn about route changes without the reporter (react-router integrations)
   // depending on them directly.
   addRouteChangedListener: (listener: (route: Route) => void) => () => void;
+}
+
+export interface PageManagerInternal extends PageManager {
+  getCurrentUrl: () => string | null;
 }

@@ -1,5 +1,5 @@
 import type { Span, SpanProcessor } from '@opentelemetry/sdk-trace';
-import type { PageManager } from '../../api-page/index.ts';
+import type { PageManagerInternal } from '../../api-page/index.ts';
 import type { URLDocument } from '../../common/index.ts';
 import { KEY_BROWSER_URL_FULL } from '../../constants/index.ts';
 import type { BrowserSpanProcessorArgs } from './types.ts';
@@ -10,7 +10,7 @@ import type { BrowserSpanProcessorArgs } from './types.ts';
  */
 export class BrowserSpanProcessor implements SpanProcessor {
   private readonly _urlDocument: URLDocument;
-  private readonly _pageManager: PageManager | undefined;
+  private readonly _pageManager: PageManagerInternal | undefined;
 
   public constructor({
     urlDocument = window.document,

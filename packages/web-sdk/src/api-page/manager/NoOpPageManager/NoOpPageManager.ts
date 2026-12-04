@@ -11,10 +11,6 @@ export class NoOpPageManager implements PageManager {
     return '';
   }
 
-  public getCurrentUrl(): string | null {
-    return null;
-  }
-
   public setPageLabel(_label: string): void {}
 
   public getPageLabel(): string | null {

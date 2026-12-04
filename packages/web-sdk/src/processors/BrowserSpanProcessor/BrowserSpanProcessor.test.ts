@@ -7,7 +7,7 @@ import {
 } from '@opentelemetry/sdk-trace';
 import * as chai from 'chai';
 import { setupTestTraceExporter } from '../../../tests/utils/index.ts';
-import type { PageManager } from '../../api-page/index.ts';
+import type { PageManagerInternal } from '../../api-page/index.ts';
 import type { URLDocument } from '../../common/index.ts';
 import { KEY_BROWSER_URL_FULL } from '../../constants/index.ts';
 import { BrowserSpanProcessor } from './BrowserSpanProcessor.ts';
@@ -99,7 +99,7 @@ describe('BrowserSpanProcessor', () => {
       pageManagerUrl = 'https://example.com/home?ref=ad#top';
       const pageManager = {
         getCurrentUrl: () => pageManagerUrl,
-      } as unknown as PageManager;
+      } as unknown as PageManagerInternal;
       pageManagerExporter = new InMemorySpanExporter();
       pageManagerTracer = new TracerProvider({
         spanProcessors: [

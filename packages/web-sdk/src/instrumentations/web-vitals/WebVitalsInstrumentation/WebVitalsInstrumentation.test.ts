@@ -3022,7 +3022,6 @@ describe('WebVitalsInstrumentation', () => {
         getPageLabel: sinon.stub().returns(null),
         clearCurrentRoute: sinon.stub(),
         addRouteChangedListener: sinon.stub().returns(() => {}),
-        getCurrentUrl: sinon.stub().returns(null),
       };
 
       instrumentation = new WebVitalsInstrumentation({
@@ -3151,7 +3150,6 @@ describe('WebVitalsInstrumentation', () => {
         getPageLabel: sinon.stub().returns('Product Page'),
         clearCurrentRoute: sinon.stub(),
         addRouteChangedListener: sinon.stub().returns(() => {}),
-        getCurrentUrl: sinon.stub().returns(null),
       };
 
       instrumentation = new WebVitalsInstrumentation({

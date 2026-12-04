@@ -24,7 +24,6 @@ describe('ProxyPageManager', () => {
       setPageLabel: sinon.stub(),
       getPageLabel: sinon.stub(),
       addRouteChangedListener: sinon.stub().returns(() => {}),
-      getCurrentUrl: sinon.stub().returns('https://example.com/products/123'),
     };
   });
 
@@ -57,13 +56,6 @@ describe('ProxyPageManager', () => {
     const pageId = proxyPageManager.getCurrentPageId();
     expect(pageId).to.equal('test-page-id');
     void expect(mockDelegate.getCurrentPageId).to.have.been.calledOnce;
-  });
-
-  it('should delegate getCurrentUrl to the delegate', () => {
-    proxyPageManager.setDelegate(mockDelegate);
-    const url = proxyPageManager.getCurrentUrl();
-    expect(url).to.equal('https://example.com/products/123');
-    void expect(mockDelegate.getCurrentUrl).to.have.been.calledOnce;
   });
 
   it('should delete clearCurrentRoute to the delegate', () => {

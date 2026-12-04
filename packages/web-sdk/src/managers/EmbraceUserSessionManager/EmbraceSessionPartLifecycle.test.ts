@@ -1595,69 +1595,6 @@ describe('EmbraceUserSessionManager session part lifecycle', () => {
     });
   });
 
-  describe('browser.url.full', () => {
-    let urlDocument: { URL: string };
-    let urlManager: EmbraceUserSessionManager;
-
-    beforeEach(() => {
-      urlDocument = { URL: 'https://example.com/home?ref=ad#top' };
-      urlManager = new EmbraceUserSessionManager({
-        diag,
-        storage,
-        limitManager,
-        perf,
-        visibilityDoc: window.document,
-        urlDocument,
-        dynamicConfigManager: TEST_DYNAMIC_CONFIG_MANAGER,
-      });
-    });
-
-    const partUrls = () =>
-      memoryExporter
-        .getFinishedSpans()
-        .map((span) => [
-          span.attributes['emb.session_part_start_reason'],
-          span.attributes['browser.url.full'],
-        ]);
-
-    it('should carry the URL the part started on, not the one it ended on', () => {
-      urlManager.startSessionPartInternal({ reason: 'init' });
-      urlDocument.URL = 'https://example.com/product?id=1';
-      urlManager.rolloverSessionPartInternal({
-        endReason: 'web_soft_navigation',
-        startReason: 'web_soft_navigation',
-      });
-      urlManager.endSessionPartInternal({ reason: 'background' });
-
-      expect(partUrls()).to.deep.equal([
-        ['init', 'https://example.com/home?ref=ad#top'],
-        ['web_soft_navigation', 'https://example.com/product?id=1'],
-      ]);
-    });
-
-    it('should carry the current URL on parts started on foreground, web_activity and user_session_rollover', () => {
-      urlManager.startSessionPartInternal({ reason: 'init' });
-      urlManager.endSessionPartInternal({ reason: 'background' });
-
-      urlDocument.URL = 'https://example.com/product?id=1';
-      urlManager.startSessionPartInternal({ reason: 'foreground' });
-      urlManager.endSessionPartInternal({ reason: 'background' });
-
-      urlDocument.URL = 'https://example.com/checkout';
-      urlManager.startSessionPartInternal({ reason: 'web_activity' });
-      urlDocument.URL = 'https://example.com/checkout#payment';
-      urlManager.endUserSession();
-      urlManager.endSessionPartInternal({ reason: 'background' });
-
-      expect(partUrls()).to.deep.equal([
-        ['init', 'https://example.com/home?ref=ad#top'],
-        ['foreground', 'https://example.com/product?id=1'],
-        ['web_activity', 'https://example.com/checkout'],
-        ['user_session_rollover', 'https://example.com/checkout#payment'],
-      ]);
-    });
-  });
-
   describe('emb.session_part_start_reason', () => {
     it('should default to "init" on the part span when no reason is passed', () => {
       manager.startSessionPartInternal({ reason: 'init' });

@@ -10,14 +10,10 @@ import type {
   SessionPartStartedEvent,
   UserSessionEndReason,
 } from '../../api-sessions/manager/types.ts';
-import type {
-  URLDocument,
-  VisibilityStateDocument,
-} from '../../common/index.ts';
+import type { VisibilityStateDocument } from '../../common/index.ts';
 import {
   EMB_STATES,
   EMB_TYPES,
-  KEY_BROWSER_URL_FULL,
   KEY_EMB_COLD_START,
   KEY_EMB_IS_FINAL_SESSION_PART,
   KEY_EMB_PAGE_LOAD,
@@ -139,7 +135,6 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
   private readonly _perf: PerformanceManager;
   private readonly _storage: NamespacedStorage;
   private readonly _visibilityDoc: VisibilityStateDocument;
-  private readonly _urlDocument: URLDocument;
   private readonly _limitManager: LimitManagerInternal;
   private readonly _dynamicConfigManager: DynamicConfigManager;
   private readonly _target: EventTarget;
@@ -152,7 +147,6 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
     diag: diagParam,
     perf,
     visibilityDoc,
-    urlDocument = window.document,
     storage,
     limitManager,
     target = window,
@@ -166,7 +160,6 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
       });
     this._perf = perf;
     this._visibilityDoc = visibilityDoc;
-    this._urlDocument = urlDocument;
     this._storage = storage;
     this._limitManager = limitManager;
     this._dynamicConfigManager = dynamicConfigManager;
@@ -416,9 +409,6 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
       [KEY_EMB_SESSION_PART_ID]: activeSessionPartId,
       [KEY_EMB_SESSION_PART_START_REASON]: reason,
       [KEY_EMB_COLD_START]: this._coldStart,
-      // A part covers one page: a soft navigation rolls it over. Stamped at
-      // start because the part ends after the browser is on the next URL.
-      [KEY_BROWSER_URL_FULL]: this._urlDocument.URL,
       ...previouslyRecordedCounts,
     };
 

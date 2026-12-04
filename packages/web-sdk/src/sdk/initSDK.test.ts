@@ -2061,7 +2061,7 @@ describe('initSDK', () => {
   });
 
   describe('browser.url.full on a soft navigation', () => {
-    it("stamps the outgoing URL on the session part and route span the navigation ends, and the next URL on the new part's", async () => {
+    it("stamps the outgoing URL on the session part, route span and part-end logs the navigation ends, and the next URL on the new part's", async () => {
       const startUrl = window.location.href;
       const result = initSDK({
         logExporters: [logExporter],
@@ -2071,6 +2071,13 @@ describe('initSDK', () => {
         throw new Error('initSDK failed');
       }
 
+      const userSessionManager = result.session as UserSessionManagerInternal;
+      userSessionManager.addSessionPartEndedListener(() => {
+        result.log.message('session part ended', 'info', {
+          includeStacktrace: false,
+        });
+      });
+
       try {
         // Query and hash only, so the test page's path stays the same.
         window.history.pushState(
@@ -2079,9 +2086,7 @@ describe('initSDK', () => {
           `${window.location.pathname}${window.location.search}&step=2#details`,
         );
         const nextUrl = window.location.href;
-        (result.session as UserSessionManagerInternal).endSessionPartInternal({
-          reason: 'background',
-        });
+        userSessionManager.endSessionPartInternal({ reason: 'background' });
         await result.flush();
 
         const urlsByType = (type: string) =>
@@ -2094,6 +2099,18 @@ describe('initSDK', () => {
           nextUrl,
         ]);
         expect(urlsByType('ux.surface')).to.deep.equal([startUrl, nextUrl]);
+
+        const partEndLogUrls = logExporter
+          .getFinishedLogRecords()
+          .filter((log) => log.body === 'session part ended')
+          .map((log) => [
+            log.attributes['browser.url.full'],
+            log.attributes['url.full'],
+          ]);
+        expect(partEndLogUrls).to.deep.equal([
+          [startUrl, startUrl],
+          [nextUrl, nextUrl],
+        ]);
       } finally {
         window.history.replaceState(null, '', startUrl);
       }

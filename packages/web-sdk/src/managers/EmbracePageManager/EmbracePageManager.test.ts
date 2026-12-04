@@ -22,6 +22,7 @@ import { NavigationInstrumentation } from '../../instrumentations/index.ts';
 import {
   BrowserLogRecordProcessor,
   BrowserSpanProcessor,
+  EmbraceLogRecordProcessor,
   PageLogRecordProcessor,
   PageSpanProcessor,
 } from '../../processors/index.ts';
@@ -533,7 +534,6 @@ describe('EmbracePageManager', () => {
         perf: new OTelPerformanceManager(),
         storage: setupTestStorage(),
         visibilityDoc: window.document,
-        urlDocument,
       });
       manager = new EmbracePageManager({
         navigationHost: withNavigationApi
@@ -555,6 +555,7 @@ describe('EmbracePageManager', () => {
       const logger = new LoggerProvider({
         processors: [
           new BrowserLogRecordProcessor({ urlDocument, pageManager: manager }),
+          new EmbraceLogRecordProcessor({ urlDocument, pageManager: manager }),
           new PageLogRecordProcessor({ pageManager: manager }),
           new SimpleLogRecordProcessor({ exporter: logExporter }),
         ],
@@ -584,11 +585,17 @@ describe('EmbracePageManager', () => {
           pageId: span.attributes['app.surface.id'],
         }));
 
+    // Both URL attributes of a log must agree.
     const logSummaries = () =>
-      logExporter.getFinishedLogRecords().map((log) => ({
-        url: log.attributes['browser.url.full'],
-        pageId: log.attributes['app.surface.id'],
-      }));
+      logExporter.getFinishedLogRecords().map((log) => {
+        expect(log.attributes['url.full']).to.equal(
+          log.attributes['browser.url.full'],
+        );
+        return {
+          url: log.attributes['browser.url.full'],
+          pageId: log.attributes['app.surface.id'],
+        };
+      });
 
     beforeEach(() => {
       location = {
@@ -720,6 +727,9 @@ describe('EmbracePageManager', () => {
       expect(spanSummaries('ux.surface').map((span) => span.url)).to.deep.equal(
         ['https://example.com/product?id=1'],
       );
+      expect(
+        spanSummaries('ux.session_part').map((span) => span.url),
+      ).to.deep.equal(['https://example.com/product?id=1']);
     });
   });
 });

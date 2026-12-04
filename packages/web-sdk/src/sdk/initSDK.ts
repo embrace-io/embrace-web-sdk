@@ -534,7 +534,7 @@ const setupLogs = ({
       userSessionManager,
     }),
     new BrowserLogRecordProcessor({ pageManager }),
-    new EmbraceLogRecordProcessor(),
+    new EmbraceLogRecordProcessor({ pageManager }),
     new UserLogRecordProcessor({ userManager }),
     new LogRecordScrubProcessor({ attributeScrubbers }),
     new PageLogRecordProcessor({ pageManager }),
