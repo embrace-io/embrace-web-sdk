@@ -52,10 +52,7 @@ describe('NamespacedStorage', () => {
       });
 
       expect(storage.length).to.equal(2);
-      expect([storage.key(0), storage.key(1)].sort()).to.deep.equal([
-        'one',
-        'two',
-      ]);
+      expect([storage.key(0), storage.key(1)]).to.have.members(['one', 'two']);
       expect(storage.key(2)).to.equal(null);
     });
 

@@ -397,6 +397,7 @@ describe('measureDocument', () => {
 
         const measurement = measured(doc);
         expectSelfConsistent(measurement, doc);
+        expect(measurement.scrollableHeight).to.be.greaterThan(0);
       });
 
       it('accounts for the default body margin', () => {

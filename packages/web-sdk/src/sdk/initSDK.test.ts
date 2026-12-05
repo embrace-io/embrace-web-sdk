@@ -1994,20 +1994,14 @@ describe('initSDK', () => {
         // Wipe any initial calls made from refreshRemoteConfig()
         fetchStub.resetHistory();
 
-        let injectedTraceparentHeader = '';
+        const sentHeaders: [string, string][] = [];
         if (test.networkType === 'fetch') {
           await fetch('something');
           clock.tick(1000);
 
           const headers = (fetchStub.lastCall.args[1] as RequestInit)
             .headers as Headers;
-          if (test.expectInjection) {
-            expect(headers.get('traceparent')).to.not.be.null;
-            injectedTraceparentHeader =
-              headers.get('traceparent') ?? "this shouldn't be empty";
-          } else {
-            expect(headers.get('traceparent')).to.be.null;
-          }
+          sentHeaders.push(...headers.entries());
         } else {
           const req = new XMLHttpRequest();
           const setHeaderStub = sinon.stub(req, 'setRequestHeader');
@@ -2016,12 +2010,7 @@ describe('initSDK', () => {
           req.dispatchEvent(new ProgressEvent('load'));
           clock.tick(1000);
 
-          if (test.expectInjection) {
-            expect(setHeaderStub.lastCall.args[0]).to.be.equal('traceparent');
-            injectedTraceparentHeader = setHeaderStub.lastCall.args[1];
-          } else {
-            expect(setHeaderStub.called).to.equal(false);
-          }
+          sentHeaders.push(...setHeaderStub.args);
         }
 
         session
@@ -2042,19 +2031,14 @@ describe('initSDK', () => {
         const expectedTraceparent = `00-${networkSpan.traceId}-${networkSpan.spanId}-01`;
 
         expect(networkSpan.name).to.be.equal('GET');
-        let foundW3CAttr = false;
-        networkSpan.attributes.forEach((attr) => {
-          if (attr.key === 'emb.w3c_traceparent') {
-            foundW3CAttr = true;
-
-            if (test.expectInjection) {
-              expect(attr.value.stringValue).to.equal(expectedTraceparent);
-            }
-          }
-        });
-        expect(foundW3CAttr).to.equal(test.expectInjection);
-        expect(injectedTraceparentHeader).to.equal(
-          test.expectInjection ? expectedTraceparent : '',
+        const w3cTraceparentValues = networkSpan.attributes
+          .filter((attr) => attr.key === 'emb.w3c_traceparent')
+          .map((attr) => attr.value.stringValue);
+        expect(w3cTraceparentValues).to.deep.equal(
+          test.expectInjection ? [expectedTraceparent] : [],
+        );
+        expect(sentHeaders).to.deep.equal(
+          test.expectInjection ? [['traceparent', expectedTraceparent]] : [],
         );
       });
     });
