@@ -95,14 +95,14 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
   }
 
   protected override _init(): void {
-    // TODO: throw a NotSupportedError DOMException once https://github.com/open-telemetry/opentelemetry-browser/issues/569 is released, so the base logs it at debug level
     if (
       !SoftNavigationPerformanceInstrumentation.isSupported(
         this._navigationHost,
       )
     ) {
-      throw new Error(
+      throw new DOMException(
         'neither soft-navigation entries nor the Navigation API and event entries are supported',
+        'NotSupportedError',
       );
     }
     this._usePolyfill = !isEntryTypeSupported('soft-navigation');
