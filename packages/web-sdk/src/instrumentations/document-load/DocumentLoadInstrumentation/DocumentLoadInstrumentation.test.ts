@@ -268,6 +268,10 @@ describe('DocumentLoad Instrumentation', () => {
   const sandbox = sinon.createSandbox();
   let realPerformanceObserver: typeof globalThis.PerformanceObserver;
 
+  before(() => {
+    propagation.setGlobalPropagator(new W3CTraceContextPropagator());
+  });
+
   beforeEach(() => {
     contextManager = new StackContextManager().enable();
     context.setGlobalContextManager(contextManager);
@@ -297,10 +301,6 @@ describe('DocumentLoad Instrumentation', () => {
     plugin.disable();
     (globalThis as Record<string, unknown>)['PerformanceObserver'] =
       realPerformanceObserver;
-  });
-
-  before(() => {
-    propagation.setGlobalPropagator(new W3CTraceContextPropagator());
   });
 
   const documentLoadSpans = () =>

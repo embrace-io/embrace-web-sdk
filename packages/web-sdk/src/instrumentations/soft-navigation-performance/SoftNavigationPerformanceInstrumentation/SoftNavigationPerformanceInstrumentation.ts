@@ -53,7 +53,7 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
   private _observer: PerformanceObserver | null = null;
   private _eventObserver: PerformanceObserver | null = null;
   private _pendingNavigations: PendingNavigation[] = [];
-  private _usePolyfill: boolean = false;
+  private _polyfillNavigation: Navigation | undefined = undefined;
   private readonly _navigationHost: NavigationHost;
   private readonly _signalBuffer: SignalBuffer | undefined;
 
@@ -88,14 +88,12 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
   }
 
   public override enable(): void {
+    const navigation = this._navigationHost.navigation;
     if (isEntryTypeSupported('soft-navigation')) {
-      this._usePolyfill = false;
+      this._polyfillNavigation = undefined;
       super.enable();
-    } else if (
-      this._navigationHost.navigation &&
-      isEntryTypeSupported('event')
-    ) {
-      this._usePolyfill = true;
+    } else if (navigation && isEntryTypeSupported('event')) {
+      this._polyfillNavigation = navigation;
       super.enable();
     } else {
       this._diag.debug(
@@ -105,8 +103,8 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
   }
 
   public override onEnable(): void {
-    if (this._usePolyfill) {
-      this._enablePolyfill();
+    if (this._polyfillNavigation) {
+      this._enablePolyfill(this._polyfillNavigation);
     } else {
       this._enableNative();
     }
@@ -126,10 +124,7 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
     }
   }
 
-  private _enablePolyfill(): void {
-    // biome-ignore lint/style/noNonNullAssertion: enable() is only called when navigationHost.navigation is defined
-    const nav = this._navigationHost.navigation!;
-
+  private _enablePolyfill(nav: Navigation): void {
     nav.addEventListener('currententrychange', this._handleCurrentEntryChange);
 
     // A plain click listener only provides event.timeStamp (= startTime).
