@@ -54,36 +54,46 @@ const runPlatformBuildSmokeTest = async (
 
     for (const target of targets) {
       it(`should run build:${target} without errors`, async () => {
-        try {
-          const { stdout } = await execAsync(`npm run build:${target}`, {
-            cwd: platformPath,
-          });
+        const { stdout, errorMessage } = await execAsync(
+          `npm run build:${target}`,
+          { cwd: platformPath },
+        ).then(
+          (result) => ({ stdout: result.stdout, errorMessage: undefined }),
+          (error: unknown) => ({
+            stdout: '',
+            errorMessage:
+              error instanceof Error ? error.message : String(error),
+          }),
+        );
 
-          console.log('Build output:', stdout);
-
-          onSuccess?.(target, stdout);
-
-          if (includePlatformSizeTest) {
-            const sondaReportPath = resolve(
-              platformPath,
-              `.sonda/${target}/sonda_0.json`,
-            );
-            const report = processSondaReport(sondaReportPath);
-
-            assert.ok(
-              report.totalGzipSize < TOTAL_GZIP_SIZE_THRESHOLD_IN_KB,
-              `Gzip size of ${report.totalGzipSize.toFixed(2)} KB for ${target} exceeds threshold of ${TOTAL_GZIP_SIZE_THRESHOLD_IN_KB.toFixed(2)} KB`,
-            );
-
-            results[target] = report;
-          }
-        } catch (error) {
-          const errorMessage =
-            error instanceof Error ? error.message : String(error);
+        if (errorMessage !== undefined) {
           onError?.(target, errorMessage);
-          assert.fail(`Build for ${target} failed: ${errorMessage}`);
         }
+        assert.equal(
+          errorMessage,
+          undefined,
+          `Build for ${target} failed: ${errorMessage}`,
+        );
+
+        console.log('Build output:', stdout);
+
+        onSuccess?.(target, stdout);
       });
+
+      if (includePlatformSizeTest) {
+        it(`should keep build:${target} under the gzip size threshold`, () => {
+          const report = processSondaReport(
+            resolve(platformPath, `.sonda/${target}/sonda_0.json`),
+          );
+
+          assert.ok(
+            report.totalGzipSize < TOTAL_GZIP_SIZE_THRESHOLD_IN_KB,
+            `Gzip size of ${report.totalGzipSize.toFixed(2)} KB for ${target} exceeds threshold of ${TOTAL_GZIP_SIZE_THRESHOLD_IN_KB.toFixed(2)} KB`,
+          );
+
+          results[target] = report;
+        });
+      }
     }
 
     after(() => {

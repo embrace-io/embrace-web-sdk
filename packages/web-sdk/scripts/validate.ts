@@ -45,7 +45,14 @@ function checkSyntaxCompliance() {
 
   const bundleFile = path.join(SDK_DIST_DIR, BUNDLE_FILE);
 
-  const checks = [
+  const checks: {
+    name: string;
+    esVersion: string;
+    file?: string;
+    pattern?: string;
+    exclude?: string;
+    modules?: boolean;
+  }[] = [
     { name: 'IIFE bundle (ES6)', file: bundleFile, esVersion: 'es6' },
     {
       name: 'ESM modules (ES2022)',
@@ -355,7 +362,12 @@ function checkBundleDuplicates() {
 function validateModuleSystemSeparation() {
   logSection('6. Module Integrity');
 
-  const checks = [
+  const checks: {
+    name: string;
+    pattern: string;
+    include: string;
+    exclude?: string;
+  }[] = [
     {
       name: 'require() in ESM files',
       pattern: 'require(',

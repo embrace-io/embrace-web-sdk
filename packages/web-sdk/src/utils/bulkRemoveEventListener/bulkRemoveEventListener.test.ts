@@ -35,8 +35,9 @@ describe('bulkRemoveEventListener', () => {
 
   it('should handle empty events array', () => {
     const events: string[] = [];
-    bulkRemoveEventListener({ target, events, callback });
-    // No error should be thrown
+    expect(() => {
+      bulkRemoveEventListener({ target, events, callback });
+    }).to.not.throw();
   });
 
   it('should work with window as target', () => {

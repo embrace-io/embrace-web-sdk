@@ -120,7 +120,7 @@ describe('PerfClockLagSpanProcessor', () => {
       perf: new OTelPerformanceManager(),
     });
 
-    await processor.forceFlush();
+    expect(await processor.forceFlush()).to.equal(undefined);
   });
 
   it('should make sure shutdown no-op does not fail', async () => {
@@ -128,6 +128,6 @@ describe('PerfClockLagSpanProcessor', () => {
       perf: new OTelPerformanceManager(),
     });
 
-    await processor.shutdown();
+    expect(await processor.shutdown()).to.equal(undefined);
   });
 });
