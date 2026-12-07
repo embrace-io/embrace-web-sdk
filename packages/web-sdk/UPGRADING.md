@@ -2,49 +2,33 @@
 
 ## 2.x to 3.0
 
-### ESM only
+This section covers what an integration has to change. [CHANGELOG.md](./CHANGELOG.md) lists every behavior change in 3.0, including changes to the telemetry the SDK exports.
 
-CommonJS is not supported. The package is ESM only: `require('@embrace-io/web-sdk')` fails with `ERR_REQUIRE_ESM` on Node versions that cannot load ES modules, and any case where it loads is unsupported. Load the SDK with `import` or a bundler; from a CommonJS file, use dynamic `import()`. TypeScript projects need `moduleResolution` set to `bundler`, `node16` or `nodenext` to resolve the package's types.
+### Requirements
 
-### CDN bundle targets ES2022
-
-The CDN bundle (`embrace-web-sdk.js`) is built for ES2022 instead of ES6. Sending to Embrace needs at least Chrome and Edge 93, Firefox 113, Safari 16.4 and Samsung Internet 17.
+- The package is ESM only. Load it with `import` or a bundler; from a CommonJS file, use dynamic `import()`. TypeScript projects need `moduleResolution` set to `bundler`, `node16` or `nodenext`.
+- The SDK needs Chrome and Edge 93 and Samsung Internet 17 or later, and sends nothing on older versions. The CDN bundle (`embrace-web-sdk.js`) is built for ES2022 and also needs Firefox 113 and Safari 16.4.
+- Installs need Node.js 22.15 or later.
+- Your bundler must support the `imports` and `exports` fields of `package.json`: webpack 5.54, Jest 29.4 and Metro 0.81.3 or later. Parcel needs [package exports enabled](https://parceljs.org/features/dependency-resolution/#enabling-package-exports).
 
 ### OpenTelemetry JS 3
 
-The SDK depends on OpenTelemetry JS 3.x (`@opentelemetry/api` 1.10, the 3.1 SDK packages and the 0.301 experimental packages). See the [OpenTelemetry JS 3.x migration guide](https://github.com/open-telemetry/opentelemetry-js/blob/main/doc/3.x/migration-guide.md) for the full list of upstream changes.
+The SDK depends on OpenTelemetry JS 3.x (`@opentelemetry/api` 1.10, the 3.1 SDK packages and the 0.301 experimental packages). See the [OpenTelemetry JS 3.x migration guide](https://github.com/open-telemetry/opentelemetry-js/blob/main/doc/3.x/migration-guide.md) for the upstream changes.
 
-- `@opentelemetry/api-logs` is removed. Import `logs`, `SeverityNumber` and the other Logs API types from `@opentelemetry/api`. A `logs.getLogger()` call made through `@opentelemetry/api-logs` gets a no-op logger, so its logs do not reach Embrace.
-- Objects that you pass to `initSDK`, such as span and log processors, exporters and resources, must come from the 3.x SDK packages (`@opentelemetry/sdk-trace`, `@opentelemetry/sdk-logs` and `@opentelemetry/resources`). `@opentelemetry/sdk-logs` removes two type aliases: use `ReadWriteLogRecord` instead of `SdkLogRecord`, and `LoggerProviderOptions` instead of `LoggerProviderConfig`.
-- If your app also loads OpenTelemetry JS 2.x (`@opentelemetry/api` 1.9), both API copies share one global object. The copy that registers something first (a `diag` logger, tracer provider, logger provider, propagator or context manager) owns it, and every registration from the other copy fails. When the 2.x copy registers first, the SDK APIs and instrumentations still export to Embrace, but the SDK's tracer provider, logger provider, propagator and context manager are not global: spans that find their parent through the active context start their own traces, such as the child spans of the document load span, and the global `diag` drops the SDK's messages. Upgrade the other OpenTelemetry packages in the app to 3.x. When the SDK cannot register its global `TracerProvider` or `LoggerProvider` for another reason, such as a provider that is already registered, it logs a warning through `diag`.
-- `@opentelemetry/api` 1.10 makes `AttributeValue` an alias of `AnyValue`, which is `unknown`. The `attributes` option of `log.message()` and `log.logException()` now accepts objects, mixed-type arrays, `Uint8Array` and `null` without a type error. The SDK converts every value of this option to a string with `toString()`: an object becomes `'[object Object]'`, an array or `Uint8Array` becomes its elements separated by commas, and `null` becomes an empty string.
-- Span attributes keep object, mixed-type array, `Uint8Array` and `null` values and export them as nested OTLP values. With 2.x, the span dropped these values. Log records that you emit through `logs.getLogger()` kept them with 2.x too. Span event attributes still accept only strings, numbers, booleans and arrays of one of these types.
-- The SDK APIs (`trace`, `log`) and instrumentations always use the SDK's own tracer and logger providers. When another `TracerProvider` or `LoggerProvider` is already registered globally, their spans and logs now go to Embrace instead of to that provider; only `trace.getTracer()` and `logs.getLogger()` from `@opentelemetry/api` reach it.
-- An attribute whose value is `undefined` is dropped from log records that you emit through `logs.getLogger()` and from attributes that the SDK sets. With 2.x, the log record kept it and the SDK exported it with an empty value, for example `app.surface.name` on the web vital logs of a page without a route. The `attributes` option of `log.message()` and `log.logException()` still exports `undefined` as an empty string.
-- Attribute scrubbing, both the default scrubbers and your `attributeScrubbers`, only changes an attribute whose value is a string. The SDK does not scrub an object or array value, or the strings inside it.
-- The spans of `@opentelemetry/instrumentation-fetch` and `@opentelemetry/instrumentation-xml-http-request` have a `0.301` instrumentation scope version, such as `0.301.2`, instead of `0.223.0`. Update queries and filters that match on this version.
-- `@opentelemetry/instrumentation-fetch` and `@opentelemetry/instrumentation-xml-http-request` replace the credentials and the sensitive query parameter values that the [URL semantic conventions](https://opentelemetry.io/docs/specs/semconv/registry/attributes/url/) list, such as `X-Amz-Signature`, with `REDACTED` in `url.full`. This applies even when `attributeScrubbers` replaces the default scrubbers.
-- OpenTelemetry JS 3 calls `Object.hasOwn`, so the SDK needs Chrome and Edge 93 and Samsung Internet 17 or later, from npm and from the CDN. On older browsers, it sends nothing.
-- Installs need Node.js 22.15 or later. On earlier versions, npm reports `EBADENGINE`, installs fail when `engine-strict` is set, and Yarn 1 fails them by default.
-- The OpenTelemetry packages select their browser code with `#platform` subpath imports, so your bundler must support the `imports` and `exports` fields of `package.json`. This needs webpack 5.54 or later, Jest 29.4 or later, and Metro 0.81.3 or later. Parcel needs [package exports enabled](https://parceljs.org/features/dependency-resolution/#enabling-package-exports).
+- Upgrade the other OpenTelemetry packages in your app to 3.x. Span and log processors, exporters and resources that you pass to `initSDK` must come from the 3.x SDK packages (`@opentelemetry/sdk-trace`, `@opentelemetry/sdk-logs` and `@opentelemetry/resources`). An app that still loads `@opentelemetry/api` 1.9 can lose the SDK's global providers, as [CHANGELOG.md](./CHANGELOG.md#opentelemetry-js-2x-in-the-same-app) describes.
+- `@opentelemetry/api-logs` is removed. Import `logs`, `SeverityNumber` and the other Logs API types from `@opentelemetry/api`. A logger from `@opentelemetry/api-logs` does not reach Embrace.
+- In `@opentelemetry/sdk-logs`, use `ReadWriteLogRecord` instead of `SdkLogRecord`, and `LoggerProviderOptions` instead of `LoggerProviderConfig`.
 
-### Instrumentations follow the OpenTelemetry browser lifecycle
+### Custom instrumentations
 
-The `instrumentations` option of `initSDK` uses the `Instrumentation` interface from `@opentelemetry/browser-api` instead of the one from `@opentelemetry/instrumentation`:
+The `instrumentations` option of `initSDK` takes OpenTelemetry Browser instrumentations:
 
-- Build a custom instrumentation by extending `InstrumentationBase` from [`@opentelemetry/browser-api`](https://www.npmjs.com/package/@opentelemetry/browser-api). `initSDK` calls `enable()` on each one with its tracer provider, logger provider and propagator: the `propagator` option, or the SDK's W3C trace context propagator when Network Span Forwarding is on.
-- `initSDK` skips an instrumentation built on `@opentelemetry/instrumentation` and logs an error, and the option type rejects one. It does not change the instrumentation, which enables itself when constructed and reports through the global providers. Use its OpenTelemetry Browser equivalent from `@opentelemetry/browser-instrumentation` where one exists, or register it yourself with `registerInstrumentations` from `@opentelemetry/instrumentation` after `initSDK`. It reaches the SDK through the global providers, so this needs `registerGlobally: true`. An instrumentation built on any copy of `@opentelemetry/browser-api` works, including one bundled separately from the CDN script.
-- Under `registerGlobally: false`, the document load span continues the trace of a `<meta name="traceparent">` tag through the `propagator` option. Without it, it uses the global propagator, as it did with 2.x.
-- When the `rootNode` of `defaultInstrumentationConfig['empty-root']` is null, the SDK logs an error through `diag` instead of a warning.
-- When the browser does not support navigation entries, the document load instrumentation stays off and logs a debug message through `diag`, instead of logging a warning. When it supports them but cannot create the navigation observer, it logs an error instead of a warning and stays off until a later `enable()` succeeds.
+- Build a custom instrumentation by extending `InstrumentationBase` from [`@opentelemetry/browser-api`](https://www.npmjs.com/package/@opentelemetry/browser-api). `initSDK` calls `enable()` on each one with its tracer provider, logger provider and propagator.
+- `initSDK` skips an instrumentation built on `@opentelemetry/instrumentation` and logs an error, and the option type rejects one. Use its OpenTelemetry Browser equivalent from `@opentelemetry/browser-instrumentation` where one exists, or register it yourself with `registerInstrumentations` from `@opentelemetry/instrumentation` after `initSDK`, which needs `registerGlobally: true`.
 
-### `diagLogger` is the global `diag` logger
+### `diagLogger` and `logLevel`
 
-`initSDK` installs the `diagLogger` option as the global `diag` logger in place of its console logger, so it also receives the diagnostics of the instrumentations and the OpenTelemetry components:
-
-- `logLevel` applies to `diagLogger`. With the default `DiagLogLevel.ERROR`, it no longer receives warnings or lower levels.
-- A call from a component logger passes the component's namespace first, so the SDK's own messages arrive as `('embrace-sdk', message)`.
-- A logger from `diag.createComponentLogger` writes back to the global `diag`, so it cannot be the `diagLogger`. Passed as the `diagLogger`, the messages it would loop back go to the console.
+`initSDK` installs the `diagLogger` option as the global `diag` logger, so it also receives the diagnostics of the instrumentations and the OpenTelemetry components. `logLevel` applies to it: with the default `DiagLogLevel.ERROR`, it no longer receives warnings or lower levels. Messages from component loggers arrive with the namespace first, such as `('embrace-sdk', message)`. A logger from `diag.createComponentLogger` cannot be the `diagLogger`.
 
 ### Removed `defaultInstrumentationConfig` fields
 
