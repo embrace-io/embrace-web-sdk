@@ -6,7 +6,7 @@
 // playwright.config.headed.ts chromium-soft-nav-heuristics project supplies
 // that flag automatically.
 import type { IExportTraceServiceRequest } from '../../types.ts';
-import testWithMockApi from '../../utils/test-with-mock-api.ts';
+import testWithMockApi, { expect } from '../../utils/test-with-mock-api.ts';
 
 const BASE_URL = 'http://localhost:3016';
 
@@ -43,13 +43,26 @@ test.describe('Soft Navigation Native', () => {
     await loadHome();
 
     await page.getByRole('link', { name: 'Products' }).click();
-    await test
-      .expect(page.getByRole('heading', { name: 'Products' }))
-      .toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Products' })).toBeVisible();
 
-    // Give the browser time to deliver the soft-navigation entry via
-    // PerformanceObserver before the session flush.
-    await page.waitForTimeout(1000);
+    // The SDK ends the span when its PerformanceObserver receives the entry.
+    // Observers are notified in registration order, so once this one sees the
+    // entry the SDK's, registered at init, already has.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          new PerformanceObserver((list, observer) => {
+            if (
+              list
+                .getEntries()
+                .some((entry) => entry.name.includes('/products'))
+            ) {
+              observer.disconnect();
+              resolve();
+            }
+          }).observe({ type: 'soft-navigation', buffered: true });
+        }),
+    );
 
     await triggerSessionEnd();
 
@@ -78,47 +91,37 @@ test.describe('Soft Navigation Native', () => {
         ),
     );
 
-    test
-      .expect(
-        nativeSpan,
-        'expected a native Soft Navigation span for /products',
-      )
-      .toBeDefined();
-    test
-      .expect(
-        nativeSpan?.attributes?.find(
-          (a) => a.key === 'emb.soft_navigation.source',
-        )?.value.stringValue,
-      )
-      .toBe('performance_observer');
+    expect(
+      nativeSpan,
+      'expected a native Soft Navigation span for /products',
+    ).toBeDefined();
+    expect(
+      nativeSpan?.attributes?.find(
+        (a) => a.key === 'emb.soft_navigation.source',
+      )?.value.stringValue,
+    ).toBe('performance_observer');
     // Chrome reports timing values as whole-number milliseconds, so OTLP
     // serializes them as intValue rather than doubleValue.
     const durationAttr = nativeSpan?.attributes?.find(
       (a) => a.key === 'emb.soft_navigation.duration',
     )?.value;
-    test
-      .expect(
-        durationAttr?.intValue ?? durationAttr?.doubleValue,
-        'expected emb.soft_navigation.duration to be a positive number',
-      )
-      .toBeGreaterThan(0);
+    expect(
+      durationAttr?.intValue ?? durationAttr?.doubleValue,
+      'expected emb.soft_navigation.duration to be a positive number',
+    ).toBeGreaterThan(0);
     const paintTimeAttr = nativeSpan?.attributes?.find(
       (a) => a.key === 'emb.soft_navigation.paint_time',
     )?.value;
-    test
-      .expect(
-        paintTimeAttr?.intValue ?? paintTimeAttr?.doubleValue,
-        'expected emb.soft_navigation.paint_time to be a positive number',
-      )
-      .toBeGreaterThan(0);
+    expect(
+      paintTimeAttr?.intValue ?? paintTimeAttr?.doubleValue,
+      'expected emb.soft_navigation.paint_time to be a positive number',
+    ).toBeGreaterThan(0);
     const presentationTimeAttr = nativeSpan?.attributes?.find(
       (a) => a.key === 'emb.soft_navigation.presentation_time',
     )?.value;
-    test
-      .expect(
-        presentationTimeAttr?.intValue ?? presentationTimeAttr?.doubleValue,
-        'expected emb.soft_navigation.presentation_time to be a positive number',
-      )
-      .toBeGreaterThan(0);
+    expect(
+      presentationTimeAttr?.intValue ?? presentationTimeAttr?.doubleValue,
+      'expected emb.soft_navigation.presentation_time to be a positive number',
+    ).toBeGreaterThan(0);
   });
 });

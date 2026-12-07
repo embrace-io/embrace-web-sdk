@@ -566,92 +566,6 @@ const expect = testWithMockApi.expect.extend({
       };
     }
   },
-  toMatchResource: (received: IResource, expected: IResource) => {
-    expect({
-      droppedAttributesCount: received.droppedAttributesCount,
-    }).toEqual({
-      droppedAttributesCount: expected.droppedAttributesCount,
-    });
-
-    expect(received.attributes).toMatchAttributes(expected.attributes, {
-      message: `Attributes mismatch for resource`,
-    });
-
-    return {
-      pass: true,
-      message: () => 'Resources match',
-    };
-  },
-  toMatchSpan: (received: ISpan, expected: ISpan) => {
-    // Use this instead of objectContaining for a better error message
-    expect({
-      name: received.name,
-      kind: received.kind,
-      droppedAttributesCount: received.droppedAttributesCount,
-      droppedEventsCount: received.droppedEventsCount,
-      status: received.status,
-      droppedLinksCount: received.droppedLinksCount,
-    }).toEqual({
-      name: expected.name,
-      kind: expected.kind,
-      droppedAttributesCount: expected.droppedAttributesCount,
-      droppedEventsCount: expected.droppedEventsCount,
-      status: expected.status,
-      droppedLinksCount: expected.droppedLinksCount,
-    });
-
-    expect(received.attributes).toMatchAttributes(expected.attributes, {
-      message: `Attributes mismatch for span ${received.name}`,
-    });
-
-    const sortedReceivedEvents = [...received.events].sort((a, b) =>
-      a.name.localeCompare(b.name),
-    );
-
-    const sortedExpectedEvents = [...expected.events].sort((a, b) =>
-      a.name.localeCompare(b.name),
-    );
-
-    expect(sortedReceivedEvents).toMatchSpanEvents(sortedExpectedEvents, {
-      message: `Events mismatch for span ${received.name}`,
-    });
-
-    // TODO: Add tests to links once we support them in the SDK
-
-    return {
-      pass: true,
-      message: () => 'Spans match',
-    };
-  },
-  toMatchLog: (received: ILogRecord, expected: ILogRecord) => {
-    const ignoreBody = received.attributes.some((a) =>
-      LOGS_WITH_IGNORED_BODY.has(a.key),
-    );
-
-    // Use this instead of objectContaining for a better error message
-    expect({
-      ...(ignoreBody ? {} : { body: received.body }),
-      eventName: received.eventName,
-      severityNumber: received.severityNumber,
-      severityText: received.severityText,
-      droppedAttributesCount: received.droppedAttributesCount,
-    }).toEqual({
-      ...(ignoreBody ? {} : { body: expected.body }),
-      eventName: expected.eventName,
-      severityNumber: expected.severityNumber,
-      severityText: expected.severityText,
-      droppedAttributesCount: expected.droppedAttributesCount,
-    });
-
-    expect(received.attributes).toMatchAttributes(expected.attributes, {
-      message: `Attributes mismatch for log ${JSON.stringify(received.body)}`,
-    });
-
-    return {
-      pass: true,
-      message: () => 'Logs match',
-    };
-  },
   toMatchOTelEntities: (
     received: IResourceSpans[] | IResourceLogs[] | undefined,
     expected: IResourceSpans[] | IResourceLogs[] | undefined,
@@ -696,7 +610,8 @@ const expect = testWithMockApi.expect.extend({
 
         if (receivedResource.resource && expected[resourceIndex].resource) {
           try {
-            expect(receivedResource.resource).toMatchResource(
+            expectResourceToMatch(
+              receivedResource.resource,
               expected[resourceIndex].resource,
             );
           } catch (e) {
@@ -771,12 +686,12 @@ const expect = testWithMockApi.expect.extend({
 
                 try {
                   if (isSpan(receivedEntity) && isSpan(expectedEntity)) {
-                    expect(receivedEntity).toMatchSpan(expectedEntity);
+                    expectSpanToMatch(receivedEntity, expectedEntity);
                   } else if (
                     !isSpan(receivedEntity) &&
                     !isSpan(expectedEntity)
                   ) {
-                    expect(receivedEntity).toMatchLog(expectedEntity);
+                    expectLogToMatch(receivedEntity, expectedEntity);
                   } else {
                     throw new Error(
                       `Entity type mismatch: received is ${isSpan(receivedEntity) ? 'a span' : 'a log'} but expected is ${isSpan(expectedEntity) ? 'a span' : 'a log'}`,
@@ -825,7 +740,8 @@ const expect = testWithMockApi.expect.extend({
     }
 
     try {
-      expect(received).toMatchLog(
+      expectLogToMatch(
+        received,
         JSON.parse(fs.readFileSync(filePath, 'utf-8')) as ILogRecord,
       );
     } catch (e) {
@@ -898,6 +814,83 @@ const expect = testWithMockApi.expect.extend({
     };
   },
 });
+
+const expectResourceToMatch = (
+  received: IResource,
+  expected: IResource,
+): void => {
+  expect({
+    droppedAttributesCount: received.droppedAttributesCount,
+  }).toEqual({
+    droppedAttributesCount: expected.droppedAttributesCount,
+  });
+
+  expect(received.attributes).toMatchAttributes(expected.attributes, {
+    message: `Attributes mismatch for resource`,
+  });
+};
+
+const expectSpanToMatch = (received: ISpan, expected: ISpan): void => {
+  // Use this instead of objectContaining for a better error message
+  expect({
+    name: received.name,
+    kind: received.kind,
+    droppedAttributesCount: received.droppedAttributesCount,
+    droppedEventsCount: received.droppedEventsCount,
+    status: received.status,
+    droppedLinksCount: received.droppedLinksCount,
+  }).toEqual({
+    name: expected.name,
+    kind: expected.kind,
+    droppedAttributesCount: expected.droppedAttributesCount,
+    droppedEventsCount: expected.droppedEventsCount,
+    status: expected.status,
+    droppedLinksCount: expected.droppedLinksCount,
+  });
+
+  expect(received.attributes).toMatchAttributes(expected.attributes, {
+    message: `Attributes mismatch for span ${received.name}`,
+  });
+
+  const sortedReceivedEvents = [...received.events].sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
+
+  const sortedExpectedEvents = [...expected.events].sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
+
+  expect(sortedReceivedEvents).toMatchSpanEvents(sortedExpectedEvents, {
+    message: `Events mismatch for span ${received.name}`,
+  });
+
+  // TODO: Add tests to links once we support them in the SDK
+};
+
+const expectLogToMatch = (received: ILogRecord, expected: ILogRecord): void => {
+  const ignoreBody = received.attributes.some((a) =>
+    LOGS_WITH_IGNORED_BODY.has(a.key),
+  );
+
+  // Use this instead of objectContaining for a better error message
+  expect({
+    ...(ignoreBody ? {} : { body: received.body }),
+    eventName: received.eventName,
+    severityNumber: received.severityNumber,
+    severityText: received.severityText,
+    droppedAttributesCount: received.droppedAttributesCount,
+  }).toEqual({
+    ...(ignoreBody ? {} : { body: expected.body }),
+    eventName: expected.eventName,
+    severityNumber: expected.severityNumber,
+    severityText: expected.severityText,
+    droppedAttributesCount: expected.droppedAttributesCount,
+  });
+
+  expect(received.attributes).toMatchAttributes(expected.attributes, {
+    message: `Attributes mismatch for log ${JSON.stringify(received.body)}`,
+  });
+};
 
 export default testWithMockApi;
 export { expect };

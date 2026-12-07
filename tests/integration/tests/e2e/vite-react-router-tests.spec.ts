@@ -1,4 +1,4 @@
-import testWithMockApi from '../../utils/test-with-mock-api.ts';
+import testWithMockApi, { expect } from '../../utils/test-with-mock-api.ts';
 
 const BASE_URL = 'http://localhost:3016';
 
@@ -32,19 +32,15 @@ test.describe('Vite React Router SPA Navigation', () => {
     validateThatSessionPartsEnded,
   }) => {
     await loadHome();
-    await test
-      .expect(page.getByRole('heading', { name: 'Home' }))
-      .toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Products' }).click();
-    await test
-      .expect(page.getByRole('heading', { name: 'Products' }))
-      .toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Products' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Product One' }).click();
-    await test
-      .expect(page.getByRole('heading', { name: 'Product 1' }))
-      .toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Product 1' }),
+    ).toBeVisible();
 
     await triggerSessionEnd();
     // 2 soft navigations + 1 session end = 3 session parts
@@ -60,19 +56,15 @@ test.describe('Vite React Router SPA Navigation', () => {
     await loadHome();
 
     await page.getByRole('link', { name: 'Products' }).click();
-    await test
-      .expect(page.getByRole('heading', { name: 'Products' }))
-      .toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Products' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Product One' }).click();
-    await test
-      .expect(page.getByRole('heading', { name: 'Product 1' }))
-      .toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Product 1' }),
+    ).toBeVisible();
 
     await page.goBack();
-    await test
-      .expect(page.getByRole('heading', { name: 'Products' }))
-      .toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Products' })).toBeVisible();
 
     await triggerSessionEnd();
     // 3 soft navigations + 1 session end = 4 session parts
@@ -88,24 +80,20 @@ test.describe('Vite React Router SPA Navigation', () => {
     await loadHome();
 
     await page.getByRole('link', { name: 'Products' }).click();
-    await test
-      .expect(page.getByRole('heading', { name: 'Products' }))
-      .toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Products' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Product One' }).click();
-    await test
-      .expect(page.getByRole('heading', { name: 'Product 1' }))
-      .toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Product 1' }),
+    ).toBeVisible();
 
     await page.goBack();
-    await test
-      .expect(page.getByRole('heading', { name: 'Products' }))
-      .toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Products' })).toBeVisible();
 
     await page.goForward();
-    await test
-      .expect(page.getByRole('heading', { name: 'Product 1' }))
-      .toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Product 1' }),
+    ).toBeVisible();
 
     await triggerSessionEnd();
     // 4 soft navigations + 1 session end = 5 session parts
