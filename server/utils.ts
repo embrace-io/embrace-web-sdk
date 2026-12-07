@@ -52,16 +52,16 @@ const renderAttributeValue = (
   if (!value) {
     return '<empty>';
   }
-  if (value.stringValue !== undefined && value.stringValue !== null) {
+  if (value.stringValue !== undefined) {
     return value.stringValue;
   }
-  if (value.intValue !== undefined && value.intValue !== null) {
+  if (value.intValue !== undefined) {
     return String(value.intValue);
   }
-  if (value.boolValue !== undefined && value.boolValue !== null) {
+  if (value.boolValue !== undefined) {
     return String(value.boolValue);
   }
-  if (value.doubleValue !== undefined && value.doubleValue !== null) {
+  if (value.doubleValue !== undefined) {
     return String(value.doubleValue);
   }
   if (value.arrayValue) {
@@ -73,7 +73,7 @@ const renderAttributeValue = (
       .join(', ');
     return `{${entries}}`;
   }
-  if (value.bytesValue !== undefined && value.bytesValue !== null) {
+  if (value.bytesValue !== undefined) {
     return `<${value.bytesValue.length} bytes>`;
   }
   return '<empty>';
