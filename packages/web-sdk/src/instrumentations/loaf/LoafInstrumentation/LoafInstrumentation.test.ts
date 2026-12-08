@@ -1,5 +1,4 @@
-import { diag } from '@opentelemetry/api';
-import { SeverityNumber } from '@opentelemetry/api-logs';
+import { diag, SeverityNumber } from '@opentelemetry/api';
 import type { InMemoryLogRecordExporter } from '@opentelemetry/sdk-logs';
 import * as chai from 'chai';
 import * as sinon from 'sinon';
@@ -339,8 +338,9 @@ describe('LoafInstrumentation', () => {
     instrumentation.enable();
 
     void expect(instrumentation.isEnabled()).to.be.false;
-    expect(diagLogger.messages('error')).to.deep.equal([
-      'init failed, so this instrumentation stays off: long-animation-frame entries are not supported',
+    expect(diagLogger.messages('error')).to.deep.equal([]);
+    expect(diagLogger.messages('debug')).to.deep.equal([
+      'not supported, so this instrumentation stays off: long-animation-frame entries are not supported',
     ]);
     expect(observerCallback).to.be.null;
 

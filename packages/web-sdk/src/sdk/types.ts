@@ -377,6 +377,7 @@ export interface SetupTracesArgs {
   pageManager: PageManagerInternal;
   perf: PerformanceManager;
   signalBuffer?: SignalBuffer;
+  diagLogger: DiagLogger;
 }
 
 export interface SetupLogsArgs {
@@ -394,6 +395,7 @@ export interface SetupLogsArgs {
   pageManager: PageManagerInternal;
   visibilityDoc: VisibilityStateDocument;
   signalBuffer?: SignalBuffer;
+  diagLogger: DiagLogger;
 }
 
 export interface SetupPageArgs {

@@ -7,6 +7,7 @@ import * as sinon from 'sinon';
 import { setupTestDiagLogger } from '../../tests/utils/index.ts';
 import type { LogManager } from '../api-logs/index.ts';
 import {
+  DocumentLoadInstrumentation,
   ElementTimingInstrumentation,
   EmbraceInstrumentationBase,
   EmptyRootInstrumentation,
@@ -39,7 +40,8 @@ const getFetch = (instrumentations: DefaultInstrumentations) =>
     (i) => i instanceof FetchInstrumentation,
   ) as FetchInstrumentation;
 
-// Upstream fetch and XHR have no isEnabled(); config.enabled: false is what keeps them from patching at construction.
+// Fetch and XHR are checked by config.enabled, not isEnabled(): registerInstrumentations
+// enables only instrumentations whose config reports them disabled, so a true flag would skip them.
 const isEnabled = (instrumentation: DefaultInstrumentations[number]) =>
   'getConfig' in instrumentation
     ? instrumentation.getConfig().enabled
@@ -160,6 +162,7 @@ describe('setupDefaultInstrumentations', () => {
 
   describe('browser support', () => {
     let originalPerformanceObserver: typeof globalThis.PerformanceObserver;
+    let instrumentations: DefaultInstrumentations = [];
 
     const stubSupportedEntryTypes = (supportedEntryTypes: string[]) => {
       (globalThis as Record<string, unknown>)['PerformanceObserver'] = class {
@@ -167,109 +170,109 @@ describe('setupDefaultInstrumentations', () => {
       };
     };
 
-    const hostWithNavigation = {
-      navigation: {} as Navigation,
-      location: { href: 'https://example.com', pathname: '/' },
+    const findInstance = <T>(type: abstract new (...args: never[]) => T) => {
+      const instance = instrumentations.find((i) => i instanceof type);
+      expect(instance).to.be.instanceOf(type);
+      return instance as T;
     };
-    const hostWithoutNavigation = {
-      location: { href: 'https://example.com', pathname: '/' },
-    };
-
-    const hasInstance = (
-      instrumentations: DefaultInstrumentations,
-      type: abstract new (...args: never[]) => unknown,
-    ) => instrumentations.some((i) => i instanceof type);
 
     beforeEach(() => {
       originalPerformanceObserver = globalThis.PerformanceObserver;
     });
 
     afterEach(() => {
+      for (const instrumentation of instrumentations) {
+        instrumentation.disable();
+      }
+      instrumentations = [];
       (globalThis as Record<string, unknown>)['PerformanceObserver'] =
         originalPerformanceObserver;
+      sinon.restore();
       diag.disable();
     });
 
-    it('skips loaf, element-timing and soft-navigation-performance when the browser supports none of their entry types', () => {
+    it('builds unsupported loaf, element-timing, soft-navigation-performance and document-load, which stay off at debug level', () => {
       stubSupportedEntryTypes([]);
-      const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
+      sinon
+        .stub(window.performance, 'getEntriesByType')
+        .callThrough()
+        .withArgs('navigation')
+        .returns([]);
 
-      const instrumentations = setupDefaultInstrumentations(
-        {
-          'soft-navigation-performance': { navigationHost: hostWithNavigation },
-        },
-        makeSetupArgs(),
-      );
-
-      expect(hasInstance(instrumentations, LoafInstrumentation)).to.equal(
-        false,
-      );
-      expect(
-        hasInstance(instrumentations, ElementTimingInstrumentation),
-      ).to.equal(false);
-      expect(
-        hasInstance(instrumentations, SoftNavigationPerformanceInstrumentation),
-      ).to.equal(false);
-      expect(diagLogger.messages('debug')).to.deep.equal([
-        'loaf not supported, skipping',
-        'element-timing not supported, skipping',
-        'soft-navigation-performance not supported, skipping',
-      ]);
-    });
-
-    it('builds loaf, element-timing and soft-navigation-performance when the browser supports their entry types', () => {
-      stubSupportedEntryTypes([
-        'long-animation-frame',
-        'element',
-        'soft-navigation',
-      ]);
-
-      const instrumentations = setupDefaultInstrumentations(
-        {},
-        makeSetupArgs(),
-      );
-
-      expect(hasInstance(instrumentations, LoafInstrumentation)).to.equal(true);
-      expect(
-        hasInstance(instrumentations, ElementTimingInstrumentation),
-      ).to.equal(true);
-      expect(
-        hasInstance(instrumentations, SoftNavigationPerformanceInstrumentation),
-      ).to.equal(true);
-    });
-
-    // Without native soft-navigation entries, support depends on the Navigation
-    // API of the host the instance will use, not on window's.
-    it('skips soft-navigation-performance when the configured host has no Navigation API', () => {
-      stubSupportedEntryTypes(['event']);
-
-      const instrumentations = setupDefaultInstrumentations(
+      instrumentations = setupDefaultInstrumentations(
         {
           'soft-navigation-performance': {
-            navigationHost: hostWithoutNavigation,
+            navigationHost: {
+              navigation: {} as Navigation,
+              location: { href: 'https://example.com', pathname: '/' },
+            },
           },
         },
         makeSetupArgs(),
       );
+      const unsupported = [
+        {
+          instrumentation: findInstance(LoafInstrumentation),
+          message: 'long-animation-frame entries are not supported',
+        },
+        {
+          instrumentation: findInstance(ElementTimingInstrumentation),
+          message: 'element entries are not supported',
+        },
+        {
+          instrumentation: findInstance(
+            SoftNavigationPerformanceInstrumentation,
+          ),
+          message:
+            'neither soft-navigation entries nor the Navigation API and event entries are supported',
+        },
+        {
+          instrumentation: findInstance(DocumentLoadInstrumentation),
+          message: 'navigation entries are not supported',
+        },
+      ];
 
-      expect(
-        hasInstance(instrumentations, SoftNavigationPerformanceInstrumentation),
-      ).to.equal(false);
+      for (const { instrumentation, message } of unsupported) {
+        const diagLogger = setupTestDiagLogger({
+          namespace: instrumentation.instrumentationName,
+        });
+        instrumentation.enable();
+
+        void expect(instrumentation.isEnabled()).to.be.false;
+        expect(diagLogger.messages('error')).to.deep.equal([]);
+        expect(diagLogger.messages('debug')).to.deep.equal([
+          `not supported, so this instrumentation stays off: ${message}`,
+        ]);
+      }
     });
 
-    it('builds soft-navigation-performance when the configured host has the Navigation API', () => {
+    // Without native soft-navigation entries, support depends on the Navigation
+    // API of the host the instance will use, not on window's.
+    it('keeps soft-navigation-performance off when the configured host has no Navigation API', () => {
       stubSupportedEntryTypes(['event']);
+      const diagLogger = setupTestDiagLogger({
+        namespace: 'SoftNavigationPerformanceInstrumentation',
+      });
 
-      const instrumentations = setupDefaultInstrumentations(
+      instrumentations = setupDefaultInstrumentations(
         {
-          'soft-navigation-performance': { navigationHost: hostWithNavigation },
+          'soft-navigation-performance': {
+            navigationHost: {
+              location: { href: 'https://example.com', pathname: '/' },
+            },
+          },
         },
         makeSetupArgs(),
       );
+      const instrumentation = findInstance(
+        SoftNavigationPerformanceInstrumentation,
+      );
+      instrumentation.enable();
 
-      expect(
-        hasInstance(instrumentations, SoftNavigationPerformanceInstrumentation),
-      ).to.equal(true);
+      void expect(instrumentation.isEnabled()).to.be.false;
+      expect(diagLogger.messages('debug')).to.deep.equal([
+        'not supported, so this instrumentation stays off: neither soft-navigation entries nor the Navigation API and event entries are supported',
+      ]);
     });
   });
 

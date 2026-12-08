@@ -1770,8 +1770,9 @@ describe('DocumentLoad Instrumentation', () => {
       assert.strictEqual(documentLoadSpans().length, 1);
     });
 
-    it('should stay off and collect nothing when the navigation entry type is unobservable', async () => {
+    it('should stay off at debug level and collect nothing when navigation entries are not supported', async () => {
       FakePerformanceObserver.supportedEntryTypes = [];
+      spyEntries.withArgs('navigation').returns([]);
       const diagLogger = setupTestDiagLogger({
         namespace: 'DocumentLoadInstrumentation',
       });
@@ -1783,9 +1784,50 @@ describe('DocumentLoad Instrumentation', () => {
       assert.strictEqual(FakePerformanceObserver.instances.length, 0);
       assert.strictEqual(documentLoadSpans().length, 0);
       assert.strictEqual(plugin.isEnabled(), false);
+      assert.deepStrictEqual(diagLogger.messages('error'), []);
+      assert.deepStrictEqual(diagLogger.messages('debug'), [
+        'not supported, so this instrumentation stays off: navigation entries are not supported',
+      ]);
+    });
+
+    it('should collect a finished timeline entry when supportedEntryTypes does not list navigation', () => {
+      FakePerformanceObserver.supportedEntryTypes = [];
+      timelineEntry.loadEventEnd = entries.loadEventEnd;
+
+      plugin.enable();
+
+      assert.strictEqual(plugin.isEnabled(), true);
+      assert.strictEqual(FakePerformanceObserver.instances.length, 0);
+      assert.strictEqual(documentLoadSpans().length, 1);
+    });
+
+    it('should log an error and roll back to disabled when the navigation observer cannot be created', () => {
+      (globalThis as Record<string, unknown>)['PerformanceObserver'] = class {
+        public static supportedEntryTypes = ['navigation'];
+        public constructor() {
+          throw new Error('constructor failed');
+        }
+      };
+      const diagLogger = setupTestDiagLogger({
+        namespace: 'DocumentLoadInstrumentation',
+      });
+      plugin = new DocumentLoadInstrumentation();
+
+      plugin.enable();
+
+      assert.strictEqual(plugin.isEnabled(), false);
+      assert.strictEqual(documentLoadSpans().length, 0);
       assert.deepStrictEqual(diagLogger.messages('error'), [
         'enable failed: could not observe navigation entries',
       ]);
+
+      // Unlike an unsupported browser, a failed enable can be retried.
+      (globalThis as Record<string, unknown>)['PerformanceObserver'] =
+        FakePerformanceObserver;
+      plugin.enable();
+
+      assert.strictEqual(plugin.isEnabled(), true);
+      assert.strictEqual(FakePerformanceObserver.instances.length, 1);
     });
   });
 
