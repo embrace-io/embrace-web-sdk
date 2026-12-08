@@ -7,7 +7,6 @@ import {
   DOMStateInstrumentation,
   DocumentLoadInstrumentation,
   ElementTimingInstrumentation,
-  EmbraceInstrumentationBase,
   EmptyRootInstrumentation,
   FirstInteractionInstrumentation,
   GlobalExceptionInstrumentation,
@@ -27,20 +26,12 @@ import type {
 
 export const setupDefaultInstrumentations = (
   config: DefaultInstrumentationConfig = {},
-  {
-    logManager,
-    userSessionManager,
-    pageManager,
-    limitManager,
-    signalBuffer,
-  }: SetupDefaultInstrumentationsArgs,
+  { signalBuffer }: SetupDefaultInstrumentationsArgs,
 ): Array<Instrumentation | OTelJSInstrumentation> => {
   const instrumentations: Array<Instrumentation | OTelJSInstrumentation> = [];
 
   if (!config.omit?.has('exception')) {
-    instrumentations.push(
-      new GlobalExceptionInstrumentation(config['exception']),
-    );
+    instrumentations.push(new GlobalExceptionInstrumentation());
   }
 
   if (!config.omit?.has('click')) {
@@ -48,29 +39,23 @@ export const setupDefaultInstrumentations = (
   }
 
   if (!config.omit?.has('rage-click')) {
-    instrumentations.push(new RageClickInstrumentation(config['rage-click']));
+    instrumentations.push(new RageClickInstrumentation());
   }
 
   if (!config.omit?.has('max-scroll-depth')) {
-    instrumentations.push(
-      new MaxScrollDepthInstrumentation(config['max-scroll-depth']),
-    );
+    instrumentations.push(new MaxScrollDepthInstrumentation());
   }
 
   if (!config.omit?.has('first-interaction')) {
-    instrumentations.push(
-      new FirstInteractionInstrumentation(config['first-interaction']),
-    );
+    instrumentations.push(new FirstInteractionInstrumentation());
   }
 
   if (!config.omit?.has('web-vital')) {
-    instrumentations.push(
-      new WebVitalsInstrumentation({ ...config['web-vital'], pageManager }),
-    );
+    instrumentations.push(new WebVitalsInstrumentation(config['web-vital']));
   }
 
   if (!config.omit?.has('loaf')) {
-    instrumentations.push(new LoafInstrumentation({ ...config['loaf'] }));
+    instrumentations.push(new LoafInstrumentation());
   }
 
   if (!config.omit?.has('user-timing')) {
@@ -78,18 +63,12 @@ export const setupDefaultInstrumentations = (
   }
 
   if (!config.omit?.has('element-timing')) {
-    instrumentations.push(
-      new ElementTimingInstrumentation({
-        limitManager,
-        ...config['element-timing'],
-      }),
-    );
+    instrumentations.push(new ElementTimingInstrumentation());
   }
 
   if (!config.omit?.has('soft-navigation-performance')) {
     instrumentations.push(
       new SoftNavigationPerformanceInstrumentation({
-        limitManager,
         signalBuffer,
         ...config['soft-navigation-performance'],
       }),
@@ -103,20 +82,13 @@ export const setupDefaultInstrumentations = (
   }
 
   if (!config.omit?.has('dom-state')) {
-    instrumentations.push(new DOMStateInstrumentation(config['dom-state']));
+    instrumentations.push(new DOMStateInstrumentation());
   }
 
-  instrumentations.push(
-    new NavigationInstrumentation({ pageManager, ...config['navigation'] }),
-  );
+  instrumentations.push(new NavigationInstrumentation(config['navigation']));
 
   if (!config.omit?.has('server-timing')) {
-    instrumentations.push(
-      new ServerTimingInstrumentation({
-        limitManager,
-        ...config['server-timing'],
-      }),
-    );
+    instrumentations.push(new ServerTimingInstrumentation());
   }
 
   // Upstream patches fetch and XHR in the constructor unless enabled is false; initSDK enables them once the providers exist.
@@ -152,22 +124,6 @@ export const setupDefaultInstrumentations = (
     instrumentations.push(
       new EmptyRootInstrumentation({ ...config['empty-root'] }),
     );
-  }
-
-  for (const instrumentation of instrumentations) {
-    if (instrumentation instanceof EmbraceInstrumentationBase) {
-      if (userSessionManager) {
-        instrumentation.setUserSessionManager(userSessionManager);
-      }
-
-      if (logManager) {
-        instrumentation.setLogManager(logManager);
-      }
-
-      if (limitManager) {
-        instrumentation.setLimitManager(limitManager);
-      }
-    }
   }
 
   return instrumentations;
