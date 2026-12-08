@@ -570,8 +570,7 @@ describe('EmbracePageManager', () => {
         pageManager: manager,
       });
       navigationInstrumentation.setUserSessionManager(userSessionManager);
-      navigationInstrumentation.setTracerProvider(tracerProvider);
-      navigationInstrumentation.enable();
+      navigationInstrumentation.enable({ tracerProvider });
 
       userSessionManager.startSessionPartInternal({ reason: 'init' });
     };

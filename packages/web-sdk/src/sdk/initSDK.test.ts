@@ -12,7 +12,15 @@ import {
   trace,
 } from '@opentelemetry/api';
 import { logs, SeverityNumber } from '@opentelemetry/api-logs';
+import type {
+  Instrumentation,
+  InstrumentationDeps,
+} from '@opentelemetry/browser-api';
+import { InstrumentationBase } from '@opentelemetry/browser-api';
 import { CompositePropagator } from '@opentelemetry/core';
+import { InstrumentationBase as OTelJSInstrumentationBase } from '@opentelemetry/instrumentation';
+import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
+import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import { InMemoryLogRecordExporter } from '@opentelemetry/sdk-logs';
 import type { ReadableSpan } from '@opentelemetry/sdk-trace';
@@ -544,6 +552,245 @@ describe('initSDK', () => {
     } finally {
       enableSpy.restore();
     }
+  });
+
+  it('should enable every default instrumentation exactly once and in order, before the custom ones', () => {
+    // Widened so loaf, element-timing and soft-navigation-performance are built in every test browser.
+    const OriginalPerformanceObserver = globalThis.PerformanceObserver;
+    globalThis.PerformanceObserver = class extends OriginalPerformanceObserver {
+      public static override readonly supportedEntryTypes = [
+        ...OriginalPerformanceObserver.supportedEntryTypes,
+        'long-animation-frame',
+        'element',
+        'soft-navigation',
+      ];
+    };
+    const enableSpies = [
+      sinon.spy(InstrumentationBase.prototype, 'enable'),
+      sinon.spy(FetchInstrumentation.prototype, 'enable'),
+      sinon.spy(XMLHttpRequestInstrumentation.prototype, 'enable'),
+    ];
+    const customInstrumentation = new FakeInstrumentation();
+
+    try {
+      const result = initSDK({
+        logExporters: [logExporter],
+        spanExporters: [spanExporter],
+        instrumentations: [customInstrumentation],
+        defaultInstrumentationConfig: {
+          'empty-root': { rootNode: document.body },
+        },
+      });
+      void expect(result).not.to.be.false;
+
+      const enableCalls = enableSpies
+        .flatMap((spy) => spy.getCalls())
+        .sort((a, b) => (a.calledBefore(b) ? -1 : 1));
+      const enabled = enableCalls.map(
+        (call) => call.thisValue as { instrumentationName: string },
+      );
+
+      expect(enabled.map((i) => i.instrumentationName)).to.deep.equal([
+        'GlobalExceptionInstrumentation',
+        'ClicksInstrumentation',
+        'RageClickInstrumentation',
+        'MaxScrollDepthInstrumentation',
+        'FirstInteractionInstrumentation',
+        'WebVitalsInstrumentation',
+        'LoafInstrumentation',
+        'UserTimingInstrumentation',
+        'ElementTimingInstrumentation',
+        'SoftNavigationPerformanceInstrumentation',
+        'DocumentLoadInstrumentation',
+        'DOMStateInstrumentation',
+        'NavigationInstrumentation',
+        'ServerTimingInstrumentation',
+        '@opentelemetry/instrumentation-fetch',
+        '@opentelemetry/instrumentation-xml-http-request',
+        'EmptyRootInstrumentation',
+        'FakeInstrumentation',
+      ]);
+      expect(new Set(enabled).size).to.equal(enabled.length);
+      expect(enabled.at(-1)).to.equal(customInstrumentation);
+    } finally {
+      for (const spy of enableSpies) {
+        spy.restore();
+      }
+      globalThis.PerformanceObserver = OriginalPerformanceObserver;
+    }
+  });
+
+  it('should keep initializing and enable later instrumentations when one fails to enable', () => {
+    const diagLogger = new InMemoryDiagLogger();
+    const throwingInstrumentation: Instrumentation = {
+      instrumentationName: 'ThrowingInstrumentation',
+      enable: () => {
+        throw new Error('enable broke');
+      },
+      disable: () => {},
+      isEnabled: () => false,
+    };
+    const laterInstrumentation = new FakeInstrumentation();
+
+    const result = initSDK({
+      logExporters: [logExporter],
+      spanExporters: [spanExporter],
+      diagLogger,
+      instrumentations: [throwingInstrumentation, laterInstrumentation],
+      defaultInstrumentationConfig: {
+        omit: new Set(['web-vital', 'document-load']),
+      },
+    });
+
+    void expect(result).not.to.be.false;
+    void expect(laterInstrumentation.isEnabled()).to.be.true;
+    expect(diagLogger.getErrorLogs()).to.include(
+      'failed to enable ThrowingInstrumentation: enable broke',
+    );
+  });
+
+  it('should skip entries that are not instrumentations and enable later instrumentations', () => {
+    const diagLogger = new InMemoryDiagLogger();
+    const laterInstrumentation = new FakeInstrumentation();
+
+    const result = initSDK({
+      logExporters: [logExporter],
+      spanExporters: [spanExporter],
+      diagLogger,
+      instrumentations: [
+        false,
+        FakeInstrumentation,
+        [new XMLHttpRequestInstrumentation({ enabled: false })],
+        laterInstrumentation,
+      ] as unknown as Instrumentation[],
+      defaultInstrumentationConfig: {
+        omit: new Set(['web-vital', 'document-load']),
+      },
+    });
+
+    void expect(result).not.to.be.false;
+    void expect(laterInstrumentation.isEnabled()).to.be.true;
+    expect(diagLogger.getErrorLogs()).to.deep.equal([
+      'skipped instrumentations[0]: not an instrumentation',
+      'skipped instrumentations[1]: not an instrumentation',
+      'skipped instrumentations[2]: not an instrumentation',
+    ]);
+  });
+
+  it('should skip a user-supplied OTel JS instrumentation and enable later instrumentations', () => {
+    const diagLogger = new InMemoryDiagLogger();
+    // enabled: false, so constructing it does not patch fetch
+    const otelJSInstrumentation = new FetchInstrumentation({ enabled: false });
+    const enableSpy = sinon.spy(otelJSInstrumentation, 'enable');
+    const setTracerProviderSpy = sinon.spy(
+      otelJSInstrumentation,
+      'setTracerProvider',
+    );
+    const laterInstrumentation = new FakeInstrumentation();
+
+    const result = initSDK({
+      logExporters: [logExporter],
+      spanExporters: [spanExporter],
+      diagLogger,
+      instrumentations: [
+        // @ts-expect-error: JavaScript callers can still pass one
+        otelJSInstrumentation,
+        laterInstrumentation,
+      ],
+      defaultInstrumentationConfig: {
+        omit: new Set(['web-vital', 'document-load']),
+      },
+    });
+
+    void expect(result).not.to.be.false;
+    void expect(enableSpy.called).to.be.false;
+    void expect(setTracerProviderSpy.called).to.be.false;
+    void expect(laterInstrumentation.isEnabled()).to.be.true;
+    expect(diagLogger.getErrorLogs()).to.deep.equal([
+      'skipped @opentelemetry/instrumentation-fetch: built on @opentelemetry/instrumentation, not @opentelemetry/browser-api',
+    ]);
+  });
+
+  it('should leave a user-supplied OTel JS instrumentation as it is, reporting through the global providers', async () => {
+    // Not a field: the base constructor calls enable() before subclass fields initialize.
+    let active = false;
+    class SelfEnablingOTelJSInstrumentation extends OTelJSInstrumentationBase {
+      public constructor() {
+        super('SelfEnablingOTelJSInstrumentation', '1.0.0', {});
+      }
+      protected override init() {
+        return [];
+      }
+      public override enable(): void {
+        active = true;
+      }
+      public override disable(): void {
+        active = false;
+      }
+      public emit(): void {
+        if (active) {
+          this.tracer.startSpan('self-enabling span').end();
+        }
+      }
+    }
+    const otelJSInstrumentation = new SelfEnablingOTelJSInstrumentation();
+    const enableSpy = sinon.spy(otelJSInstrumentation, 'enable');
+
+    const result = initSDK({
+      spanExporters: [spanExporter],
+      instrumentations: [otelJSInstrumentation as unknown as Instrumentation],
+      defaultInstrumentationConfig: {
+        omit: new Set(['web-vital', 'document-load']),
+      },
+    });
+
+    if (!result) {
+      throw new Error('SDK failed to initialize');
+    }
+
+    otelJSInstrumentation.emit();
+    await result.flush();
+
+    void expect(active).to.be.true;
+    void expect(enableSpy.called).to.be.false;
+    expect(spanExporter.getFinishedSpans().map((span) => span.name)).to.include(
+      'self-enabling span',
+    );
+  });
+
+  it('should enable an OpenTelemetry Browser instrumentation built on another copy of @opentelemetry/browser-api', () => {
+    class OtherCopyInstrumentation {
+      public readonly instrumentationName = 'OtherCopyInstrumentation';
+      public deps: InstrumentationDeps | undefined;
+      public enable(deps?: InstrumentationDeps): void {
+        this.deps = deps;
+      }
+      public disable(): void {
+        this.deps = undefined;
+      }
+      public isEnabled(): boolean {
+        return this.deps !== undefined;
+      }
+    }
+    const instrumentation = new OtherCopyInstrumentation();
+
+    const result = initSDK({
+      spanExporters: [spanExporter],
+      registerGlobally: false,
+      instrumentations: [instrumentation],
+      defaultInstrumentationConfig: {
+        omit: new Set(['web-vital', 'document-load']),
+      },
+    });
+
+    void expect(result).not.to.be.false;
+    expect(instrumentation).not.to.be.instanceOf(InstrumentationBase);
+    expect(instrumentation.deps?.tracerProvider).to.be.instanceOf(
+      EmbraceTracerProvider,
+    );
+    expect(instrumentation.deps?.loggerProvider).to.be.instanceOf(
+      EmbraceLoggerProvider,
+    );
   });
 
   it('should register all global managers', async () => {
@@ -2302,16 +2549,45 @@ describe('isolated instances', () => {
 
     await result.flush();
 
-    // registerInstrumentations attaches this instance's providers before it
-    // calls enable(), so anything emitted inside _onEnable records here rather
-    // than on the API's no-op providers. Independent of any default
-    // instrumentation, so an upstream change to that order fails this alone.
+    // initSDK passes this instance's providers to enable(), so anything
+    // emitted inside _onEnable records here rather than on the API's no-op
+    // providers. Independent of any default instrumentation.
     expect(
       isolatedLogExporter.getFinishedLogRecords().map((record) => record.body),
     ).to.include('my log');
     expect(
       isolatedSpanExporter.getFinishedSpans().map((span) => span.name),
     ).to.include('my span');
+  });
+
+  it('should pass the configured propagator to instrumentations under registerGlobally: false', () => {
+    class PropagatorRecordingInstrumentation extends FakeInstrumentation {
+      public propagatorAtEnable: TextMapPropagator | undefined;
+
+      protected override _onEnable(): void {
+        super._onEnable();
+        this.propagatorAtEnable = this.propagator;
+      }
+    }
+    const propagator: TextMapPropagator = {
+      inject: () => {},
+      extract: (ctx) => ctx,
+      fields: () => [],
+    };
+    const instrumentation = new PropagatorRecordingInstrumentation();
+
+    const result = initSDK({
+      spanExporters: [spanExporter],
+      propagator,
+      instrumentations: [instrumentation],
+      registerGlobally: false,
+      defaultInstrumentationConfig: {
+        omit: new Set(['web-vital', 'document-load']),
+      },
+    });
+
+    void expect(result).not.to.be.false;
+    expect(instrumentation.propagatorAtEnable).to.equal(propagator);
   });
 
   it('should record fetch spans into the instance exporter under registerGlobally: false', async () => {
@@ -2372,10 +2648,9 @@ describe('isolated instances', () => {
 
     await result.flush();
 
-    // This page has already loaded, so the spans are recorded while
-    // registerInstrumentations enables the instrumentation. They must reach
-    // this instance's own exporter even though its tracer provider is only
-    // wired onto the instrumentation after construction.
+    // This page has already loaded, so the spans are recorded while initSDK
+    // enables the instrumentation. They must reach this instance's own
+    // exporter, whose tracer provider is passed to enable().
     const spanNames = isolatedSpanExporter
       .getFinishedSpans()
       .map((span) => span.name);
@@ -2467,7 +2742,7 @@ describe('isolated instances', () => {
       // is ended explicitly, then a fresh activity part is opened and ended.
       // Each instance owns its own userSessionManager, so the parts are
       // isolated per instance and not shared. Each part gets its own route
-      // span: the first when registerInstrumentations enables
+      // span: the first when initSDK enables
       // NavigationInstrumentation on the already-current route, the second
       // when NavigationInstrumentation's part-start listener replays that
       // route for the activity part.
