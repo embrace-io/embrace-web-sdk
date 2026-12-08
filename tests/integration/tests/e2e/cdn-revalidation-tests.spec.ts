@@ -1,13 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from '@playwright/test';
-
-type ExportedSpan = { name: string; attributes: Record<string, unknown> };
-
-declare global {
-  interface Window {
-    EXPORTED_SPANS: ExportedSpan[];
-  }
-}
+import zlib from 'node:zlib';
+import type { Page, Request } from '@playwright/test';
+import type { IExportTraceServiceRequest, ISpan } from '../../types.ts';
+import testWithMockApi, { expect } from '../../utils/test-with-mock-api.ts';
 
 const REVALIDATION_URL = 'http://localhost:3001/public/cdn/revalidation.html';
 // The debug collector answers a conditional request for these with 304
@@ -22,58 +16,94 @@ const SPAN_ENDED_TEXT =
 // and for each revalidated path
 const EXPECTED_SPANS = 3 + REVALIDATED_PATHS.length;
 
-const resourceSpanFor = (spans: ExportedSpan[], path: string) =>
+const resourceSpanFor = (spans: ISpan[], path: string) =>
   spans.find(
     (span) =>
       span.name === 'resourceFetch' &&
-      String(span.attributes['url.full']).endsWith(path),
+      span.attributes.some(
+        (attribute) =>
+          attribute.key === 'url.full' &&
+          attribute.value.stringValue?.endsWith(path),
+      ),
   );
 
-// Loads the page, waits for the document-load spans to end, and flushes them
-// to the page's exporter. Returns the spans of this load.
-const loadAndExport = async (page: Page) => {
+const isRevalidated = (span: ISpan | undefined) =>
+  span?.attributes.find(
+    (attribute) => attribute.key === 'http.response.cache_revalidated',
+  )?.value.boolValue;
+
+// Loads the page, waits for the document-load spans to end, and hides the page
+// so the session part ends and the SDK exports them. Returns the exported spans.
+// The export requests are read with page.on('request') rather than the
+// `requests` fixture, because page.route disables the HTTP cache, and with it
+// the revalidation this test needs.
+const loadAndExport = async (
+  page: Page,
+  setPageVisibility: (visibilityState: 'visible' | 'hidden') => Promise<void>,
+) => {
   let endedSpans = 0;
   const countEndedSpans = (message: { text: () => string }) => {
     if (message.text().includes(SPAN_ENDED_TEXT)) {
       endedSpans++;
     }
   };
+  const exportedSpans: ISpan[] = [];
+  const collectExportedSpans = (request: Request) => {
+    const body = request.postDataBuffer();
+    if (!request.url().endsWith('/v2/spans') || !body) {
+      return;
+    }
+    const data = JSON.parse(
+      zlib.gunzipSync(body).toString('utf-8'),
+    ) as IExportTraceServiceRequest;
+    exportedSpans.push(
+      ...(data.resourceSpans ?? []).flatMap((resourceSpans) =>
+        resourceSpans.scopeSpans.flatMap(
+          (scopeSpans) => scopeSpans.spans ?? [],
+        ),
+      ),
+    );
+  };
   page.on('console', countEndedSpans);
+  page.on('request', collectExportedSpans);
 
   await page.goto(REVALIDATION_URL);
   await expect
     .poll(() => endedSpans, { message: 'document-load spans ended' })
     .toBeGreaterThanOrEqual(EXPECTED_SPANS);
-  page.off('console', countEndedSpans);
+  await setPageVisibility('hidden');
+  await expect
+    .poll(
+      () =>
+        REVALIDATED_PATHS.every((path) => resourceSpanFor(exportedSpans, path)),
+      { message: 'resource fetch spans exported' },
+    )
+    .toBe(true);
 
-  return page.evaluate(async () => {
-    await window.EMBRACE_SDK.flush();
-    return window.EXPORTED_SPANS;
-  });
+  page.off('console', countEndedSpans);
+  page.off('request', collectExportedSpans);
+  return exportedSpans;
 };
 
-test.describe('CDN revalidation E2E Tests', () => {
-  test('it should flag the resources that a second page load revalidates', async ({
-    page,
-  }) => {
-    const firstLoad = await loadAndExport(page);
-    for (const path of REVALIDATED_PATHS) {
-      const span = resourceSpanFor(firstLoad, path);
-      expect(span, `${path} on the first load`).toBeDefined();
-      expect(
-        span?.attributes['http.response.cache_revalidated'],
-        `${path} on the first load`,
-      ).toBeUndefined();
-    }
+testWithMockApi.describe('CDN revalidation E2E Tests', () => {
+  testWithMockApi(
+    'it should flag the resources that a second page load revalidates',
+    async ({ page, setPageVisibility }) => {
+      const firstLoad = await loadAndExport(page, setPageVisibility);
+      for (const path of REVALIDATED_PATHS) {
+        expect(
+          isRevalidated(resourceSpanFor(firstLoad, path)),
+          `${path} on the first load`,
+        ).toBeUndefined();
+      }
 
-    const secondLoad = await loadAndExport(page);
-    for (const path of REVALIDATED_PATHS) {
-      expect(
-        resourceSpanFor(secondLoad, path)?.attributes[
-          'http.response.cache_revalidated'
-        ],
-        `${path} on the second load`,
-      ).toBe(true);
-    }
-  });
+      const secondLoad = await loadAndExport(page, setPageVisibility);
+      for (const path of REVALIDATED_PATHS) {
+        expect(
+          isRevalidated(resourceSpanFor(secondLoad, path)),
+          `${path} on the second load`,
+        ).toBe(true);
+      }
+    },
+  );
 });
