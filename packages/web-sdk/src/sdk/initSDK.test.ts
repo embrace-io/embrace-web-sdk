@@ -695,8 +695,8 @@ describe('initSDK', () => {
       spanExporters: [spanExporter],
       diagLogger,
       instrumentations: [
-        // JavaScript callers can pass one despite the option type.
-        otelJSInstrumentation as unknown as Instrumentation,
+        // @ts-expect-error: the option type rejects setTracerProvider, but JavaScript callers can pass one.
+        otelJSInstrumentation,
         laterInstrumentation,
       ],
       defaultInstrumentationConfig: {

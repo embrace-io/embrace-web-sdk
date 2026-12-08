@@ -125,13 +125,15 @@ type BaseSDKInitConfig = {
    * option, or the SDK's W3C trace context propagator when network span forwarding is on. Only OpenTelemetry Browser
    * instrumentations are supported here, built on any copy of `@opentelemetry/browser-api`. `initSDK` skips an
    * `@opentelemetry/instrumentation` instrumentation, which it recognizes by its `setTracerProvider()` method, without
-   * changing it, and logs an error. It skips an entry without an `enable()` method the same way. The default fetch and
-   * XHR instrumentations are `@opentelemetry/instrumentation` ones that the SDK builds and enables itself, so this does
-   * not apply to them; configure them through `defaultInstrumentationConfig`.
+   * changing it, and logs an error. The option type rejects one too. It skips an entry without an `enable()` method the
+   * same way. The default fetch and XHR instrumentations are `@opentelemetry/instrumentation` ones that the SDK builds
+   * and enables itself, so this does not apply to them; configure them through `defaultInstrumentationConfig`.
    *
    * **default**: []
    */
-  instrumentations?: Instrumentation[];
+  // The OTel JS InstrumentationBase type has isEnabled(), so without the exclusion an OTel JS instrumentation matches
+  // Instrumentation.
+  instrumentations?: Array<Instrumentation & { setTracerProvider?: never }>;
 
   /**
    * propagator defines a custom context propagator, registered globally when `registerGlobally` is true and passed to

@@ -352,8 +352,7 @@ export const initSDK = (
             signalBuffer,
           },
     );
-    // Checked as unknown: JavaScript callers can pass anything, and an OTel JS instrumentation on
-    // @opentelemetry/instrumentation 0.300 or later also matches the Instrumentation type.
+    // Checked as unknown: JavaScript callers can pass anything.
     const userInstrumentations = instrumentations.filter(
       (instrumentation: unknown, index) => {
         const reason = skipReason(instrumentation);
