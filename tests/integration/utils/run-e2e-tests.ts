@@ -152,25 +152,29 @@ const runE2ETests = ({
         browserName,
       }) => {
         await navigateAndWaitUntilReady(url, numberOfExpectedSpans);
+        // Web vitals can send a log request before session end, so only the
+        // requests after the click belong to the session-end flush.
+        const requestsBeforeSessionEnd = requests.length;
         const button = page.getByRole('button', { name: 'End Session' });
         await button.click();
         // Wait until the session span is present in `requests` (after gunzip).
-        // Web vitals log requests may arrive first, so waiting for any OTel
-        // request is not sufficient.
         await waitForOTelRequestMatching(/\/v2\/spans/);
         // Session end sends a log request alongside the span request, and either
-        // can finish being parsed from its gzip buffer first, so wait for it
-        // rather than allowing a fixed window to expire.
-        await waitForOTelRequestMatching(/\/v2\/logs/);
+        // can finish being parsed from its gzip buffer first.
+        const sessionEndLogRequest = () =>
+          requests
+            .slice(requestsBeforeSessionEnd)
+            .find((req) => req.url.endsWith('/logs'));
+        await testE2E.expect
+          .poll(sessionEndLogRequest, {
+            message: 'session-end log request',
+          })
+          .toBeDefined();
 
         const sessionRequest = requests.find((req) =>
           req.url.endsWith('/spans'),
         );
-        // Web vitals may have flushed a log request before session end, so take
-        // the last one, which is the session-end flush.
-        const logRequest = [...requests]
-          .reverse()
-          .find((req) => req.url.endsWith('/logs'));
+        const logRequest = sessionEndLogRequest();
 
         if (goldenFiles) {
           if (!sessionRequest) {
