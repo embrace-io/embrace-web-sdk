@@ -6,30 +6,12 @@
     <link rel="stylesheet" href="/revalidation/style.css" />
     <script src="/embrace-web-sdk.js"></script>
     <script>
-      // Playwright disables the HTTP cache while it intercepts requests, so the
-      // test reads spans from this exporter instead of the Embrace requests.
-      window.EXPORTED_SPANS = [];
       window.EMBRACE_SDK = window.EmbraceWebSdk.initSDK({
         appID: '11111',
         appVersion: '1.0.0',
         embraceDataURL: 'http://localhost:3001',
         embraceConfigURL: 'http://localhost:3001',
         logLevel: window.EmbraceWebSdk.DiagLogLevel.ALL,
-        spanExporters: [
-          {
-            export(spans, resultCallback) {
-              for (const span of spans) {
-                window.EXPORTED_SPANS.push({
-                  name: span.name,
-                  attributes: span.attributes,
-                });
-              }
-              resultCallback({ code: 0 });
-            },
-            shutdown: () => Promise.resolve(),
-            forceFlush: () => Promise.resolve(),
-          },
-        ],
       });
     </script>
     <script src="/revalidation/script.js"></script>
