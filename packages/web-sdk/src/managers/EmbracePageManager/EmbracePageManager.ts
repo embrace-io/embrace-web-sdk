@@ -1,15 +1,16 @@
 import type { DiagLogger } from '@opentelemetry/api';
 import { diag } from '@opentelemetry/api';
-import type { PageManager, Route } from '../../api-page/index.ts';
+import type { PageManagerInternal, Route } from '../../api-page/index.ts';
 import type { NavigationHost, TitleDocument } from '../../common/index.ts';
 import type { PerformanceManager } from '../../utils/index.ts';
 import { generateUUID, OTelPerformanceManager } from '../../utils/index.ts';
 import type { UserSessionManagerInternal } from '../EmbraceUserSessionManager/index.ts';
 import type { EmbracePageManagerArgs } from './types.ts';
 
-export class EmbracePageManager implements PageManager {
+export class EmbracePageManager implements PageManagerInternal {
   private _currentRoute: Route | null = null;
   private _currentPageId: string | null = null;
+  private _currentUrl: string | null = null;
   private _pageLabel: string | null = null;
   private readonly _titleDocument: TitleDocument | undefined;
   private readonly _useDocumentTitleAsPageLabel: boolean;
@@ -48,6 +49,13 @@ export class EmbracePageManager implements PageManager {
 
   public getCurrentRoute = () => this._currentRoute;
 
+  // During a soft navigation's rollover, which runs before the next route is
+  // set, this is still the outgoing URL while document.URL is already the
+  // next one. null tells callers to use document.URL: without the Navigation
+  // API nothing rolls over on a URL change, and before any route is set.
+  public getCurrentUrl = (): string | null =>
+    this._navigationHost.navigation ? this._currentUrl : null;
+
   public setPageLabel = (label: string): void => {
     this._pageLabel = label;
   };
@@ -67,6 +75,7 @@ export class EmbracePageManager implements PageManager {
     }
 
     this._currentRoute = route;
+    this._currentUrl = this._navigationHost.location.href;
 
     if (route.label) {
       this._pageLabel = route.label;
@@ -86,6 +95,7 @@ export class EmbracePageManager implements PageManager {
   public clearCurrentRoute = () => {
     this._currentRoute = null;
     this._currentPageId = null;
+    this._currentUrl = null;
     this._pageLabel = null;
   };
 
@@ -117,11 +127,18 @@ export class EmbracePageManager implements PageManager {
 
     // Order matters: rolling over first ends the outgoing route span (via the
     // session-part-ended listener) while it's still open, so it's
-    // attributed to the outgoing part.
-    this._userSessionManager?.rolloverSessionPartInternal({
-      endReason: 'web_soft_navigation',
-      startReason: 'web_soft_navigation',
-    });
+    // attributed to the outgoing part, and what the rollover ends still gets
+    // the outgoing route's page id and URL.
+    try {
+      this._userSessionManager?.rolloverSessionPartInternal({
+        endReason: 'web_soft_navigation',
+        startReason: 'web_soft_navigation',
+      });
+    } catch (error) {
+      // The next route must still be set, or the outgoing URL would stay
+      // current until the next navigation.
+      this._diag.warn('Error while rolling over the session part', error);
+    }
 
     this._setInitialRouteFromCurrentLocation();
   };
