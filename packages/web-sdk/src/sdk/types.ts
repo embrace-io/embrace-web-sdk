@@ -15,7 +15,7 @@ import type {
 } from '@opentelemetry/sdk-logs';
 import type { SpanExporter, SpanProcessor } from '@opentelemetry/sdk-trace';
 import type { LogManager } from '../api-logs/index.ts';
-import type { PageManager } from '../api-page/index.ts';
+import type { PageManager, PageManagerInternal } from '../api-page/index.ts';
 import type { UserSessionManager } from '../api-sessions/index.ts';
 import type { TraceManager } from '../api-traces/index.ts';
 import type { UserManager } from '../api-users/index.ts';
@@ -363,7 +363,7 @@ export interface SetupTracesArgs {
   registerGlobally?: boolean;
   embraceSpanProcessor?: SpanProcessor;
   embraceExporterEndpoints?: readonly string[];
-  pageManager: PageManager;
+  pageManager: PageManagerInternal;
   perf: PerformanceManager;
   signalBuffer?: SignalBuffer;
 }
@@ -380,7 +380,7 @@ export interface SetupLogsArgs {
   registerGlobally?: boolean;
   embraceLogProcessor?: BatchLogRecordProcessor;
   sdkLocalStorage: NamespacedStorage;
-  pageManager: PageManager;
+  pageManager: PageManagerInternal;
   visibilityDoc: VisibilityStateDocument;
   signalBuffer?: SignalBuffer;
 }

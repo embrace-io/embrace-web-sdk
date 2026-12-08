@@ -449,7 +449,7 @@ const setupTraces = ({
 }: SetupTracesArgs) => {
   const finalSpanProcessors: SpanProcessor[] = [
     ...spanProcessors,
-    new BrowserSpanProcessor(),
+    new BrowserSpanProcessor({ pageManager }),
     new EmbraceNetworkSpanProcessor({ embraceExporterEndpoints }),
     new UserSpanProcessor({ userManager }),
     new PageSpanProcessor({ pageManager }),
@@ -533,8 +533,8 @@ const setupLogs = ({
     new UserSessionLogRecordProcessor({
       userSessionManager,
     }),
-    new BrowserLogRecordProcessor(),
-    new EmbraceLogRecordProcessor(),
+    new BrowserLogRecordProcessor({ pageManager }),
+    new EmbraceLogRecordProcessor({ pageManager }),
     new UserLogRecordProcessor({ userManager }),
     new LogRecordScrubProcessor({ attributeScrubbers }),
     new PageLogRecordProcessor({ pageManager }),
