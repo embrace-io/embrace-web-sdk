@@ -7,11 +7,7 @@ import {
   trace,
 } from '@opentelemetry/api';
 import { logs } from '@opentelemetry/api-logs';
-import type {
-  Instrumentation,
-  InstrumentationDeps,
-} from '@opentelemetry/browser-api';
-import { InstrumentationBase } from '@opentelemetry/browser-api';
+import type { InstrumentationDeps } from '@opentelemetry/browser-api';
 import type { Instrumentation as OTelJSInstrumentation } from '@opentelemetry/instrumentation';
 import { registerInstrumentations } from '@opentelemetry/instrumentation';
 import { emptyResource } from '@opentelemetry/resources';
@@ -356,17 +352,20 @@ export const initSDK = (
             signalBuffer,
           },
     );
-    // JavaScript callers can pass anything here, including OTel JS instrumentations.
-    const userInstrumentations = instrumentations.filter((instrumentation) => {
-      if (isOTelBrowserInstrumentation(instrumentation)) {
-        return true;
-      }
-      // Left as it is: the caller may also register it, with registerInstrumentations.
-      diagLogger.error(
-        `skipped ${instrumentationLabel(instrumentation)}: only OpenTelemetry Browser instrumentations are supported`,
-      );
-      return false;
-    });
+    // Checked as unknown: JavaScript callers can pass anything, and an OTel JS instrumentation on
+    // @opentelemetry/instrumentation 0.300 or later also matches the Instrumentation type.
+    const userInstrumentations = instrumentations.filter(
+      (instrumentation: unknown, index) => {
+        const reason = skipReason(instrumentation);
+        if (reason) {
+          // Left as it is: the caller may register an OTel JS one with registerInstrumentations.
+          diagLogger.error(
+            `skipped ${instrumentationLabel(instrumentation, index)}: ${reason}`,
+          );
+        }
+        return !reason;
+      },
+    );
     // Per item so both kinds still enable in array order, and a throwing enable()
     // neither stops the rest nor fails initSDK after the globals are set.
     for (const instrumentation of [
@@ -374,6 +373,7 @@ export const initSDK = (
       ...userInstrumentations,
     ]) {
       try {
+        // Only the SDK's own fetch and XHR: the filter above skips user entries that match.
         if (isOTelJSInstrumentation(instrumentation)) {
           registerInstrumentations({
             tracerProvider,
@@ -427,46 +427,32 @@ export const initSDK = (
   }
 };
 
-// OTel JS instrumentations, such as the default fetch and XHR ones, take providers through setters, so
-// registerInstrumentations drives them. A browser-api InstrumentationBase is never one, even with those setters.
-// instanceof misses plain objects and other browser-api copies, so those are matched on the setters and config
-// methods the OTel JS Instrumentation interface requires and the browser one lacks.
+// OTel JS instrumentations take their providers through setters, which registerInstrumentations calls, and ignore
+// enable(deps). The OTel JS Instrumentation interface requires setTracerProvider, which no browser-api instrumentation
+// has. isEnabled() is on both from @opentelemetry/instrumentation 0.300, and instanceof misses other copies of either.
 const isOTelJSInstrumentation = (
-  instrumentation: object,
-): instrumentation is OTelJSInstrumentation =>
-  !(instrumentation instanceof InstrumentationBase) &&
-  'setTracerProvider' in instrumentation &&
-  typeof instrumentation.setTracerProvider === 'function' &&
-  'setMeterProvider' in instrumentation &&
-  typeof instrumentation.setMeterProvider === 'function' &&
-  'setConfig' in instrumentation &&
-  typeof instrumentation.setConfig === 'function' &&
-  'getConfig' in instrumentation &&
-  typeof instrumentation.getConfig === 'function';
+  value: object,
+): value is Pick<OTelJSInstrumentation, 'setTracerProvider'> =>
+  'setTracerProvider' in value && typeof value.setTracerProvider === 'function';
 
-// A subclass of the SDK's InstrumentationBase passes even with OTel JS setters. Anything else needs enable() and
-// disable(), and must not be an OTel JS instrumentation.
-const isOTelBrowserInstrumentation = (
-  value: unknown,
-): value is Instrumentation => {
-  if (value instanceof InstrumentationBase) {
-    return true;
+const skipReason = (value: unknown): string | undefined => {
+  if (typeof value !== 'object' || value === null) {
+    return 'not an instrumentation';
   }
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'enable' in value &&
-    typeof value.enable === 'function' &&
-    'disable' in value &&
-    typeof value.disable === 'function' &&
-    !isOTelJSInstrumentation(value)
-  );
+  if (isOTelJSInstrumentation(value)) {
+    return 'built on @opentelemetry/instrumentation, not @opentelemetry/browser-api';
+  }
+  // enable() is the only method initSDK calls on an entry.
+  return 'enable' in value && typeof value.enable === 'function'
+    ? undefined
+    : 'not an instrumentation';
 };
 
-const instrumentationLabel = (value: unknown): string =>
+// The index for anything without a name: String(value) prints a class passed without `new` as its source.
+const instrumentationLabel = (value: unknown, index: number): string =>
   typeof value === 'object' && value !== null && 'instrumentationName' in value
     ? String(value.instrumentationName)
-    : String(value);
+    : `instrumentations[${index}]`;
 
 const setupUser = ({ registerGlobally, sdkLocalStorage }: SetupUserArgs) => {
   const embraceUserManager = new EmbraceUserManager({

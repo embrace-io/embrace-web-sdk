@@ -12,10 +12,12 @@ import {
   trace,
 } from '@opentelemetry/api';
 import { logs, SeverityNumber } from '@opentelemetry/api-logs';
-import type { Instrumentation } from '@opentelemetry/browser-api';
+import type {
+  Instrumentation,
+  InstrumentationDeps,
+} from '@opentelemetry/browser-api';
 import { InstrumentationBase } from '@opentelemetry/browser-api';
 import { CompositePropagator } from '@opentelemetry/core';
-import type { Instrumentation as OTelJSInstrumentation } from '@opentelemetry/instrumentation';
 import { InstrumentationBase as OTelJSInstrumentationBase } from '@opentelemetry/instrumentation';
 import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
 import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request';
@@ -647,7 +649,7 @@ describe('initSDK', () => {
     );
   });
 
-  it('should skip an entry that is not an object and enable later instrumentations', () => {
+  it('should skip entries that are not instrumentations and enable later instrumentations', () => {
     const diagLogger = new InMemoryDiagLogger();
     const laterInstrumentation = new FakeInstrumentation();
 
@@ -655,11 +657,14 @@ describe('initSDK', () => {
       logExporters: [logExporter],
       spanExporters: [spanExporter],
       diagLogger,
-      // A JavaScript caller can pass a falsy entry, such as `isProd && instrumentation`
+      // Mistakes a JavaScript caller can make: `false` from `isProd && instrumentation`, a class passed without `new`,
+      // and a nested array, as in `[getWebAutoInstrumentations()]`
       instrumentations: [
-        null as unknown as Instrumentation,
+        false,
+        FakeInstrumentation,
+        [new XMLHttpRequestInstrumentation({ enabled: false })],
         laterInstrumentation,
-      ],
+      ] as unknown as Instrumentation[],
       defaultInstrumentationConfig: {
         omit: new Set(['web-vital', 'document-load']),
       },
@@ -667,51 +672,22 @@ describe('initSDK', () => {
 
     void expect(result).not.to.be.false;
     void expect(laterInstrumentation.isEnabled()).to.be.true;
-    expect(diagLogger.getErrorLogs()).to.include(
-      'skipped null: only OpenTelemetry Browser instrumentations are supported',
-    );
-  });
-
-  it('should skip an entry without enable() and disable() and enable later instrumentations', () => {
-    const diagLogger = new InMemoryDiagLogger();
-    const incomplete = {
-      instrumentationName: 'IncompleteInstrumentation',
-      isEnabled: () => false,
-    };
-    const laterInstrumentation = new FakeInstrumentation();
-
-    const result = initSDK({
-      logExporters: [logExporter],
-      spanExporters: [spanExporter],
-      diagLogger,
-      instrumentations: [
-        incomplete as unknown as Instrumentation,
-        laterInstrumentation,
-      ],
-      defaultInstrumentationConfig: {
-        omit: new Set(['web-vital', 'document-load']),
-      },
-    });
-
-    void expect(result).not.to.be.false;
-    void expect(laterInstrumentation.isEnabled()).to.be.true;
-    expect(diagLogger.getErrorLogs()).to.include(
-      'skipped IncompleteInstrumentation: only OpenTelemetry Browser instrumentations are supported',
-    );
+    expect(diagLogger.getErrorLogs()).to.deep.equal([
+      'skipped instrumentations[0]: not an instrumentation',
+      'skipped instrumentations[1]: not an instrumentation',
+      'skipped instrumentations[2]: not an instrumentation',
+    ]);
   });
 
   it('should skip a user-supplied OTel JS instrumentation and enable later instrumentations', () => {
     const diagLogger = new InMemoryDiagLogger();
-    const otelJSObject = {
-      instrumentationName: 'OTelJSInstrumentation',
-      instrumentationVersion: '1.0.0',
-      enable: sinon.spy(),
-      disable: () => {},
-      setTracerProvider: sinon.spy(),
-      setMeterProvider: () => {},
-      setConfig: () => {},
-      getConfig: () => ({ enabled: false }),
-    } satisfies OTelJSInstrumentation;
+    // enabled: false, so constructing it does not patch fetch
+    const otelJSInstrumentation = new FetchInstrumentation({ enabled: false });
+    const enableSpy = sinon.spy(otelJSInstrumentation, 'enable');
+    const setTracerProviderSpy = sinon.spy(
+      otelJSInstrumentation,
+      'setTracerProvider',
+    );
     const laterInstrumentation = new FakeInstrumentation();
 
     const result = initSDK({
@@ -720,7 +696,7 @@ describe('initSDK', () => {
       diagLogger,
       instrumentations: [
         // JavaScript callers can pass one despite the option type.
-        otelJSObject as unknown as Instrumentation,
+        otelJSInstrumentation as unknown as Instrumentation,
         laterInstrumentation,
       ],
       defaultInstrumentationConfig: {
@@ -729,12 +705,12 @@ describe('initSDK', () => {
     });
 
     void expect(result).not.to.be.false;
-    void expect(otelJSObject.enable.called).to.be.false;
-    void expect(otelJSObject.setTracerProvider.called).to.be.false;
+    void expect(enableSpy.called).to.be.false;
+    void expect(setTracerProviderSpy.called).to.be.false;
     void expect(laterInstrumentation.isEnabled()).to.be.true;
-    expect(diagLogger.getErrorLogs()).to.include(
-      'skipped OTelJSInstrumentation: only OpenTelemetry Browser instrumentations are supported',
-    );
+    expect(diagLogger.getErrorLogs()).to.deep.equal([
+      'skipped @opentelemetry/instrumentation-fetch: built on @opentelemetry/instrumentation, not @opentelemetry/browser-api',
+    ]);
   });
 
   it('should leave a user-supplied OTel JS instrumentation as it is, reporting through the global providers', async () => {
@@ -784,67 +760,41 @@ describe('initSDK', () => {
     );
   });
 
-  it('should enable an OpenTelemetry Browser instrumentation that also has the OTel JS setters', async () => {
-    class DualInstrumentation extends InstrumentationBase {
-      public readonly setTracerProvider = sinon.spy();
-      public readonly setMeterProvider = sinon.spy();
-      public readonly setConfig = sinon.spy();
-      public readonly getConfig = () => ({ enabled: false });
-      public constructor() {
-        super('DualInstrumentation', '1.0.0', {});
+  it('should enable an OpenTelemetry Browser instrumentation built on another copy of @opentelemetry/browser-api', () => {
+    // As from a browser-api copy other than the SDK's, such as one bundled next to the CDN script: methods on its
+    // prototype, and not an instance of the SDK's InstrumentationBase.
+    class OtherCopyInstrumentation {
+      public readonly instrumentationName = 'OtherCopyInstrumentation';
+      public deps: InstrumentationDeps | undefined;
+      public enable(deps?: InstrumentationDeps): void {
+        this.deps = deps;
       }
-      public emit(): void {
-        this.tracer.startSpan('dual span').end();
+      public disable(): void {
+        this.deps = undefined;
+      }
+      public isEnabled(): boolean {
+        return this.deps !== undefined;
       }
     }
-    const dual = new DualInstrumentation();
+    const instrumentation = new OtherCopyInstrumentation();
 
     const result = initSDK({
       spanExporters: [spanExporter],
       registerGlobally: false,
-      instrumentations: [dual],
-      defaultInstrumentationConfig: {
-        omit: new Set(['web-vital', 'document-load']),
-      },
-    });
-
-    if (!result) {
-      throw new Error('SDK failed to initialize');
-    }
-
-    dual.emit();
-    await result.flush();
-
-    void expect(dual.isEnabled()).to.be.true;
-    void expect(dual.setTracerProvider.called).to.be.false;
-    expect(spanExporter.getFinishedSpans().map((span) => span.name)).to.include(
-      'dual span',
-    );
-  });
-
-  it('should enable an instrumentation that has setTracerProvider but not the rest of the OTel JS interface', () => {
-    const enable = sinon.spy();
-    const setTracerProvider = sinon.spy();
-    const partial: Instrumentation & { setTracerProvider: sinon.SinonSpy } = {
-      instrumentationName: 'PartialShapeInstrumentation',
-      enable,
-      disable: () => {},
-      isEnabled: () => true,
-      setTracerProvider,
-    };
-
-    const result = initSDK({
-      spanExporters: [spanExporter],
-      instrumentations: [partial],
+      instrumentations: [instrumentation],
       defaultInstrumentationConfig: {
         omit: new Set(['web-vital', 'document-load']),
       },
     });
 
     void expect(result).not.to.be.false;
-    void expect(enable.calledOnce).to.be.true;
-    expect(enable.firstCall.args[0]).to.have.property('tracerProvider');
-    void expect(setTracerProvider.called).to.be.false;
+    expect(instrumentation).not.to.be.instanceOf(InstrumentationBase);
+    expect(instrumentation.deps?.tracerProvider).to.be.instanceOf(
+      EmbraceTracerProvider,
+    );
+    expect(instrumentation.deps?.loggerProvider).to.be.instanceOf(
+      EmbraceLoggerProvider,
+    );
   });
 
   it('should register all global managers', async () => {
