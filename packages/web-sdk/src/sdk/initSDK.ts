@@ -372,7 +372,6 @@ export const initSDK = (
       ...userInstrumentations,
     ]) {
       try {
-        // Only the SDK's own fetch and XHR: the filter above skips user entries that match.
         if (isOTelJSInstrumentation(instrumentation)) {
           registerInstrumentations({
             tracerProvider,
@@ -426,9 +425,8 @@ export const initSDK = (
   }
 };
 
-// OTel JS instrumentations take their providers through setters, which registerInstrumentations calls, and ignore
-// enable(deps). The OTel JS Instrumentation interface requires setTracerProvider, which no browser-api instrumentation
-// has. isEnabled() is on both from @opentelemetry/instrumentation 0.300, and instanceof misses other copies of either.
+// The OTel JS Instrumentation interface requires setTracerProvider, and no browser-api instrumentation has it.
+// isEnabled() is on both from @opentelemetry/instrumentation 0.300, and instanceof misses other copies of either.
 const isOTelJSInstrumentation = (
   value: object,
 ): value is Pick<OTelJSInstrumentation, 'setTracerProvider'> =>
@@ -447,7 +445,7 @@ const skipReason = (value: unknown): string | undefined => {
     : 'not an instrumentation';
 };
 
-// The index for anything without a name: String(value) prints a class passed without `new` as its source.
+// String(value) prints a class passed without `new` as its source.
 const instrumentationLabel = (value: unknown, index: number): string =>
   typeof value === 'object' && value !== null && 'instrumentationName' in value
     ? String(value.instrumentationName)

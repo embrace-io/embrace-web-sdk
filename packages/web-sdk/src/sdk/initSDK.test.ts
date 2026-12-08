@@ -657,8 +657,6 @@ describe('initSDK', () => {
       logExporters: [logExporter],
       spanExporters: [spanExporter],
       diagLogger,
-      // Mistakes a JavaScript caller can make: `false` from `isProd && instrumentation`, a class passed without `new`,
-      // and a nested array, as in `[getWebAutoInstrumentations()]`
       instrumentations: [
         false,
         FakeInstrumentation,
@@ -695,7 +693,7 @@ describe('initSDK', () => {
       spanExporters: [spanExporter],
       diagLogger,
       instrumentations: [
-        // @ts-expect-error: the option type rejects setTracerProvider, but JavaScript callers can pass one.
+        // @ts-expect-error: JavaScript callers can still pass one
         otelJSInstrumentation,
         laterInstrumentation,
       ],
@@ -761,8 +759,6 @@ describe('initSDK', () => {
   });
 
   it('should enable an OpenTelemetry Browser instrumentation built on another copy of @opentelemetry/browser-api', () => {
-    // As from a browser-api copy other than the SDK's, such as one bundled next to the CDN script: methods on its
-    // prototype, and not an instance of the SDK's InstrumentationBase.
     class OtherCopyInstrumentation {
       public readonly instrumentationName = 'OtherCopyInstrumentation';
       public deps: InstrumentationDeps | undefined;
