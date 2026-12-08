@@ -2,33 +2,33 @@
 
 ## 2.x to 3.0
 
-This section covers what an integration has to change. [CHANGELOG.md](./CHANGELOG.md) lists every behavior change in 3.0, including changes to the telemetry the SDK exports.
+This section covers what an integration has to change. [CHANGELOG.md](./CHANGELOG.md) describes the other behavior changes in 3.0, including changes to the telemetry the SDK exports.
 
 ### Requirements
 
-- The package is ESM only. Load it with `import` or a bundler; from a CommonJS file, use dynamic `import()`. TypeScript projects need `moduleResolution` set to `bundler`, `node16` or `nodenext`.
-- The SDK needs Chrome and Edge 93 and Samsung Internet 17 or later, and sends nothing on older versions. The CDN bundle (`embrace-web-sdk.js`) is built for ES2022 and also needs Firefox 113 and Safari 16.4.
+- The package is ESM only. Load it with `import` or a bundler; from a CommonJS file, use dynamic `import()`. Jest does not transform `node_modules` by default, so add `@embrace-io/web-sdk` and `@opentelemetry/browser-api` as exceptions to `transformIgnorePatterns`, or run Jest with [ECMAScript module support](https://jestjs.io/docs/ecmascript-modules). TypeScript projects need `moduleResolution` set to `bundler`, `node16` or `nodenext` to resolve the package's types.
+- The SDK needs Chrome and Edge 93 and Samsung Internet 17 or later, from npm and from the CDN. On older versions, it sends no telemetry to Embrace, and setting a span attribute can throw `TypeError: Object.hasOwn is not a function`. Sending to Embrace also needs Firefox 113 and Safari 16.4, as it did with 2.x. The CDN bundle (`embrace-web-sdk.js`) is built for ES2022 instead of ES6.
 - Installs need Node.js 22.15 or later.
-- Your bundler must support the `imports` and `exports` fields of `package.json`: webpack 5.54, Jest 29.4 and Metro 0.81.3 or later. Parcel needs [package exports enabled](https://parceljs.org/features/dependency-resolution/#enabling-package-exports).
+- Your bundler must support the `imports` and `exports` fields of `package.json`: webpack 5.54, Jest 29.4 and Metro 0.81.3 or later. Metro before 0.82 needs `resolver.unstable_enablePackageExports` set to `true`, and Parcel needs [package exports enabled](https://parceljs.org/features/dependency-resolution/#enabling-package-exports).
 
 ### OpenTelemetry JS 3
 
 The SDK depends on OpenTelemetry JS 3.x (`@opentelemetry/api` 1.10, the 3.1 SDK packages and the 0.301 experimental packages). See the [OpenTelemetry JS 3.x migration guide](https://github.com/open-telemetry/opentelemetry-js/blob/main/doc/3.x/migration-guide.md) for the upstream changes.
 
-- Upgrade the other OpenTelemetry packages in your app to 3.x. Span and log processors, exporters and resources that you pass to `initSDK` must come from the 3.x SDK packages (`@opentelemetry/sdk-trace`, `@opentelemetry/sdk-logs` and `@opentelemetry/resources`). An app that still loads `@opentelemetry/api` 1.9 can lose the SDK's global providers, as [CHANGELOG.md](./CHANGELOG.md#opentelemetry-js-2x-in-the-same-app) describes.
-- `@opentelemetry/api-logs` is removed. Import `logs`, `SeverityNumber` and the other Logs API types from `@opentelemetry/api`. A logger from `@opentelemetry/api-logs` does not reach Embrace.
+- Upgrade the other OpenTelemetry packages in your app to the versions for OpenTelemetry JS 3.x. Span and log processors, exporters and resources that you pass to `initSDK` must be built on OpenTelemetry JS 3.x, such as those from `@opentelemetry/sdk-trace`, `@opentelemetry/sdk-logs`, `@opentelemetry/resources`, `@opentelemetry/exporter-trace-otlp-http` and `@opentelemetry/exporter-logs-otlp-http`. An app that still loads `@opentelemetry/api` 1.9 or earlier can lose the SDK's global providers, as [CHANGELOG.md](./CHANGELOG.md#opentelemetry-js-2x-in-the-same-app) describes.
+- `@opentelemetry/api-logs` is removed. Import `logs`, `SeverityNumber` and the other Logs API types from `@opentelemetry/api`, using `Attributes` instead of `LogAttributes` and `AnyValueMap`, and `AnyValue` instead of `LogBody`. A logger from `@opentelemetry/api-logs` does not reach Embrace.
 - In `@opentelemetry/sdk-logs`, use `ReadWriteLogRecord` instead of `SdkLogRecord`, and `LoggerProviderOptions` instead of `LoggerProviderConfig`.
 
 ### Custom instrumentations
 
 The `instrumentations` option of `initSDK` takes OpenTelemetry Browser instrumentations:
 
-- Build a custom instrumentation by extending `InstrumentationBase` from [`@opentelemetry/browser-api`](https://www.npmjs.com/package/@opentelemetry/browser-api). `initSDK` calls `enable()` on each one with its tracer provider, logger provider and propagator.
-- `initSDK` skips an instrumentation built on `@opentelemetry/instrumentation` and logs an error, and the option type rejects one. Use its OpenTelemetry Browser equivalent from `@opentelemetry/browser-instrumentation` where one exists, or register it yourself with `registerInstrumentations` from `@opentelemetry/instrumentation` after `initSDK`, which needs `registerGlobally: true`.
+- Build a custom instrumentation by extending `InstrumentationBase` from [`@opentelemetry/browser-api`](https://www.npmjs.com/package/@opentelemetry/browser-api). `initSDK` calls `enable()` on each one with its tracer provider and logger provider, and with the `propagator` option or, when Network Span Forwarding is on, the SDK's W3C trace context propagator. When neither applies, the instrumentation uses the global propagator.
+- `initSDK` skips an instrumentation built on `@opentelemetry/instrumentation` and logs an error, and the option type rejects one. Use its OpenTelemetry Browser equivalent from `@opentelemetry/browser-instrumentation` where one exists, or register it yourself with `registerInstrumentations` from `@opentelemetry/instrumentation` after `initSDK`. It reaches the SDK through the global providers, so this needs `registerGlobally: true`.
 
 ### `diagLogger` and `logLevel`
 
-`initSDK` installs the `diagLogger` option as the global `diag` logger, so it also receives the diagnostics of the instrumentations and the OpenTelemetry components. `logLevel` applies to it: with the default `DiagLogLevel.ERROR`, it no longer receives warnings or lower levels. Messages from component loggers arrive with the namespace first, such as `('embrace-sdk', message)`. A logger from `diag.createComponentLogger` cannot be the `diagLogger`.
+`initSDK` installs the `diagLogger` option as the global `diag` logger, so it also receives the diagnostics of the instrumentations and the OpenTelemetry components. `logLevel` applies to it: with the default `DiagLogLevel.ERROR`, it no longer receives warnings or lower levels. Messages from component loggers arrive with the namespace first, such as `('embrace-sdk', message)`. Passed as the `diagLogger`, a logger from `diag.createComponentLogger` sends its messages to the console, because it writes back to the global `diag`.
 
 ### Removed `defaultInstrumentationConfig` fields
 
@@ -41,11 +41,11 @@ The `instrumentations` option of `initSDK` takes OpenTelemetry Browser instrumen
 
 ### Removed `createReactRouterNavigationInstrumentation`
 
-`createReactRouterNavigationInstrumentation()` is removed from `@embrace-io/web-sdk/react-instrumentation`. It was deprecated and did nothing, because the SDK captures soft navigations by default. Remove it from the `instrumentations` option of `initSDK`. For templated route names, use `withEmbraceRouting`, `withEmbraceRoutingLegacy` or `listenToRouterChanges`, as described in [REACT.md](./REACT.md).
+`createReactRouterNavigationInstrumentation()` is removed from `@embrace-io/web-sdk/react-instrumentation`. From 2.24.0 it was deprecated and did nothing, because the SDK captures soft navigations by default. Remove it from the `instrumentations` option of `initSDK`. If you passed `shouldCleanupPathOptionsFromRouteName` to it, which it ignored from 2.24.0, set that option in `defaultInstrumentationConfig.navigation` to apply it. For templated route names, use `withEmbraceRouting`, `withEmbraceRoutingLegacy` or `listenToRouterChanges`, as described in [REACT.md](./REACT.md).
 
 ### Removed HTTP response size attributes
 
-The document fetch and resource fetch spans no longer set `http.response_content_length` and `http.response_content_length_uncompressed`. Read `http.response.body.size` and `http.response.decoded_body_size` instead, which carry the same values.
+The document fetch and resource fetch spans no longer set `http.response_content_length` and `http.response_content_length_uncompressed`. Read `http.response.body.size` and `http.response.decoded_body_size` instead, which carry the same values. 2.x set `http.response_content_length_uncompressed` only when it differed from `http.response_content_length`, while `http.response.decoded_body_size` is always set.
 
 ### Removed session methods
 
@@ -59,8 +59,7 @@ The deprecated `session` methods from 2.21.0 are removed. Methods with a replace
 | `session.getSessionSpan()`       | `session.getSessionPartSpan()`       |
 | `session.getPreviousSessionId()` | `session.getPreviousUserSessionId()` |
 
-`session.startSessionSpan()`, `session.currentSessionAsReadableSpan()`, `session.addSessionStartedListener()` and
-`session.addSessionEndedListener()` did nothing in 2.x and have no replacement.
+`session.startSessionSpan()`, `session.currentSessionAsReadableSpan()`, `session.addSessionStartedListener()` and `session.addSessionEndedListener()` did nothing from 2.21.0 and have no replacement.
 
 ## 2.x to 2.21.0
 
