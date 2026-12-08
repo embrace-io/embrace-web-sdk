@@ -1,6 +1,3 @@
-/** biome-ignore-all lint/a11y/noNoninteractiveElementInteractions: spans are interactive */
-/** biome-ignore-all lint/a11y/noStaticElementInteractions: spans are interactive */
-/** biome-ignore-all lint/a11y/useKeyWithClickEvents: demo-only debug view, mouse-driven */
 import { useEffect, useRef, useState } from 'react';
 import type { CapturedLog, CapturedSpan } from './telemetryCapture.ts';
 import {
@@ -223,6 +220,15 @@ const Waterfall = () => {
     });
   };
 
+  // Keyboard focus has no cursor, so the tooltip anchors to the element's center.
+  const centerOf = (el: Element) => {
+    const rect = el.getBoundingClientRect();
+    return {
+      clientX: rect.left + rect.width / 2,
+      clientY: rect.top + rect.height / 2,
+    };
+  };
+
   // Near the right/bottom third of the viewport, open the tooltip toward the
   // opposite side of the cursor so it doesn't run off the edge.
   const tipOpensLeft = tip !== null && tip.x > window.innerWidth * (2 / 3);
@@ -293,10 +299,10 @@ const Waterfall = () => {
               {logs.map((log) => (
                 <div
                   key={`guide-${log.uid}-${log.timeMs}`}
-                  onMouseMove={(e) => showLogTip(log, e)}
-                  onMouseLeave={clearTip}
+                  aria-hidden="true"
                   style={{
                     position: 'absolute',
+                    pointerEvents: 'none',
                     top: 0,
                     bottom: 0,
                     left: pct((log.timeMs - domain.minMs) / domain.rangeMs),
@@ -311,13 +317,26 @@ const Waterfall = () => {
                 const width = (span.endMs - span.startMs) / domain.rangeMs;
                 const background = spanColor(span);
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={`${span.spanId}-${span.startMs}`}
                     onMouseMove={(e) => showSpanTip(span, e)}
                     onMouseLeave={clearTip}
+                    onFocus={(e) =>
+                      showSpanTip(span, centerOf(e.currentTarget))
+                    }
+                    onBlur={clearTip}
                     onClick={() => zoomToSpan(span)}
                     style={{
                       position: 'absolute',
+                      display: 'block',
+                      margin: 0,
+                      border: 'none',
+                      paddingTop: 0,
+                      paddingRight: 0,
+                      paddingBottom: 0,
+                      textAlign: 'left',
+                      fontFamily: 'inherit',
                       top: i * ROW_HEIGHT,
                       height: ROW_HEIGHT - 4,
                       left: pct(left),
@@ -336,7 +355,7 @@ const Waterfall = () => {
                     }}
                   >
                     {span.name}
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -351,12 +370,18 @@ const Waterfall = () => {
               }}
             >
               {logs.map((log) => (
-                <div
+                <button
+                  type="button"
                   key={`dot-${log.uid}-${log.timeMs}`}
+                  aria-label={log.eventName ?? log.embType ?? log.severityText}
                   onMouseMove={(e) => showLogTip(log, e)}
                   onMouseLeave={clearTip}
+                  onFocus={(e) => showLogTip(log, centerOf(e.currentTarget))}
+                  onBlur={clearTip}
                   style={{
                     position: 'absolute',
+                    padding: 0,
+                    border: 'none',
                     top: LOG_LANE_HEIGHT / 2 - 6,
                     left: pct((log.timeMs - domain.minMs) / domain.rangeMs),
                     width: 12,

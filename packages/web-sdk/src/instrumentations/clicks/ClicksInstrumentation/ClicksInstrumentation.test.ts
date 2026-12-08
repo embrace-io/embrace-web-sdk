@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/useDomNodeTextContent: we want to capture what the user sees */
 import type { InMemorySpanExporter } from '@opentelemetry/sdk-trace';
 import * as chai from 'chai';
 import {
@@ -57,7 +56,7 @@ describe('ClicksInstrumentation', () => {
     });
     instrumentation.enable();
     const target = document.createElement('div');
-    target.innerText = 'HEY';
+    target.replaceChildren('HEY');
     testContainer.append(target);
 
     target.click();
@@ -106,7 +105,7 @@ describe('ClicksInstrumentation', () => {
     });
     instrumentation.enable();
     const target = document.createElement('div');
-    target.innerText = 'HEY';
+    target.replaceChildren('HEY');
     target.className = 'my-css-class';
     testContainer.append(target);
 
@@ -137,7 +136,7 @@ describe('ClicksInstrumentation', () => {
     });
     instrumentation.enable();
     const target = document.createElement('div');
-    target.innerText = 'my long inner text, plus some extra text';
+    target.replaceChildren('my long inner text, plus some extra text');
     testContainer.append(target);
 
     target.click();
@@ -168,11 +167,11 @@ describe('ClicksInstrumentation', () => {
     instrumentation.enable();
 
     const t1 = document.createElement('button');
-    t1.innerText = 'button1';
+    t1.replaceChildren('button1');
     testContainer.append(t1);
 
     const t2 = document.createElement('button');
-    t2.innerText = 'button2';
+    t2.replaceChildren('button2');
     testContainer.append(t2);
 
     t2.click();
@@ -227,11 +226,11 @@ describe('ClicksInstrumentation', () => {
     instrumentation.enable();
 
     const t1 = document.createElement('button');
-    t1.innerText = 'button1';
+    t1.replaceChildren('button1');
     testContainer.append(t1);
 
     const t2 = document.createElement('button');
-    t2.innerText = 'button2';
+    t2.replaceChildren('button2');
     testContainer.append(t2);
 
     t2.click();
@@ -263,11 +262,11 @@ describe('ClicksInstrumentation', () => {
     instrumentation.enable();
 
     const t1 = document.createElement('button');
-    t1.innerText = 'button1';
+    t1.replaceChildren('button1');
     testContainer.append(t1);
 
     const t2 = document.createElement('button');
-    t2.innerText = 'button2';
+    t2.replaceChildren('button2');
     testContainer.append(t2);
 
     t2.click();
@@ -299,11 +298,11 @@ describe('ClicksInstrumentation', () => {
     instrumentation.enable();
     const target1 = document.createElement('div');
     target1.setAttribute('data-is-sensitive', 'true');
-    target1.innerText = 'should not track';
+    target1.replaceChildren('should not track');
     testContainer.append(target1);
 
     const target2 = document.createElement('div');
-    target2.innerText = 'should track';
+    target2.replaceChildren('should track');
     testContainer.append(target2);
 
     target1.click();
@@ -334,16 +333,17 @@ describe('ClicksInstrumentation', () => {
       innerTextForElement: (element) =>
         element.hasAttribute('data-is-sensitive')
           ? '[REDACTED]'
-          : element.innerText,
+          : // biome-ignore lint/performance/useDomNodeTextContent: mirrors the SDK, which reads the text the user sees
+            element.innerText,
     });
     instrumentation.enable();
     const target1 = document.createElement('div');
     target1.setAttribute('data-is-sensitive', 'true');
-    target1.innerText = 'should not track';
+    target1.replaceChildren('should not track');
     testContainer.append(target1);
 
     const target2 = document.createElement('div');
-    target2.innerText = 'should track';
+    target2.replaceChildren('should track');
     testContainer.append(target2);
 
     target1.click();
