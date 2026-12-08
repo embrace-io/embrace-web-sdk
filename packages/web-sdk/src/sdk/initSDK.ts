@@ -571,7 +571,6 @@ const setupLogs = ({
     userSessionManager,
     limitManager,
     loggerProvider: registerGlobally ? undefined : loggerProvider,
-    flushLoggerProvider: loggerProvider,
     storage: sdkLocalStorage,
     visibilityDoc,
   });

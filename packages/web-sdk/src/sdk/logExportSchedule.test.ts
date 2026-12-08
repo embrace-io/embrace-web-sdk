@@ -63,18 +63,4 @@ describe('log export schedule', () => {
     await clock.tickAsync(2);
     expect(probeCount()).to.equal(1);
   });
-
-  it('should export immediately when flushed instead of waiting for the delay', async () => {
-    const result = initSDK({
-      logExporters: [logExporter],
-      defaultInstrumentationConfig: { omit: new Set(['document-load']) },
-    });
-    void expect(result).not.to.be.false;
-
-    log.message(PROBE_BODY, 'info');
-
-    await log.flush();
-
-    expect(probeCount()).to.equal(1);
-  });
 });
