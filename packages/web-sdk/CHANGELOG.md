@@ -24,7 +24,7 @@ The [GitHub releases](https://github.com/embrace-io/embrace-web-sdk/releases) li
 
 ### Instrumentations
 
-- `initSDK` enables an instrumentation that extends `InstrumentationBase` from its own copy of `@opentelemetry/browser-api`, even when it also has `@opentelemetry/instrumentation` methods such as `setTracerProvider`. Any other entry that has `setTracerProvider`, `setMeterProvider`, `setConfig` and `getConfig` counts as built on `@opentelemetry/instrumentation`, including a subclass of another `@opentelemetry/browser-api` copy, such as one bundled separately from the CDN script. `initSDK` also skips an entry without `enable()` and `disable()` methods, with the same error.
+- `initSDK` counts an entry with a `setTracerProvider()` method as built on `@opentelemetry/instrumentation`, and enables an instrumentation built on any copy of `@opentelemetry/browser-api`, including one bundled separately from the CDN script. It also skips an entry that is not an object with an `enable()` method, with its own error.
 - `initSDK` does not change an `@opentelemetry/instrumentation` instrumentation that it skips. That instrumentation enables itself when constructed and reports through the global providers.
 - The default fetch and XHR instrumentations stay on `@opentelemetry/instrumentation`, and `initSDK` gives them its tracer and logger providers under both `registerGlobally` settings.
 
