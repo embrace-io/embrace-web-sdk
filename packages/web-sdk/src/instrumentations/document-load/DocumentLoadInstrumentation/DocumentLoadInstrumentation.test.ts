@@ -1492,14 +1492,18 @@ describe('DocumentLoad Instrumentation', () => {
       });
     });
 
-    it('should add http.response.cache_revalidated attribute for 304 responses', (done) => {
+    it('should add http.response.cache_revalidated attribute for a revalidated script with no deliveryType', (done) => {
       spyEntries = sandbox.stub(window.performance, 'getEntriesByType');
       spyEntries.withArgs('navigation').returns([entries]);
-      spyEntries
-        .withArgs('resource')
-        .returns([
-          { ...resources[0], transferSize: 300, deliveryType: undefined },
-        ]);
+      spyEntries.withArgs('resource').returns([
+        {
+          ...resources[0],
+          transferSize: 300,
+          encodedBodySize: 0,
+          decodedBodySize: 0,
+          deliveryType: '',
+        },
+      ]);
       spyEntries.withArgs('paint').returns([]);
 
       plugin.enable();
@@ -1513,14 +1517,57 @@ describe('DocumentLoad Instrumentation', () => {
       });
     });
 
-    it('should not add http.response.cache_revalidated attribute when deliveryType is cache', (done) => {
+    it('should add http.response.cache_revalidated attribute when deliveryType is cache and transferSize is not 0', (done) => {
       spyEntries = sandbox.stub(window.performance, 'getEntriesByType');
       spyEntries.withArgs('navigation').returns([entries]);
       spyEntries
         .withArgs('resource')
-        .returns([
-          { ...resources[0], transferSize: 300, deliveryType: 'cache' },
-        ]);
+        .returns([{ ...resources[0], deliveryType: 'cache' }]);
+      spyEntries.withArgs('paint').returns([]);
+
+      plugin.enable();
+      setTimeout(() => {
+        const resourceSpan = exporter.getFinishedSpans()[1];
+        assert.strictEqual(
+          resourceSpan.attributes['http.response.cache_revalidated'],
+          true,
+        );
+        done();
+      });
+    });
+
+    it('should not add http.response.cache_revalidated attribute for a cache hit', (done) => {
+      spyEntries = sandbox.stub(window.performance, 'getEntriesByType');
+      spyEntries.withArgs('navigation').returns([entries]);
+      spyEntries
+        .withArgs('resource')
+        .returns([{ ...resources[0], transferSize: 0, deliveryType: 'cache' }]);
+      spyEntries.withArgs('paint').returns([]);
+
+      plugin.enable();
+      setTimeout(() => {
+        const resourceSpan = exporter.getFinishedSpans()[1];
+        assert.isUndefined(
+          resourceSpan.attributes['http.response.cache_revalidated'],
+        );
+        done();
+      });
+    });
+
+    it('should not add http.response.cache_revalidated attribute for a 204 response to fetch', (done) => {
+      spyEntries = sandbox.stub(window.performance, 'getEntriesByType');
+      spyEntries.withArgs('navigation').returns([entries]);
+      spyEntries.withArgs('resource').returns([
+        {
+          ...resources[0],
+          initiatorType: 'fetch',
+          transferSize: 300,
+          encodedBodySize: 0,
+          decodedBodySize: 0,
+          deliveryType: '',
+          responseStatus: 204,
+        },
+      ]);
       spyEntries.withArgs('paint').returns([]);
 
       plugin.enable();
