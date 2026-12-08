@@ -74,6 +74,27 @@ const REMOTE_CONFIG = {
 };
 const REMOTE_CONFIG_ETAG = '"local-collector-1"';
 
+// Resources of public/cdn/revalidation.html. Each one must be revalidated on every
+// load, so a second load of the page gets a 304 for all of them.
+const REVALIDATION_ETAG = '"revalidation-1"';
+const REVALIDATION_RESOURCES: Record<string, { type: string; body: Buffer }> = {
+  '/revalidation/script.js': {
+    type: 'application/javascript',
+    body: Buffer.from('// revalidated script\n'.repeat(40)),
+  },
+  '/revalidation/style.css': {
+    type: 'text/css',
+    body: Buffer.from('h1 { color: rebeccapurple; }\n'.repeat(40)),
+  },
+  '/revalidation/image.gif': {
+    type: 'image/gif',
+    body: Buffer.from(
+      'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+      'base64',
+    ),
+  },
+};
+
 function serveFile(res: ServerResponse, filePath: string) {
   readFile(filePath, (err, data) => {
     if (err) {
@@ -189,6 +210,22 @@ const server = createServer((req, res) => {
   if (req.method === 'GET' && pathname === '/health-check') {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('OK');
+    return;
+  }
+
+  const revalidationResource = REVALIDATION_RESOURCES[pathname];
+  if (revalidationResource) {
+    const headers = { ETag: REVALIDATION_ETAG, 'Cache-Control': 'no-cache' };
+    if (req.headers['if-none-match'] === REVALIDATION_ETAG) {
+      res.writeHead(304, headers);
+      res.end();
+      return;
+    }
+    res.writeHead(200, {
+      ...headers,
+      'Content-Type': revalidationResource.type,
+    });
+    res.end(revalidationResource.body);
     return;
   }
 
