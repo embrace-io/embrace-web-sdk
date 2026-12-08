@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import lighthouse from 'lighthouse';
 import { chromium } from 'playwright';
 import { resultsToMarkdownTable } from '../../utils/jsonToMarkdownTable.ts';
@@ -165,6 +165,10 @@ test.describe('Lighthouse Performance Tests', () => {
               `lighthouse returned no result for ${url} (run ${runNumber.toString()})`,
             );
           }
+          expect(
+            result.lhr.runtimeError,
+            `lighthouse run ${runNumber.toString()} for ${url} failed`,
+          ).toBeUndefined();
 
           fs.writeFileSync(
             `${outputPath}.json`,
@@ -237,12 +241,10 @@ test.describe('Lighthouse Performance Tests', () => {
       const threshold =
         METRIC_TO_THRESHOLD_IN_MS[metricName as keyof LighthouseResult];
 
-      test
-        .expect(
-          metric.value <= threshold,
-          `Threshold exceeded for ${name}: ${metric.value} ms (threshold: ${threshold} ms)`,
-        )
-        .toBeTruthy();
+      expect(
+        metric.value <= threshold,
+        `Threshold exceeded for ${name}: ${metric.value} ms (threshold: ${threshold} ms)`,
+      ).toBeTruthy();
     }
 
     console.table(

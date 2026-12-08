@@ -29,9 +29,7 @@ npm ci && npm run demo
 
 ## 📋 Prerequisites
 
-- **Node.js**:
-  [Install nvm](https://github.com/nvm-sh/nvm?tab=readme-ov-file#installing-and-updating)
-  and run `nvm use` to install the latest supported version
+- **Node.js**: version 26 and the npm it includes
 - **Embrace App ID**: Get your 5-character App ID from your
   [Embrace dashboard](https://dash.embrace.io)
 

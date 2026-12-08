@@ -28,8 +28,9 @@ describe('bulkAddEventListener', () => {
 
   it('should handle empty events array', () => {
     const events: string[] = [];
-    bulkAddEventListener({ target, events, callback });
-    // No error should be thrown
+    expect(() => {
+      bulkAddEventListener({ target, events, callback });
+    }).to.not.throw();
   });
 
   it('should use the same callback for all events', () => {

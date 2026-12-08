@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import {
   DEFAULT_LCP_DELAY_MS,
   MAIN_THREAD_BLOCK_MS,
@@ -9,13 +10,52 @@ const BASE_URL = 'http://localhost:3017/';
 const DELAYED_LCP_URL = `http://localhost:3017/lcp?delay=${DEFAULT_LCP_DELAY_MS}`;
 const PAGE_A_URL = 'http://localhost:3017/a';
 const PAGE_B_URL = 'http://localhost:3017/b';
-const OBSERVER_DELAY_MS = 200;
 
 // When asserting render times, give a buffer of 2 frames @ 30 fps
 const RENDER_BUFFER = 67;
 
 // When asserting main thread blocking times, add a small tolerance
 const MAIN_THREAD_TOLERANCE = 20;
+
+// Observers are notified in registration order, so once one registered here
+// receives an entry, the SDK's web-vitals observers, registered at init, have
+// received it too.
+const observePaint = (page: Page, { imageOnly }: { imageOnly: boolean }) =>
+  page.evaluateHandle(
+    (imageOnly) => ({
+      delivered: new Promise<void>((resolve) => {
+        const observer = new PerformanceObserver((list) => {
+          const painted = list.getEntries().some((entry) => {
+            // A soft navigation reports its paints as interaction-contentful-paint
+            const paint = (
+              'largestContentfulPaint' in entry
+                ? entry.largestContentfulPaint
+                : entry
+            ) as LargestContentfulPaint | undefined;
+            return !imageOnly || Boolean(paint?.url);
+          });
+          if (painted) {
+            observer.disconnect();
+            resolve();
+          }
+        });
+        for (const type of [
+          'largest-contentful-paint',
+          'interaction-contentful-paint',
+        ]) {
+          if (PerformanceObserver.supportedEntryTypes.includes(type)) {
+            observer.observe({ type, buffered: true });
+          }
+        }
+      }),
+    }),
+    imageOnly,
+  );
+
+const waitForPaint = async (page: Page, options: { imageOnly: boolean }) => {
+  const paint = await observePaint(page, options);
+  await paint.evaluate(({ delivered }) => delivered);
+};
 
 const attributeValue = (record: ILogRecord, key: string) => {
   const value = record.attributes.find(
@@ -38,7 +78,7 @@ test.describe('Web Vitals measurement in soft navigations', () => {
     // LCP entries are only observed until the first input, so let the landing
     // page's paint reach the PerformanceObserver before interacting.
     await expect(page.getByText('This is the landing page')).toBeVisible();
-    await page.waitForTimeout(OBSERVER_DELAY_MS);
+    await waitForPaint(page, { imageOnly: false });
 
     // Block the main thread so we can deterministically assert INP for the hard navigation.
     await page.getByTestId('block-main-thread').click();
@@ -70,6 +110,8 @@ test.describe('Web Vitals measurement in soft navigations', () => {
     // Trigger a soft navigation with a delayed LCP, recording timestamps so we can assert that
     // the LCP log contains sensible values.
     const beforeLcpNavigation = await page.evaluate(() => performance.now());
+    // The landing page has no image, so the first image paint is the delayed one.
+    const delayedImagePaint = await observePaint(page, { imageOnly: true });
     await page.getByRole('button', { name: 'Delayed LCP' }).click();
     await expect(page.getByText('renders a large image')).toBeVisible();
     await waitForSoftNavigationEntry(DELAYED_LCP_URL);
@@ -78,8 +120,9 @@ test.describe('Web Vitals measurement in soft navigations', () => {
     });
     const afterImageRender = await page.evaluate(() => performance.now());
 
-    // A short necessary timeout to ensure the LCP entry reaches the PerformanceObserver.
-    await page.waitForTimeout(OBSERVER_DELAY_MS);
+    // The next click finalises LCP, so the SDK must receive the image's paint
+    // entry first.
+    await delayedImagePaint.evaluate(({ delivered }) => delivered);
 
     // The image has already painted, so this only affects INP, not LCP.
     await page.getByTestId('block-main-thread').click();
@@ -93,9 +136,31 @@ test.describe('Web Vitals measurement in soft navigations', () => {
 
     // Block the main thread and trigger a layout shift
     await page.getByTestId('block-main-thread').click();
+    const beforeLayoutShift = await page.evaluate(() => performance.now());
     await page.getByTestId('trigger-layout-shift').click();
     await expect(page.getByText('Layout shift banner')).toBeVisible();
-    await page.waitForTimeout(OBSERVER_DELAY_MS);
+    // The next soft navigation finalises CLS, so the SDK must receive the
+    // banner's shift entry first. Only shifts without recent input count.
+    await page.evaluate(
+      (since) =>
+        new Promise<void>((resolve) => {
+          new PerformanceObserver((list, observer) => {
+            const shifted = list
+              .getEntries()
+              .some(
+                (entry) =>
+                  entry.startTime >= since &&
+                  !(entry as PerformanceEntry & { hadRecentInput: boolean })
+                    .hadRecentInput,
+              );
+            if (shifted) {
+              observer.disconnect();
+              resolve();
+            }
+          }).observe({ type: 'layout-shift', buffered: true });
+        }),
+      beforeLayoutShift,
+    );
 
     // Trigger another soft navigation to finalise the previous soft navigation's metrics
     await page.getByRole('button', { name: 'Page B' }).click();
@@ -138,7 +203,7 @@ test.describe('Web Vitals measurement in soft navigations', () => {
             attributeValue(record, 'browser.web_vital.name'),
           ),
         ),
-      ].sort();
+      ].sort((a, b) => String(a).localeCompare(String(b)));
 
     const navigationIds = (url: string) =>
       new Set(
@@ -286,5 +351,65 @@ test.describe('Web Vitals measurement in soft navigations', () => {
       expect(ids.size).toBe(1);
       expect(ids).not.toEqual(navigationIds(DELAYED_LCP_URL));
     });
+  });
+
+  // A bootstrap redirect renders the LCP element on a different URL than the hard
+  // navigation's entry URL.
+  test('attributes a bootstrap redirect to the page the content rendered on', async ({
+    page,
+    requests,
+    setPageVisibility,
+    withRemoteConfig,
+  }) => {
+    await withRemoteConfig();
+
+    const entryURL = `${BASE_URL}?bootstrapRedirect=lcp`;
+    await page.goto(entryURL);
+
+    // The redirect runs on mount with no interaction before it, so the LCP image
+    // renders on /lcp while web-vitals is still reporting the hard navigation.
+    await expect(page.getByAltText('Large logo for delayed LCP')).toBeVisible();
+    // LCP for an image is only a candidate once the image has actually painted.
+    await page.waitForFunction(() => {
+      const image = document.querySelector('img');
+      return image?.complete && image.naturalWidth > 0;
+    });
+    await waitForPaint(page, { imageOnly: true });
+
+    // With soft navigations active the hard navigation's metrics finalise at the
+    // next navigation boundary, so move off the page to close them out.
+    await page.getByRole('button', { name: 'Page B' }).click();
+    await expect(page.getByText('You navigated to Page B')).toBeVisible();
+
+    await setPageVisibility('hidden');
+
+    const lcpRecord = () =>
+      requests
+        .filter((request) => request.url.endsWith('/v2/logs'))
+        .flatMap(
+          (request) =>
+            (request.data as IExportLogsServiceRequest).resourceLogs ?? [],
+        )
+        .flatMap((resourceLogs) => resourceLogs.scopeLogs ?? [])
+        .flatMap((scopeLogs) => scopeLogs.logRecords ?? [])
+        .filter((record) => record.eventName === 'browser.web_vital')
+        .find(
+          (record) =>
+            attributeValue(record, 'browser.web_vital.name') === 'lcp',
+        );
+
+    await expect
+      .poll(() => lcpRecord() !== undefined, { timeout: 15_000 })
+      .toBe(true);
+
+    const record = lcpRecord() as ILogRecord;
+
+    // The redirect is not a soft navigation, so this is still the hard navigation.
+    expect(attributeValue(record, 'browser.web_vital.navigation_type')).toBe(
+      'navigate',
+    );
+
+    expect(attributeValue(record, 'browser.url.full')).toBe(DELAYED_LCP_URL);
+    expect(attributeValue(record, 'app.surface.id')).toBeDefined();
   });
 });

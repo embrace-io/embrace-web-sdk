@@ -525,16 +525,16 @@ describe('EmbraceUserSessionManager session part lifecycle', () => {
     expect(finishedSpans).to.have.lengthOf(1);
     const sessionPartSpan = finishedSpans[0];
 
-    for (let i = 0; i < 10; i++) {
-      const prop = `emb.properties.property${i.toString()}`;
-      if (i < 4) {
-        void expect(sessionPartSpan.attributes).to.have.property(
-          prop,
-          i.toString(),
-        );
-      } else {
-        void expect(sessionPartSpan.attributes).not.to.have.property(prop);
-      }
+    for (let i = 0; i < 4; i++) {
+      void expect(sessionPartSpan.attributes).to.have.property(
+        `emb.properties.property${i.toString()}`,
+        i.toString(),
+      );
+    }
+    for (let i = 4; i < 10; i++) {
+      void expect(sessionPartSpan.attributes).not.to.have.property(
+        `emb.properties.property${i.toString()}`,
+      );
     }
 
     expect(
@@ -1953,7 +1953,6 @@ describe('EmbraceUserSessionManager session part lifecycle', () => {
 
       const expectStampedOnFirstPartOnly = () => {
         const finishedSpans = memoryExporter.getFinishedSpans();
-        expect(finishedSpans).to.have.lengthOf(2);
         expect(finishedSpans[0].attributes).to.deep.include({
           'emb.sdk_startup_duration': 13,
           'emb.sdk_load_origin_offset': 1_000.25,
@@ -1970,6 +1969,7 @@ describe('EmbraceUserSessionManager session part lifecycle', () => {
         manager.startSessionPartInternal({ reason: 'init' });
         manager.endSessionPartInternal({ reason: 'background' });
 
+        expect(memoryExporter.getFinishedSpans()).to.have.lengthOf(2);
         expectStampedOnFirstPartOnly();
       });
 
@@ -1981,6 +1981,7 @@ describe('EmbraceUserSessionManager session part lifecycle', () => {
         });
         manager.endSessionPartInternal({ reason: 'background' });
 
+        expect(memoryExporter.getFinishedSpans()).to.have.lengthOf(2);
         expectStampedOnFirstPartOnly();
       });
     });

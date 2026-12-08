@@ -90,8 +90,8 @@ const getEmbType = (span: OtlpJson<ISpan>): string | null => {
  */
 const groupSpansByType = (
   resourceSpans: OtlpJson<IResourceSpans>[],
-): Record<string, OtlpJson<ISpan>[]> => {
-  const grouped: Record<string, OtlpJson<ISpan>[]> = {};
+): Partial<Record<string, OtlpJson<ISpan>[]>> => {
+  const grouped: Partial<Record<string, OtlpJson<ISpan>[]>> = {};
 
   for (const resource of resourceSpans) {
     for (const scopeSpan of resource.scopeSpans ?? []) {
@@ -99,10 +99,9 @@ const groupSpansByType = (
         const embType = getEmbType(span);
 
         if (embType) {
-          if (!grouped[embType]) {
-            grouped[embType] = [];
-          }
-          grouped[embType].push(span);
+          const group = grouped[embType] ?? [];
+          group.push(span);
+          grouped[embType] = group;
         }
       }
     }
@@ -224,8 +223,8 @@ const logReceivedSessionPartSpan = (
 
   const groupedSpans = groupSpansByType(resourceSpans);
 
-  logReceivedSurfaceSpans(groupedSpans['ux.surface'] || []);
-  logReceivedNetworkSpans(groupedSpans['perf.network_request'] || []);
+  logReceivedSurfaceSpans(groupedSpans['ux.surface'] ?? []);
+  logReceivedNetworkSpans(groupedSpans['perf.network_request'] ?? []);
   logBreadcrumbs(sessionPartSpan);
 };
 

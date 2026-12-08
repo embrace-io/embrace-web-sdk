@@ -16,6 +16,7 @@ import {
   setupTestWebVitalListeners,
   TEST_DYNAMIC_CONFIG_MANAGER,
 } from '../../../../tests/utils/index.ts';
+import type { NavigationHost } from '../../../common/index.ts';
 import {
   EMB_TYPES,
   KEY_APP_SURFACE_LABEL,
@@ -3676,91 +3677,120 @@ describe('WebVitalsInstrumentation', () => {
         .undefined;
     });
 
-    it('should prefer navigationURL for browser.url.full on soft navigations', () => {
-      stubSupportedEntryTypes(['soft-navigation']);
-      instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
-        listeners: mockWebVitalListeners,
-        urlDocument: { URL: 'https://example.com/page-a' },
-      });
-      instrumentation.enable();
-
-      const pageTrackFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
-      const emitFunc = lcpStub.getCall(1).args[0] as WebVitalOnReport;
-
-      const metric = {
+    const lcpMetric = (
+      overrides: Partial<MetricWithAttribution>,
+    ): MetricWithAttribution =>
+      ({
         name: 'LCP',
         value: 22,
         rating: 'poor',
         delta: 0,
         id: 'm5',
         entries: [],
-        navigationType: 'soft-navigation',
-        navigationId: 2,
-        navigationURL: 'https://example.com/page-b',
+        navigationType: 'navigate',
+        navigationId: 1,
         attribution: {
           timeToFirstByte: 0,
           resourceLoadDelay: 0,
           resourceLoadDuration: 0,
           elementRenderDelay: 0,
         },
-      } as MetricWithAttribution;
+        ...overrides,
+      }) as MetricWithAttribution;
 
+    const emitLCP = (metric: MetricWithAttribution) => {
+      const pageTrackFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
+      const emitFunc = lcpStub.getCall(1).args[0] as WebVitalOnReport;
       pageTrackFunc(metric);
       emitFunc(metric);
+      const records = memoryExporter.getFinishedLogRecords();
+      expect(records).to.have.lengthOf(1);
+      return records[0];
+    };
 
-      const record = memoryExporter.getFinishedLogRecords()[0];
-      expect(record.attributes[KEY_BROWSER_URL_FULL]).to.equal(
-        'https://example.com/page-b',
-      );
-    });
-
-    // With soft navigations active the browser segments metrics per navigation, so
-    // navigationURL names the navigation the value is anchored to and wins even for
-    // hard navigations. Without them a single metric spans the whole SPA visit and
-    // navigationURL is stuck on the entry URL, so the attributed page is all we have.
-    it('should prefer navigationURL for hard navigations when soft navigations are active', () => {
+    // browser.url.full and the app.surface.* keys answer one question, so they come
+    // from the attributed page together; navigationURL names a navigation, not a page.
+    it('should describe one page across browser.url.full and the page attributes when navigationURL points elsewhere', () => {
       stubSupportedEntryTypes(['soft-navigation']);
+      const pageManager = new EmbracePageManager();
+      pageManager.setCurrentRoute({
+        path: '/page-a',
+        url: '/page-a',
+        label: 'Page A',
+      });
       instrumentation = new WebVitalsInstrumentation({
         diag,
         perf,
         listeners: mockWebVitalListeners,
         urlDocument: { URL: 'https://example.com/page-a' },
+        pageManager,
+      });
+      instrumentation.enable();
+      const attributedPageID = pageManager.getCurrentPageId();
+
+      const record = emitLCP(
+        lcpMetric({ navigationURL: 'https://example.com/page-b' }),
+      );
+
+      expect(record.attributes).to.deep.include({
+        'browser.url.full': 'https://example.com/page-a',
+        'app.surface.name': '/page-a',
+        'app.surface.id': attributedPageID,
+        'app.surface.label': 'Page A',
+      });
+    });
+
+    // CLS re-captures its attributed page when the largest shift moves, so it is the
+    // metric most likely to outlive the navigation navigationURL names.
+    it('should describe one page for CLS when the largest shift moves after the navigation', () => {
+      stubSupportedEntryTypes(['soft-navigation']);
+      const testDocument = { URL: 'https://example.com/page-a' };
+      const pageManager = new EmbracePageManager();
+      pageManager.setCurrentRoute({ path: '/page-a', url: '/page-a' });
+
+      instrumentation = new WebVitalsInstrumentation({
+        diag,
+        perf,
+        listeners: mockWebVitalListeners,
+        urlDocument: testDocument,
+        pageManager,
       });
       instrumentation.enable();
 
-      const pageTrackFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
-      const emitFunc = lcpStub.getCall(1).args[0] as WebVitalOnReport;
+      const changeFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
+      const finalFunc = clsStub.getCall(1).args[0] as WebVitalOnReport;
 
-      const metric = {
-        name: 'LCP',
+      const clsMetric = {
+        name: 'CLS',
         value: 22,
         rating: 'poor',
         delta: 0,
-        id: 'm6',
+        id: 'm8',
         entries: [],
         navigationType: 'navigate',
         navigationId: 1,
-        navigationURL: 'https://example.com/page-b',
-        attribution: {
-          timeToFirstByte: 0,
-          resourceLoadDelay: 0,
-          resourceLoadDuration: 0,
-          elementRenderDelay: 0,
-        },
-      } as MetricWithAttribution;
+        navigationURL: 'https://example.com/page-a',
+        attribution: { largestShiftTarget: 'target-1' },
+      } as CLSMetricWithAttribution;
 
-      pageTrackFunc(metric);
-      emitFunc(metric);
+      changeFunc(clsMetric);
+      clsMetric.attribution.largestShiftTarget = 'target-2';
+      testDocument.URL = 'https://example.com/page-b';
+      pageManager.setCurrentRoute({ path: '/page-b', url: '/page-b' });
+      const attributedPageID = pageManager.getCurrentPageId();
+      changeFunc(clsMetric);
+      finalFunc(clsMetric);
 
-      const record = memoryExporter.getFinishedLogRecords()[0];
-      expect(record.attributes[KEY_BROWSER_URL_FULL]).to.equal(
-        'https://example.com/page-b',
-      );
+      const records = memoryExporter.getFinishedLogRecords();
+      expect(records).to.have.lengthOf(1);
+      expect(records[0].attributes).to.deep.include({
+        'browser.url.full': 'https://example.com/page-b',
+        'app.surface.name': '/page-b',
+        'app.surface.id': attributedPageID,
+      });
     });
 
-    it('should keep the attributed-page URL for hard navigations when soft navigations are unsupported', () => {
+    it('should keep browser.url.full on the attributed page when soft navigations are unsupported', () => {
       stubSupportedEntryTypes([]);
       instrumentation = new WebVitalsInstrumentation({
         diag,
@@ -3770,37 +3800,16 @@ describe('WebVitalsInstrumentation', () => {
       });
       instrumentation.enable();
 
-      const pageTrackFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
-      const emitFunc = lcpStub.getCall(1).args[0] as WebVitalOnReport;
+      const record = emitLCP(
+        lcpMetric({ navigationURL: 'https://example.com/page-b' }),
+      );
 
-      const metric = {
-        name: 'LCP',
-        value: 22,
-        rating: 'poor',
-        delta: 0,
-        id: 'm6b',
-        entries: [],
-        navigationType: 'navigate',
-        navigationId: 1,
-        navigationURL: 'https://example.com/page-b',
-        attribution: {
-          timeToFirstByte: 0,
-          resourceLoadDelay: 0,
-          resourceLoadDuration: 0,
-          elementRenderDelay: 0,
-        },
-      } as MetricWithAttribution;
-
-      pageTrackFunc(metric);
-      emitFunc(metric);
-
-      const record = memoryExporter.getFinishedLogRecords()[0];
-      expect(record.attributes[KEY_BROWSER_URL_FULL]).to.equal(
+      expect(record.attributes['browser.url.full']).to.equal(
         'https://example.com/page-a',
       );
     });
 
-    it('should fall back to the attributed-page URL for soft navigations without navigationURL', () => {
+    it('should keep browser.url.full on the attributed page for soft navigation metrics when navigationURL points elsewhere', () => {
       stubSupportedEntryTypes(['soft-navigation']);
       instrumentation = new WebVitalsInstrumentation({
         diag,
@@ -3810,33 +3819,119 @@ describe('WebVitalsInstrumentation', () => {
       });
       instrumentation.enable();
 
-      const pageTrackFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
-      const emitFunc = lcpStub.getCall(1).args[0] as WebVitalOnReport;
+      const record = emitLCP(
+        lcpMetric({
+          navigationType: 'soft-navigation',
+          navigationId: 2,
+          navigationURL: 'https://example.com/page-b',
+        }),
+      );
 
-      const metric = {
-        name: 'LCP',
-        value: 22,
-        rating: 'poor',
-        delta: 0,
-        id: 'm7',
-        entries: [],
-        navigationType: 'soft-navigation',
-        navigationId: 2,
-        attribution: {
-          timeToFirstByte: 0,
-          resourceLoadDelay: 0,
-          resourceLoadDuration: 0,
-          elementRenderDelay: 0,
-        },
-      } as MetricWithAttribution;
-
-      pageTrackFunc(metric);
-      emitFunc(metric);
-
-      const record = memoryExporter.getFinishedLogRecords()[0];
-      expect(record.attributes[KEY_BROWSER_URL_FULL]).to.equal(
+      expect(record.attributes['browser.url.full']).to.equal(
         'https://example.com/page-a',
       );
+    });
+
+    // No navigation property, as in browsers without the Navigation API.
+    it('should report the document URL with the entry page keys when the page manager does not see the route change', () => {
+      stubSupportedEntryTypes([]);
+      const urlDocument = { URL: 'https://example.com/' };
+      const navigationHost: NavigationHost = {
+        location: { href: 'https://example.com/', pathname: '/' },
+      };
+      const pageManager = new EmbracePageManager({ navigationHost });
+      const entryPageID = pageManager.getCurrentPageId();
+      instrumentation = new WebVitalsInstrumentation({
+        diag,
+        perf,
+        listeners: mockWebVitalListeners,
+        urlDocument,
+        pageManager,
+      });
+      instrumentation.enable();
+
+      urlDocument.URL = 'https://example.com/dashboard';
+      const record = emitLCP(
+        lcpMetric({ navigationURL: 'https://example.com/' }),
+      );
+
+      expect(record.attributes['browser.url.full']).to.equal(
+        'https://example.com/dashboard',
+      );
+      expect(record.attributes['app.surface.id']).to.equal(entryPageID);
+      void expect(record.attributes['app.surface.name']).to.be.undefined;
+    });
+
+    // At a soft navigation web-vitals runs the attribution listener first: it reports
+    // the next navigation's CLS before the emit listener finalizes the previous one.
+    it('should attribute CLS to its own navigation when it is finalized after the next navigation starts', () => {
+      stubSupportedEntryTypes(['soft-navigation']);
+      const testDocument = { URL: 'https://example.com/page-a' };
+      const pageManager = new EmbracePageManager();
+      pageManager.setCurrentRoute({ path: '/page-a', url: '/page-a' });
+      instrumentation = new WebVitalsInstrumentation({
+        diag,
+        perf,
+        listeners: mockWebVitalListeners,
+        urlDocument: testDocument,
+        pageManager,
+      });
+      instrumentation.enable();
+      const pageAID = pageManager.getCurrentPageId();
+
+      const changeFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
+      const finalFunc = clsStub.getCall(1).args[0] as WebVitalOnReport;
+
+      const clsMetric = (
+        overrides: Partial<CLSMetricWithAttribution>,
+      ): CLSMetricWithAttribution =>
+        ({
+          name: 'CLS',
+          value: 0,
+          rating: 'good',
+          delta: 0,
+          entries: [],
+          attribution: {},
+          ...overrides,
+        }) as CLSMetricWithAttribution;
+
+      changeFunc(
+        clsMetric({ id: 'a1', navigationType: 'navigate', navigationId: 1 }),
+      );
+
+      testDocument.URL = 'https://example.com/page-b';
+      pageManager.setCurrentRoute({ path: '/page-b', url: '/page-b' });
+      const pageBID = pageManager.getCurrentPageId();
+      changeFunc(
+        clsMetric({
+          id: 'a2',
+          navigationType: 'soft-navigation',
+          navigationId: 2,
+        }),
+      );
+      finalFunc(
+        clsMetric({ id: 'e1', navigationType: 'navigate', navigationId: 1 }),
+      );
+      finalFunc(
+        clsMetric({
+          id: 'e2',
+          navigationType: 'soft-navigation',
+          navigationId: 2,
+        }),
+      );
+
+      const records = memoryExporter.getFinishedLogRecords();
+      expect(records).to.have.lengthOf(2);
+      expect(records[0].attributes).to.deep.include({
+        'browser.url.full': 'https://example.com/page-a',
+        'app.surface.name': '/page-a',
+        'app.surface.id': pageAID,
+      });
+      expect(records[1].attributes).to.deep.include({
+        'browser.url.full': 'https://example.com/page-b',
+        'app.surface.name': '/page-b',
+        'app.surface.id': pageBID,
+      });
     });
 
     it('should refresh the attributed page for CLS when the metric id changes with an unchanged largestShiftTarget', () => {
