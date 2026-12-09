@@ -145,7 +145,7 @@ const loadFrame = (src: string, token: string) =>
       reject(new Error(`${src} did not finish loading`));
     }, 10000);
     const onMessage = (event: MessageEvent) => {
-      if (event.data === token) {
+      if (event.source === frame.contentWindow && event.data === token) {
         window.removeEventListener('message', onMessage);
         clearTimeout(timeout);
         resolve(frame);
