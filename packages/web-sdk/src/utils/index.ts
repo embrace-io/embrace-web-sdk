@@ -32,6 +32,7 @@ export {
   createPerformanceObserver,
   isEntryTypeSupported,
 } from './performanceObserver/index.ts';
+export { redactUrl } from './redactUrl.ts';
 export { SDK_LOAD_ORIGIN_OFFSET } from './sdkLoadOriginOffset.ts';
 export {
   isNetworkSpan,
@@ -41,4 +42,5 @@ export {
 } from './spanPredicates.ts';
 export { throttle } from './throttle.ts';
 export type { TimeoutRef } from './timeout/index.ts';
+export { toUrlList, type UrlMatchers } from './toUrlList.ts';
 export { withConsoleOnReentry } from './withConsoleOnReentry.ts';
