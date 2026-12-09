@@ -1,10 +1,8 @@
-import type {
-  Instrumentation,
-  InstrumentationConfig,
-  InstrumentationModuleDefinition,
-} from '@opentelemetry/instrumentation';
+import { InstrumentationBase } from '@opentelemetry/browser-api';
 import type { LogManager } from '../../api-logs/index.ts';
 import { log } from '../../api-logs/index.ts';
+import type { PageManager } from '../../api-page/index.ts';
+import { page } from '../../api-page/index.ts';
 import type { SessionPartStartedEvent } from '../../api-sessions/index.ts';
 import { session } from '../../api-sessions/index.ts';
 import type {
@@ -13,8 +11,10 @@ import type {
 } from '../../managers/index.ts';
 import type { PerformanceManager } from '../../utils/index.ts';
 import { OTelPerformanceManager } from '../../utils/index.ts';
-import { InstrumentationAbstract } from '../InstrumentationAbstract/index.ts';
-import type { EmbraceInstrumentationBaseArgs } from './types.ts';
+import type {
+  EmbraceInstrumentationBaseArgs,
+  EmbraceInstrumentationDeps,
+} from './types.ts';
 
 type SessionPartListeners = {
   start?: (event: SessionPartStartedEvent) => void;
@@ -24,115 +24,75 @@ type RemoveSessionPartListeners = {
   start?: () => void;
   end?: () => void;
 };
-export abstract class EmbraceInstrumentationBase<
-    ConfigType extends InstrumentationConfig = InstrumentationConfig,
-  >
-  extends InstrumentationAbstract<ConfigType>
-  implements Instrumentation<ConfigType>
-{
-  private _userSessionManager: UserSessionManagerInternal;
-  private _logManager: LogManager;
-  private readonly _perf: PerformanceManager;
-  private _limitManager: LimitManagerInternal | undefined;
+interface EmbraceManagers {
+  userSessionManager: UserSessionManagerInternal;
+  logManager: LogManager;
+  limitManager: LimitManagerInternal | undefined;
+  perf: PerformanceManager;
+  pageManager: PageManager;
+}
+
+export abstract class EmbraceInstrumentationBase extends InstrumentationBase {
+  private _managers: EmbraceManagers | undefined;
   private _removeSessionPartListeners: RemoveSessionPartListeners = {};
   private _sessionPartListeners: SessionPartListeners = {};
 
   protected constructor({
     instrumentationName,
     instrumentationVersion,
-    config,
-    diag,
-    perf,
-    limitManager,
-  }: EmbraceInstrumentationBaseArgs<ConfigType>) {
-    super(instrumentationName, instrumentationVersion, config);
-    // optionally override the diag logger from the base class
-    if (diag) {
-      this._diag = diag;
-    }
-    this._perf = perf ?? new OTelPerformanceManager();
-    this._limitManager = limitManager;
-    this._userSessionManager = session.getUserSessionManager();
-    this._logManager = log.getLogManager();
+  }: EmbraceInstrumentationBaseArgs) {
+    super(instrumentationName, instrumentationVersion, {});
   }
 
-  /*
-   * Backed by config.enabled rather than a field of its own: that is the flag
-   * registerInstrumentations reads to decide whether an instrumentation still
-   * needs starting, so the two must never disagree.
+  /**
+   * Starts emitting. The first call locks the Embrace managers in `deps`, the
+   * same way it locks the tracer and logger providers.
    */
-  protected get _isEnabled(): boolean {
-    return this._config.enabled === true;
+  public override enable(deps?: EmbraceInstrumentationDeps): void {
+    // Locked before super.enable(), which runs _init() and _onEnable().
+    this._managers ??= {
+      userSessionManager:
+        deps?.userSessionManager ?? session.getUserSessionManager(),
+      logManager: deps?.logManager ?? log.getLogManager(),
+      limitManager: deps?.limitManager,
+      perf: deps?.perf ?? new OTelPerformanceManager(),
+      pageManager: deps?.pageManager ?? page.getPageManager(),
+    };
+    super.enable(deps);
   }
 
-  protected set _isEnabled(enabled: boolean) {
-    this._config.enabled = enabled;
+  /** Stops emitting and removes listeners. Patches stay. */
+  public override disable(): void {
+    super.disable();
+    // Here, not in _onDisable, which subclasses override. super.disable() catches a throwing _onDisable, and the
+    // base's _onEnable rollback calls this method, so both paths still unregister.
+    this.unregisterSessionPartListeners();
   }
 
-  /*
-   * The base setConfig writes enabled (true unless given), which would change
-   * _isEnabled with no onEnable or onDisable, so the flag is restored. The base
-   * constructor calls this while _config is {}, which constructs every
-   * instrumentation disabled: under registerGlobally: false the providers and
-   * per-instance managers are attached after construction, so
-   * registerInstrumentations starts it. _diag and this class's fields do not
-   * exist on that call; touch only _config here.
-   */
-  public override setConfig(config: ConfigType): void {
-    const wasEnabled = this._isEnabled;
-    super.setConfig(config);
-    this._isEnabled = wasEnabled;
-  }
-
-  /* Returns session provider */
+  /** Throws until the first `enable()`. */
   protected get userSessionManager(): UserSessionManagerInternal {
-    return this._userSessionManager;
+    return this._requireManagers('userSessionManager').userSessionManager;
   }
 
-  /* Returns log manager */
+  /** Throws until the first `enable()`. */
   protected get logManager(): LogManager {
-    return this._logManager;
+    return this._requireManagers('logManager').logManager;
   }
 
-  /* Returns the performance manager */
+  /** Throws until the first `enable()`. */
   protected get perf(): PerformanceManager {
-    return this._perf;
+    return this._requireManagers('perf').perf;
   }
 
-  /* Returns the limit manager */
+  /** Throws until the first `enable()`. Undefined means no limits apply. */
   protected get limitManager(): LimitManagerInternal | undefined {
-    return this._limitManager;
+    return this._requireManagers('limitManager').limitManager;
   }
 
-  public setLimitManager(limitManager: LimitManagerInternal): void {
-    this._limitManager = limitManager;
+  /** Throws until the first `enable()`. */
+  protected get pageManager(): PageManager {
+    return this._requireManagers('pageManager').pageManager;
   }
-
-  // no-op
-  // OTel uses `| void` but we use `| undefined` for semantic clarity.
-  // `void` in union types is confusing because it mixes "returns nothing" with "returns data or nothing".
-  // `undefined` better expresses the intent: this method may or may not return a value.
-  protected override init():
-    | InstrumentationModuleDefinition
-    | InstrumentationModuleDefinition[]
-    | undefined {
-    return;
-  }
-
-  public setLogManager(logManager: LogManager): void {
-    this._logManager = logManager;
-  }
-
-  public setUserSessionManager(
-    userSessionManager: UserSessionManagerInternal,
-  ): void {
-    this._userSessionManager = userSessionManager;
-    this._registerSessionPartListeners();
-  }
-
-  /*
-   * Management of session part listeners
-   */
 
   protected setSessionPartListeners(listeners: SessionPartListeners): void {
     this._sessionPartListeners = listeners;
@@ -151,8 +111,17 @@ export abstract class EmbraceInstrumentationBase<
     this._removeSessionPartListeners = {};
   }
 
+  private _requireManagers(name: keyof EmbraceManagers): EmbraceManagers {
+    if (!this._managers) {
+      throw new Error(
+        `${this.instrumentationName}: ${name} is not available until enable() is called`,
+      );
+    }
+    return this._managers;
+  }
+
   private _registerSessionPartListeners(): void {
-    if (this._isEnabled && this.userSessionManager) {
+    if (this.isEnabled()) {
       this.unregisterSessionPartListeners();
 
       if (this._sessionPartListeners.start) {
@@ -170,29 +139,4 @@ export abstract class EmbraceInstrumentationBase<
       }
     }
   }
-
-  public override disable(): void {
-    if (!this._isEnabled) {
-      return;
-    }
-
-    this._isEnabled = false;
-    this.onDisable();
-    this.unregisterSessionPartListeners();
-  }
-
-  public override enable(): void {
-    if (this._isEnabled) {
-      return;
-    }
-
-    this._isEnabled = true;
-    this.onEnable();
-  }
-
-  /* Only triggered when the instrumentation transitions to disabled */
-  protected abstract onDisable(): void;
-
-  /* Only triggered when the instrumentation transitions to enabled */
-  public abstract onEnable(): void;
 }

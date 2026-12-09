@@ -1,13 +1,10 @@
-import type { DiagLogger } from '@opentelemetry/api';
-import type { LogRecord } from '@opentelemetry/api-logs';
+import type { LogRecord } from '@opentelemetry/api';
 import type {
   Metric,
   MetricWithAttribution,
   ReportOpts,
 } from 'web-vitals/attribution';
-import type { PageManager } from '../../../api-page/index.ts';
 import type { URLDocument } from '../../../common/index.ts';
-import type { PerformanceManager } from '../../../utils/index.ts';
 
 /** @deprecated All vitals metrics are tracked */
 export type TrackingLevel = 'core' | 'all';
@@ -45,9 +42,6 @@ export interface WebVitalsInstrumentationConfig {
   listeners?: WebVitalListeners;
   urlDocument?: URLDocument;
   urlAttribution?: boolean;
-  pageManager?: PageManager;
-  diag?: DiagLogger;
-  perf?: PerformanceManager;
 
   /** @deprecated All vitals metrics are tracked */
   trackingLevel?: TrackingLevel;

@@ -566,12 +566,12 @@ describe('EmbracePageManager', () => {
         logger.emit({ body: 'session part ended' });
       });
 
-      navigationInstrumentation = new NavigationInstrumentation({
+      navigationInstrumentation = new NavigationInstrumentation();
+      navigationInstrumentation.enable({
+        tracerProvider,
         pageManager: manager,
+        userSessionManager,
       });
-      navigationInstrumentation.setUserSessionManager(userSessionManager);
-      navigationInstrumentation.setTracerProvider(tracerProvider);
-      navigationInstrumentation.enable();
 
       userSessionManager.startSessionPartInternal({ reason: 'init' });
     };

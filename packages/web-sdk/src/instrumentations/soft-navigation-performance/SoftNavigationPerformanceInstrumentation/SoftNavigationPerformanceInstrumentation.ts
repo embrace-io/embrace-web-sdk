@@ -68,41 +68,45 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
   };
 
   public constructor({
-    diag,
-    perf,
-    limitManager,
     navigationHost = window as NavigationHost,
     signalBuffer,
   }: SoftNavigationPerformanceInstrumentationArgs = {}) {
     super({
       instrumentationName: 'SoftNavigationPerformanceInstrumentation',
       instrumentationVersion: '1.0.0',
-      diag,
-      perf,
-      limitManager,
-      config: {},
     });
 
     this._navigationHost = navigationHost;
     this._signalBuffer = signalBuffer;
   }
 
-  public override enable(): void {
-    const navigation = this._navigationHost.navigation;
-    if (isEntryTypeSupported('soft-navigation')) {
-      this._polyfillNavigation = undefined;
-      super.enable();
-    } else if (navigation && isEntryTypeSupported('event')) {
-      this._polyfillNavigation = navigation;
-      super.enable();
-    } else {
-      this._diag.debug(
-        'soft-navigation and navigation API not supported, skipping',
-      );
-    }
+  /** Whether this browser reports soft navigations, natively or through the Navigation API and event timing. */
+  public static isSupported(
+    navigationHost: NavigationHost = window as NavigationHost,
+  ): boolean {
+    return (
+      isEntryTypeSupported('soft-navigation') ||
+      (Boolean(navigationHost.navigation) && isEntryTypeSupported('event'))
+    );
   }
 
-  public override onEnable(): void {
+  protected override _init(): void {
+    if (
+      !SoftNavigationPerformanceInstrumentation.isSupported(
+        this._navigationHost,
+      )
+    ) {
+      throw new DOMException(
+        'neither soft-navigation entries nor the Navigation API and event entries are supported',
+        'NotSupportedError',
+      );
+    }
+    this._polyfillNavigation = isEntryTypeSupported('soft-navigation')
+      ? undefined
+      : this._navigationHost.navigation;
+  }
+
+  protected override _onEnable(): void {
     if (this._polyfillNavigation) {
       this._enablePolyfill(this._polyfillNavigation);
     } else {
@@ -118,9 +122,7 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
     );
 
     if (!this._observer) {
-      this._isEnabled = false;
-      this._diag.error('failed to enable');
-      return;
+      throw new Error('could not observe soft-navigation entries');
     }
   }
 
@@ -141,17 +143,11 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
     );
 
     if (!this._eventObserver) {
-      nav.removeEventListener(
-        'currententrychange',
-        this._handleCurrentEntryChange,
-      );
-      this._isEnabled = false;
-      this._diag.error('failed to enable polyfill');
-      return;
+      throw new Error('could not observe event entries');
     }
   }
 
-  public onDisable(): void {
+  protected override _onDisable(): void {
     if (this._observer) {
       this._observer.disconnect();
       this._observer = null;
@@ -195,7 +191,7 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
   }
 
   private _processEntry(entry: PerformanceSoftNavigationTiming): void {
-    if (!this._isEnabled) {
+    if (!this.isEnabled()) {
       return;
     }
 
@@ -241,7 +237,7 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
   }
 
   private _processClickEntry(entry: PerformanceEventTiming): void {
-    if (!this._isEnabled) {
+    if (!this.isEnabled()) {
       return;
     }
 
@@ -273,7 +269,7 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
     navigationTimestamp: number,
     url: string,
   ): void {
-    if (!this._isEnabled) {
+    if (!this.isEnabled()) {
       return;
     }
 

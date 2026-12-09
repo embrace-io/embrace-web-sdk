@@ -1,4 +1,4 @@
-import { SeverityNumber } from '@opentelemetry/api-logs';
+import { SeverityNumber } from '@opentelemetry/api';
 import type {
   InMemoryLogRecordExporter,
   LogRecordProcessor,
@@ -172,8 +172,7 @@ describe('MaxScrollDepthInstrumentation', () => {
     stubGeometry();
 
     instrumentation = new MaxScrollDepthInstrumentation();
-    instrumentation.setUserSessionManager(userSessionManager);
-    instrumentation.enable();
+    instrumentation.enable({ userSessionManager });
   });
 
   afterEach(() => {
@@ -504,7 +503,7 @@ describe('MaxScrollDepthInstrumentation', () => {
   });
 
   it('keeps the tracked depth when enable is called again mid-part', () => {
-    // onEnable seeds the tracked depth, so the base class guard against
+    // _onEnable seeds the tracked depth, so the base class guard against
     // re-entering it is what stops a redundant enable() erasing an open part.
     scroll({ scrollY: 900, viewportHeight: 100, documentHeight: 1000 });
     scroll({ scrollY: 100, viewportHeight: 100, documentHeight: 1000 });
