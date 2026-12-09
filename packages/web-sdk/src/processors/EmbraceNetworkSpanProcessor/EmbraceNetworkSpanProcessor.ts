@@ -1,6 +1,9 @@
 import type { AttributeValue } from '@opentelemetry/api';
 import type { Span, SpanProcessor } from '@opentelemetry/sdk-trace';
-import { ATTR_URL_FULL } from '@opentelemetry/semantic-conventions';
+import {
+  ATTR_ERROR_TYPE,
+  ATTR_URL_FULL,
+} from '@opentelemetry/semantic-conventions';
 import {
   EMB_TYPES,
   KEY_EMB_IS_EMBRACE_EXPORT,
@@ -9,9 +12,12 @@ import {
 import { isNetworkSpan } from '../../utils/index.ts';
 import type { EmbraceNetworkSpanProcessorArgs } from './types.ts';
 
+// The backend keys network error monitors on error.type in a 64-character column.
+const MAX_ERROR_TYPE_LENGTH = 64;
+
 /**
- * Sets emb.type on network spans, and flags requests to the given exporter
- * endpoints with emb.is_embrace_export.
+ * Sets emb.type on network spans, flags requests to the given exporter
+ * endpoints with emb.is_embrace_export, and bounds the length of error.type.
  */
 export class EmbraceNetworkSpanProcessor implements SpanProcessor {
   private readonly _embraceExporterEndpoints: ReadonlySet<string>;
@@ -35,6 +41,16 @@ export class EmbraceNetworkSpanProcessor implements SpanProcessor {
       span.attributes[KEY_EMB_TYPE] = EMB_TYPES.Network;
       if (this._isExportRequest(span.attributes[ATTR_URL_FULL])) {
         span.attributes[KEY_EMB_IS_EMBRACE_EXPORT] = true;
+      }
+      const errorType = span.attributes[ATTR_ERROR_TYPE];
+      if (
+        typeof errorType === 'string' &&
+        errorType.length > MAX_ERROR_TYPE_LENGTH
+      ) {
+        span.attributes[ATTR_ERROR_TYPE] = errorType.slice(
+          0,
+          MAX_ERROR_TYPE_LENGTH,
+        );
       }
     }
   }

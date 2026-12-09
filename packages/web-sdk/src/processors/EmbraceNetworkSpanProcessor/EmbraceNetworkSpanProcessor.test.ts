@@ -79,6 +79,36 @@ describe('EmbraceNetworkSpanProcessor', () => {
     });
   });
 
+  it('should bound error.type to 64 characters on a network span', () => {
+    tracer
+      .startSpan('network-request', {
+        attributes: {
+          'http.request.method': 'GET',
+          'url.full': 'https://example.com',
+          'error.type': 'a'.repeat(64) + 'dropped',
+        },
+      })
+      .end();
+
+    const finishedSpans = memoryExporter.getFinishedSpans();
+    expect(finishedSpans).to.have.lengthOf(1);
+    expect(finishedSpans[0].attributes['error.type']).to.equal('a'.repeat(64));
+  });
+
+  it('should leave error.type of a non-network span as it is', () => {
+    tracer
+      .startSpan('some-span', {
+        attributes: { 'error.type': 'a'.repeat(80) },
+      })
+      .end();
+
+    const finishedSpans = memoryExporter.getFinishedSpans();
+    expect(finishedSpans).to.have.lengthOf(1);
+    expect(finishedSpans[0].attributes).to.deep.equal({
+      'error.type': 'a'.repeat(80),
+    });
+  });
+
   it('should flag a request to an exporter endpoint as an Embrace export', () => {
     tracer
       .startSpan('network-request', {
