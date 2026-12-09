@@ -642,7 +642,7 @@ const setupLogs = ({
     visibilityDoc.addEventListener?.('visibilitychange', () => {
       if (visibilityDoc.visibilityState === 'hidden') {
         embraceLogProcessor.forceFlush().catch((error: unknown) => {
-          diag.warn('failed to flush logs on visibilitychange', error);
+          diagLogger.warn('failed to flush logs on visibilitychange', error);
         });
       }
     });
