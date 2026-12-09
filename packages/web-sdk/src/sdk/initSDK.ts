@@ -11,10 +11,7 @@ import type { InstrumentationDeps } from '@opentelemetry/browser-api';
 import type { Instrumentation as OTelJSInstrumentation } from '@opentelemetry/instrumentation';
 import { registerInstrumentations } from '@opentelemetry/instrumentation';
 import { emptyResource } from '@opentelemetry/resources';
-import type {
-  BatchLogRecordProcessorBrowserOptions,
-  LogRecordProcessor,
-} from '@opentelemetry/sdk-logs';
+import type { LogRecordProcessor } from '@opentelemetry/sdk-logs';
 import { BatchLogRecordProcessor } from '@opentelemetry/sdk-logs';
 import type { SpanProcessor } from '@opentelemetry/sdk-trace';
 import {
@@ -278,24 +275,18 @@ export const initSDK = (
         userSessionManager,
       });
 
-      // TODO: drop this annotation and its import with the OTel JS 3.0 upgrade,
-      // where the browser processor's options declare this flag. On 0.x the
-      // default type entry resolves to the Node processor, which lacks it.
-      const embraceLogProcessorOptions: BatchLogRecordProcessorBrowserOptions =
-        {
-          exporter: new EmbraceLogExporter({
-            appID: validatedAppID,
-            embraceDataURL,
-            userID: enduserPseudoID,
-          }),
-          // The built-in hide flush registers in this constructor, before the
-          // session manager's listener, so it would run before the part ends and
-          // miss the logs its end listeners emit. setupLogs flushes after it.
-          disableAutoFlushOnDocumentHide: true,
-        };
-      embraceLogProcessor = new BatchLogRecordProcessor(
-        embraceLogProcessorOptions,
-      );
+      embraceLogProcessor = new BatchLogRecordProcessor({
+        exporter: new EmbraceLogExporter({
+          appID: validatedAppID,
+          embraceDataURL,
+          userID: enduserPseudoID,
+        }),
+        // The built-in hide flush registers in this constructor, before the
+        // user session manager's listener, so it would run before the part
+        // ends and miss the logs its end listeners emit. setupLogs flushes
+        // after it.
+        disableAutoFlushOnDocumentHide: true,
+      });
     }
 
     const pageManager = setupPage({
