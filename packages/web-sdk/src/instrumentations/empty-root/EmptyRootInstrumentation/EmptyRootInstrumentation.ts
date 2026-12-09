@@ -7,57 +7,48 @@ import type { EmptyRootInstrumentationArgs } from './types.ts';
   event on the session part span if it ever finds it empty.
  */
 export class EmptyRootInstrumentation extends EmbraceInstrumentationBase {
-  private readonly _observer: MutationObserver;
+  private _observer: MutationObserver | null = null;
   private readonly _emptyCheckDelayMs: number;
   private readonly _rootNode: Node | null;
   private readonly _pendingEmptyChecks = new Set<TimeoutRef>();
 
   public constructor({
-    diag,
-    perf,
     rootNode,
     emptyCheckDelayMs = 500,
   }: EmptyRootInstrumentationArgs) {
     super({
       instrumentationName: 'EmptyRootInstrumentation',
       instrumentationVersion: '1.0.0',
-      diag,
-      perf,
-      config: {},
     });
 
     this._rootNode = rootNode;
     this._emptyCheckDelayMs = emptyCheckDelayMs;
-
-    this._observer = new MutationObserver(
-      (mutationList: MutationRecord[], _observer: MutationObserver) => {
-        this._observerCallback(mutationList);
-      },
-    );
   }
 
-  public override enable(): void {
-    if (this._rootNode) {
-      super.enable();
-    } else {
-      this._diag.warn(
-        "supplied root node was null, this instrumentation won't be enabled",
-      );
+  protected override _init(): void {
+    if (!this._rootNode) {
+      throw new Error('rootNode is null');
     }
   }
 
-  public override onDisable(): void {
-    this._observer.disconnect();
+  protected override _onDisable(): void {
+    this._observer?.disconnect();
+    this._observer = null;
     for (const timeoutId of this._pendingEmptyChecks) {
       clearTimeout(timeoutId);
     }
     this._pendingEmptyChecks.clear();
   }
 
-  public override onEnable(): void {
-    if (this._rootNode) {
-      this._observer.observe(this._rootNode, { childList: true });
+  protected override _onEnable(): void {
+    // Only narrows types: _init() throws without a root node.
+    if (!this._rootNode) {
+      return;
     }
+    this._observer = new MutationObserver((mutationList: MutationRecord[]) => {
+      this._observerCallback(mutationList);
+    });
+    this._observer.observe(this._rootNode, { childList: true });
   }
 
   protected _observerCallback(mutationList: MutationRecord[]): void {

@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prepare": "npx -y lefthook install -f",
     "clean": "node scripts/emb-rm.js '**/.turbo' '**/.next' '**/dist' '**/node_modules'",
     "build": "turbo run build",
     "test": "turbo run test",
@@ -39,10 +38,9 @@
   ],
   "devDependencies": {
     "@arethetypeswrong/core": "0.18.5",
-    "@biomejs/biome": "2.6.6",
+    "@biomejs/biome": "2.6.9",
     "@commitlint/cli": "21.2.4",
     "@commitlint/config-conventional": "21.2.4",
-    "@opentelemetry/otlp-transformer": "0.223.0",
     "@playwright/test": "1.65.1",
     "@remcovaes/web-test-runner-vite-plugin": "1.4.1",
     "@types/chai": "5.2.3",
@@ -80,18 +78,17 @@
     "sinon": "22.1.0",
     "sinon-chai": "4.0.1",
     "sonda": "0.14.0",
-    "terser": "5.51.2",
+    "terser": "5.51.3",
     "tsdown": "0.23.2",
     "turbo": "2.11.10",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.2",
     "vite": "8.3.7"
   },
-  "packageManager": "npm@12.2.1+sha512.6ca0a6151553fc107e60f1186d9c10d57508dcde6de31292a54d4cc4e8e8ef3de25b3281274657442d7115d10df930bb3794ddcb0681cdfd9d317189abf7b63d",
   "devEngines": {
     "packageManager": {
       "name": "npm",
-      "version": "^12.2.1",
+      "version": "^11.20.0",
       "onFail": "warn"
     },
     "runtime": {
@@ -99,8 +96,5 @@
       "version": "^26.12.1",
       "onFail": "error"
     }
-  },
-  "allowScripts": {
-    "lefthook@2.1.14": true
   }
 }

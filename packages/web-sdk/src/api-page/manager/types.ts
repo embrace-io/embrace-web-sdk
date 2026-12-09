@@ -26,3 +26,7 @@ export interface PageManager {
   // depending on them directly.
   addRouteChangedListener: (listener: (route: Route) => void) => () => void;
 }
+
+export interface PageManagerInternal extends PageManager {
+  getCurrentUrl: () => string | null;
+}

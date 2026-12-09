@@ -1,5 +1,4 @@
 import { EmbraceInstrumentationBase } from '../../EmbraceInstrumentationBase/index.ts';
-import type { GlobalExceptionInstrumentationArgs } from './types.ts';
 
 export class GlobalExceptionInstrumentation extends EmbraceInstrumentationBase {
   private readonly _onErrorHandler: (event: ErrorEvent) => void;
@@ -7,13 +6,10 @@ export class GlobalExceptionInstrumentation extends EmbraceInstrumentationBase {
     event: PromiseRejectionEvent,
   ) => void;
 
-  public constructor({ diag, perf }: GlobalExceptionInstrumentationArgs = {}) {
+  public constructor() {
     super({
       instrumentationName: 'GlobalExceptionInstrumentation',
       instrumentationVersion: '1.0.0',
-      diag,
-      perf,
-      config: {},
     });
     this._onErrorHandler = (event: ErrorEvent) => {
       this.logManager.logException(event.error || event.message, {
@@ -31,7 +27,7 @@ export class GlobalExceptionInstrumentation extends EmbraceInstrumentationBase {
     };
   }
 
-  public onDisable(): void {
+  protected override _onDisable(): void {
     window.removeEventListener('error', this._onErrorHandler);
     window.removeEventListener(
       'unhandledrejection',
@@ -39,7 +35,7 @@ export class GlobalExceptionInstrumentation extends EmbraceInstrumentationBase {
     );
   }
 
-  public onEnable(): void {
+  protected override _onEnable(): void {
     window.addEventListener('error', this._onErrorHandler);
     window.addEventListener(
       'unhandledrejection',

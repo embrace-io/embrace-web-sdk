@@ -300,10 +300,13 @@ describe('measureDocument', () => {
       expect(measurement.scrollableHeight, where).to.equal(
         Math.max(0, measurement.documentHeight - measurement.viewportHeight),
       );
+      // The boxes are integers but Firefox reports fractional scroll offsets, so
+      // a fractional document leaves up to a pixel between the two.
+      const reached = maxScrollY(doc);
       expect(
-        measurement.scrollableHeight,
-        `reported scrollable range must match what the document can scroll. ${where}`,
-      ).to.equal(maxScrollY(doc));
+        Math.abs(measurement.scrollableHeight - reached),
+        `reported scrollable range ${measurement.scrollableHeight} must match what the document can scroll, ${reached}. ${where}`,
+      ).to.be.below(1);
     };
 
     const measured = (doc: Document): DocumentMeasurement => {
@@ -387,13 +390,14 @@ describe('measureDocument', () => {
 
       it('matches the real scroll range when the content height is fractional', () => {
         // scrollHeight is an integer while scroll offsets are not, so a fractional
-        // document is where a rounding mismatch would show up.
+        // document is where a rounding mismatch beyond a pixel would show up.
         const doc = makeDocument(
           `${STANDARDS}${RESET}<body><div style="height:1999.5px"></div></body>`,
         );
 
         const measurement = measured(doc);
         expectSelfConsistent(measurement, doc);
+        expect(measurement.scrollableHeight).to.be.greaterThan(0);
       });
 
       it('accounts for the default body margin', () => {

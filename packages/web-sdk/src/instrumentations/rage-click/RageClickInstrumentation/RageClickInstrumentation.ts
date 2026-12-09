@@ -1,4 +1,4 @@
-import { SeverityNumber } from '@opentelemetry/api-logs';
+import { SeverityNumber } from '@opentelemetry/api';
 import { EMB_TYPES, KEY_EMB_TYPE } from '../../../constants/attributes.ts';
 import type { TimeoutRef } from '../../../utils/index.ts';
 import { getSelector } from '../../../utils/index.ts';
@@ -16,7 +16,6 @@ import {
   RAGE_CLICK_THRESHOLD,
   RAGE_CLICK_WINDOW_TIME,
 } from './constants.ts';
-import type { RageClickInstrumentationArgs } from './types.ts';
 
 /**
  * Rage clicks are tracked in an "event window" defined by the first click. The
@@ -47,13 +46,10 @@ export class RageClickInstrumentation extends EmbraceInstrumentationBase {
   };
   private _eventWindow: RageClickWindow | null = null;
 
-  public constructor({ diag, perf }: RageClickInstrumentationArgs = {}) {
+  public constructor() {
     super({
       instrumentationName: 'RageClickInstrumentation',
       instrumentationVersion: '1.0.0',
-      diag,
-      perf,
-      config: {},
     });
 
     this._onClickHandler = (event: MouseEvent): void => {
@@ -65,12 +61,12 @@ export class RageClickInstrumentation extends EmbraceInstrumentationBase {
     };
   }
 
-  public override onDisable(): void {
+  protected override _onDisable(): void {
     document.removeEventListener('click', this._onClickHandler);
     this._flushHandler();
   }
 
-  public override onEnable(): void {
+  protected override _onEnable(): void {
     document.addEventListener('click', this._onClickHandler);
     this.setSessionPartListeners({ end: this._flushHandler });
   }

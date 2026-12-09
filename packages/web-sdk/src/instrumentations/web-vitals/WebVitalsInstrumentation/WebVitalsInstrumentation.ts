@@ -1,8 +1,6 @@
-import type { Attributes, DiagLogger } from '@opentelemetry/api';
-import type { LogRecord } from '@opentelemetry/api-logs';
-import { SeverityNumber } from '@opentelemetry/api-logs';
+import type { Attributes, DiagLogger, LogRecord } from '@opentelemetry/api';
+import { SeverityNumber } from '@opentelemetry/api';
 import { millisToHrTime } from '@opentelemetry/core';
-import { safeExecuteInTheMiddle } from '@opentelemetry/instrumentation';
 import type {
   CLSMetricWithAttribution,
   INPAttribution,
@@ -11,8 +9,6 @@ import type {
   MetricWithAttribution,
   TTFBAttribution,
 } from 'web-vitals/attribution';
-import type { PageManager } from '../../../api-page/index.ts';
-import { page } from '../../../api-page/index.ts';
 import type { URLDocument } from '../../../common/index.ts';
 import {
   EMB_TYPES,
@@ -300,17 +296,19 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
   private readonly _urlDocument: URLDocument;
   private readonly _urlAttribution: boolean;
   private readonly _includeRawAttribution: boolean;
-  private readonly _softNavsActive: boolean;
-  private readonly _pageManager: PageManager;
-  private readonly _attributedPage: Record<
+  private readonly _reportSoftNavs: boolean;
+  private _softNavsActive: boolean = false;
+  // Keyed by navigationId: with soft navigations, the attribution listener sees the
+  // next navigation's metric before the emit listener finalizes the previous one.
+  private readonly _attributedPages: Record<
     Metric['name'],
-    AttributedPage | undefined
+    Map<number, AttributedPage>
   > = {
-    INP: undefined,
-    LCP: undefined,
-    CLS: undefined,
-    FCP: undefined,
-    TTFB: undefined,
+    INP: new Map(),
+    LCP: new Map(),
+    CLS: new Map(),
+    FCP: new Map(),
+    TTFB: new Map(),
   };
   private _largestShiftTargetForCLS: string | undefined | null = null;
   private _clsMetricId: string | undefined = undefined;
@@ -318,40 +316,37 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
   private _listenersRegistered: boolean = false;
 
   public constructor({
-    diag,
-    perf,
     listeners = WEB_VITALS_ID_TO_LISTENER,
     urlDocument,
     urlAttribution = true,
     includeRawAttribution = true,
     reportSoftNavs = true,
-    pageManager,
     applyCustomLogRecordData,
   }: WebVitalsInstrumentationConfig = {}) {
     super({
       instrumentationName: 'WebVitalsInstrumentation',
       instrumentationVersion: '1.0.0',
-      diag,
-      perf,
-      config: {},
     });
     this._listeners = listeners;
     this._urlDocument = urlDocument ?? window.document;
     this._urlAttribution = urlAttribution;
     this._includeRawAttribution = includeRawAttribution;
-    this._softNavsActive =
-      reportSoftNavs && isEntryTypeSupported('soft-navigation');
-    this._pageManager = pageManager ?? page.getPageManager();
+    this._reportSoftNavs = reportSoftNavs;
     this._applyCustomLogRecordData = applyCustomLogRecordData;
   }
 
-  public override onDisable(): void {
+  protected override _init(): void {
+    this._softNavsActive =
+      this._reportSoftNavs && isEntryTypeSupported('soft-navigation');
+  }
+
+  protected override _onDisable(): void {
     // web-vitals library doesn't support removing listeners, so we pause emission
     // https://github.com/GoogleChrome/web-vitals/issues/357#issuecomment-1593439036
     this._diag.debug('WebVitalsInstrumentation disabled, pausing emission');
   }
 
-  public override onEnable(): void {
+  protected override _onEnable(): void {
     // web-vitals library doesn't support removing listeners, so only register once
     if (this._listenersRegistered) {
       this._diag.debug(
@@ -370,7 +365,7 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
       if (this._urlAttribution) {
         this._listeners[name]?.(
           (metric) => {
-            if (!this._isEnabled) {
+            if (!this.isEnabled()) {
               return;
             }
             if (metric.name === 'CLS') {
@@ -381,15 +376,15 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
                 // A new metric ID means CLS has reset for a soft navigation.
                 this._clsMetricId = clsMetric.id;
                 this._largestShiftTargetForCLS = target;
-                this._attributedPage.CLS = this._currentAttributedPage();
+                this._attributePage(metric);
               } else if (this._largestShiftTargetForCLS !== target) {
                 // When the largest shift target changes, make sure the attributed page is updated
                 // to reflect the page where that shift occurred.
                 this._largestShiftTargetForCLS = target;
-                this._attributedPage.CLS = this._currentAttributedPage();
+                this._attributePage(metric);
               }
             } else {
-              this._attributedPage[metric.name] = this._currentAttributedPage();
+              this._attributePage(metric);
             }
           },
           { reportAllChanges: true, reportSoftNavs },
@@ -398,7 +393,7 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
 
       this._listeners[name]?.(
         (metric) => {
-          if (!this._isEnabled) {
+          if (!this.isEnabled()) {
             return;
           }
           this._emitWebVital(metric);
@@ -408,12 +403,32 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
     });
   }
 
+  private _attributePage(metric: Metric): void {
+    this._attributedPages[metric.name].set(
+      metric.navigationId,
+      this._currentAttributedPage(),
+    );
+  }
+
+  private _attributedPageFor(metric: Metric): AttributedPage | undefined {
+    const pages = this._attributedPages[metric.name];
+    // Metrics finalize in navigation order, so earlier navigations will not report
+    // again. Keep this navigation's page: CLS can report again on the next hide.
+    for (const navigationId of pages.keys()) {
+      if (navigationId === metric.navigationId) {
+        break;
+      }
+      pages.delete(navigationId);
+    }
+    return pages.get(metric.navigationId);
+  }
+
   private _currentAttributedPage(): AttributedPage {
     return {
       fullURL: this._urlDocument.URL,
-      path: this._pageManager.getCurrentRoute()?.path,
-      pageID: this._pageManager.getCurrentPageId() ?? undefined,
-      label: this._pageManager.getPageLabel() ?? undefined,
+      path: this.pageManager.getCurrentRoute()?.path,
+      pageID: this.pageManager.getCurrentPageId() ?? undefined,
+      label: this.pageManager.getPageLabel() ?? undefined,
     };
   }
 
@@ -460,7 +475,7 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
   }
 
   private _emitWebVital(metric: MetricWithAttribution): void {
-    const attributedPage = this._attributedPage[metric.name];
+    const attributedPage = this._attributedPageFor(metric);
     // Resolve by the metric's own event time rather than reading the
     // currently active part: web-vitals can defer a metric's report well
     // past when its underlying entry occurred (e.g. INP/CLS finalize on
@@ -499,15 +514,9 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
           : {}),
         ...(attributedPage
           ? {
-              // The navigationURL emitted by web-vitals is authoritative for which URL the metric
-              // belongs to, since it was captured when the metric occurred. When soft navigations
-              // are not supported, we fall back to the attributed page.
-              [KEY_BROWSER_URL_FULL]:
-                metric.navigationURL != null &&
-                (metric.navigationType === 'soft-navigation' ||
-                  this._softNavsActive)
-                  ? metric.navigationURL
-                  : attributedPage.fullURL,
+              // The URL and the page keys must come from one source, or a record
+              // claims one URL while identifying a different page.
+              [KEY_BROWSER_URL_FULL]: attributedPage.fullURL,
               [KEY_EMB_PAGE_PATH]: attributedPage.path,
               [KEY_EMB_PAGE_ID]: attributedPage.pageID,
               [KEY_APP_SURFACE_LABEL]: attributedPage.label,
@@ -540,14 +549,8 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
     };
 
     if (this._applyCustomLogRecordData) {
-      safeExecuteInTheMiddle(
-        () => this._applyCustomLogRecordData?.(logRecord),
-        (error) => {
-          if (error) {
-            this._diag.error('applyCustomLogRecordData hook failed', error);
-          }
-        },
-        true,
+      this._safeExecute('applyCustomLogRecordData hook failed', () =>
+        this._applyCustomLogRecordData?.(logRecord),
       );
     }
 

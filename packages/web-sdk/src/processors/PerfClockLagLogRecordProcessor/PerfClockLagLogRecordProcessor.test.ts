@@ -1,5 +1,5 @@
-import type { Logger } from '@opentelemetry/api-logs';
-import { logs } from '@opentelemetry/api-logs';
+import type { Logger } from '@opentelemetry/api';
+import { logs } from '@opentelemetry/api';
 import type { InMemoryLogRecordExporter } from '@opentelemetry/sdk-logs';
 import * as chai from 'chai';
 import * as sinon from 'sinon';
@@ -69,7 +69,7 @@ describe('PerfClockLagLogRecordProcessor', () => {
       perf: new OTelPerformanceManager(),
     });
 
-    await processor.forceFlush();
+    expect(await processor.forceFlush()).to.equal(undefined);
   });
 
   it('should make sure shutdown no-op does not fail', async () => {
@@ -77,6 +77,6 @@ describe('PerfClockLagLogRecordProcessor', () => {
       perf: new OTelPerformanceManager(),
     });
 
-    await processor.shutdown();
+    expect(await processor.shutdown()).to.equal(undefined);
   });
 });

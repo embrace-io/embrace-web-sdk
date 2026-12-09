@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import type { Page } from '@playwright/test';
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import type { CDPSession } from 'playwright';
 import { chromium } from 'playwright';
 import { resultsToMarkdownTable } from '../../utils/jsonToMarkdownTable.ts';
@@ -269,12 +269,18 @@ test.describe('CDP Performance Tests', () => {
           previousSnapshot = afterSnapshot;
         }
 
-        await page.waitForTimeout(1000); // Give it some time to settle
+        // biome-ignore lint/suspicious/noPlaywrightWaitForTimeout: the same settle window for both pages keeps the traces and request totals comparable
+        await page.waitForTimeout(1000);
         await cdpSession.send('Tracing.end');
 
         await new Promise((resolve) =>
           cdpSession.once('Tracing.tracingComplete', resolve),
         );
+
+        expect(
+          traceEvents.length,
+          'expected the trace to record events',
+        ).toBeGreaterThan(0);
 
         const traceJson = {
           traceEvents,
@@ -330,12 +336,10 @@ test.describe('CDP Performance Tests', () => {
       const threshold =
         METRIC_HUMAN_READABLE_TO_THRESHOLD_MAP[metric.name as ReportedMetric];
 
-      test
-        .expect(
-          metric.value <= threshold,
-          `Threshold exceeded for ${metric.name}: ${metric.value.toString()} ${metric.unit} (threshold: ${threshold.toString()} ${metric.unit})`,
-        )
-        .toBeTruthy();
+      expect(
+        metric.value <= threshold,
+        `Threshold exceeded for ${metric.name}: ${metric.value.toString()} ${metric.unit} (threshold: ${threshold.toString()} ${metric.unit})`,
+      ).toBeTruthy();
     }
 
     // Keep table for local runs

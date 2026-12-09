@@ -40,8 +40,13 @@ export const getSelector = (node: Node | null) => {
       const el: Element = node as Element;
       const part = el.id
         ? `#${el.id}`
-        : // biome-ignore lint/suspicious/useArraySortCompare: code-unit order is locale-independent, so a selector is identical across users
-          [getName(el), ...Array.from(el.classList).sort()].join('.');
+        : // Code-unit order, not localeCompare, so a selector is identical across users.
+          [
+            getName(el),
+            ...Array.from(el.classList).sort((a, b) =>
+              a < b ? -1 : a > b ? 1 : 0,
+            ),
+          ].join('.');
       if (sel.length + part.length > MAX_LEN - 1) {
         return sel || part;
       }

@@ -1,3 +1,4 @@
+import { diag } from '@opentelemetry/api';
 import type { InMemoryLogRecordExporter } from '@opentelemetry/sdk-logs';
 import * as chai from 'chai';
 import * as sinon from 'sinon';
@@ -9,13 +10,14 @@ import type {
   MetricWithAttribution,
 } from 'web-vitals/attribution';
 import {
-  InMemoryDiagLogger,
   MockPerformanceManager,
+  setupTestDiagLogger,
   setupTestLogExporter,
   setupTestStorage,
   setupTestWebVitalListeners,
   TEST_DYNAMIC_CONFIG_MANAGER,
 } from '../../../../tests/utils/index.ts';
+import type { NavigationHost } from '../../../common/index.ts';
 import {
   EMB_TYPES,
   KEY_APP_SURFACE_LABEL,
@@ -41,7 +43,7 @@ const urlDocument = { URL: 'https://example.com' };
 describe('WebVitalsInstrumentation', () => {
   let memoryExporter: InMemoryLogRecordExporter;
   let instrumentation: WebVitalsInstrumentation;
-  let diag: InMemoryDiagLogger;
+  let diagLogger: ReturnType<typeof setupTestDiagLogger>;
   let perf: MockPerformanceManager;
   let clock: sinon.SinonFakeTimers;
   let mockWebVitalListeners: WebVitalListeners;
@@ -59,7 +61,7 @@ describe('WebVitalsInstrumentation', () => {
     memoryExporter.reset();
     clock = sinon.useFakeTimers();
     perf = new MockPerformanceManager(clock);
-    diag = new InMemoryDiagLogger();
+    diagLogger = setupTestDiagLogger({ namespace: 'WebVitalsInstrumentation' });
     const testWebVitalListeners = setupTestWebVitalListeners();
 
     mockWebVitalListeners = testWebVitalListeners.listeners;
@@ -71,18 +73,17 @@ describe('WebVitalsInstrumentation', () => {
   });
 
   afterEach(() => {
+    diag.disable();
     clock.restore();
     instrumentation.disable();
   });
 
   it('should report CLS metrics as a log record', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     void expect(clsStub.calledOnce).to.be.true;
     const metricReportFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
@@ -122,12 +123,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should use largestShiftTime as timestamp for CLS', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -174,12 +173,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should use the layout shift window start as the timestamp for CLS', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -205,12 +202,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should use the metric entry start time as the timestamp for LCP', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -239,12 +234,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should report FCP metrics as a log record', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = fcpStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -291,12 +284,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should report LCP metrics as a log record', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -344,12 +335,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should include LCP element type and bounding rect when the element is available', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
     clock.tick(5000);
@@ -393,12 +382,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should omit LCP element attributes when the element is unavailable', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
     clock.tick(5000);
@@ -430,12 +417,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should still emit the LCP record and log when reading the element throws', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
     clock.tick(5000);
@@ -471,19 +456,17 @@ describe('WebVitalsInstrumentation', () => {
       'emb.web_vital.attribution.elementType',
       'emb.web_vital.attribution.elementBoundingRect',
     ]);
-    expect(diag.getErrorLogs()).to.include(
+    expect(diagLogger.messages('error')).to.deep.equal([
       'error building LCP element attribution',
-    );
+    ]);
   });
 
   it('should report INP metrics as a log record', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = inpStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -587,12 +570,10 @@ describe('WebVitalsInstrumentation', () => {
 
     it('should include loaf_scripts in INP log record', () => {
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       const metricReportFunc = inpStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -635,12 +616,10 @@ describe('WebVitalsInstrumentation', () => {
 
     it('should aggregate scripts across multiple loaf entries', () => {
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       const metricReportFunc = inpStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -681,12 +660,10 @@ describe('WebVitalsInstrumentation', () => {
 
     it('should not include loaf_scripts when no LoAF entries are reported', () => {
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       const metricReportFunc = inpStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -730,12 +707,10 @@ describe('WebVitalsInstrumentation', () => {
 
     it('should include element_type when the entry has a resolvable target', () => {
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       const metricReportFunc = inpStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -751,12 +726,10 @@ describe('WebVitalsInstrumentation', () => {
 
     it('should use the tag name from the first entry with a resolvable target when earlier entries have none', () => {
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       const metricReportFunc = inpStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -773,12 +746,10 @@ describe('WebVitalsInstrumentation', () => {
 
     it('should omit element_type when no entry has a resolvable target', () => {
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       const metricReportFunc = inpStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -793,12 +764,10 @@ describe('WebVitalsInstrumentation', () => {
 
     it('should log an error and omit element_type when computing it throws', () => {
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       const metricReportFunc = inpStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -810,20 +779,18 @@ describe('WebVitalsInstrumentation', () => {
       const records = memoryExporter.getFinishedLogRecords();
       expect(records[0].attributes['emb.web_vital.attribution.element_type']).to
         .be.undefined;
-      expect(diag.getErrorLogs()).to.include(
+      expect(diagLogger.messages('error')).to.deep.equal([
         'error building INP element type attribution',
-      );
+      ]);
     });
   });
 
   it('should report TTFB metrics with sub-part attributes', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = ttfbStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -898,12 +865,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should omit TTFB sub-parts when navigationEntry is absent', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlDocument,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const pageTrackFunc = ttfbStub.getCall(0).args[0] as WebVitalOnReport;
     const emitFunc = ttfbStub.getCall(1).args[0] as WebVitalOnReport;
@@ -959,12 +924,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should compute TTFB sub-parts correctly with TLS', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = ttfbStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -1023,12 +986,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should use finalResponseHeadersStart for serverResponse when greater than responseStart', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = ttfbStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -1084,12 +1045,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should fall back to responseStart when finalResponseHeadersStart is less than responseStart', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = ttfbStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -1145,12 +1104,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should compute TTFB sub-parts correctly with non-zero redirect', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = ttfbStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -1206,12 +1163,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should round fractional TTFB sub-part values to nearest millisecond', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = ttfbStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -1271,12 +1226,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should clamp negative TTFB sub-part durations to 0', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = ttfbStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -1331,12 +1284,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should round fractional negative TTFB sub-part durations to 0', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = ttfbStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -1391,12 +1342,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should ensure TTFB sub-parts sum to rounded total', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = ttfbStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -1470,12 +1419,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should compute TTFB other correctly with non-zero startTime', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = ttfbStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -1531,12 +1478,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should report multiple metrics as separate log records', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const clsReportFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
     const lcpReportFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
@@ -1590,12 +1535,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should not register duplicate callbacks when enable() is called multiple times', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     // Call enable() multiple times
     instrumentation.enable();
@@ -1606,29 +1549,26 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should log debug message when enable() is called on already registered listeners', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     instrumentation.disable();
     instrumentation.enable();
 
-    expect(diag.getDebugLogs()).to.include(
+    expect(diagLogger.messages('debug')).to.deep.equal([
+      'WebVitalsInstrumentation disabled, pausing emission',
       'WebVitalsInstrumentation listeners already registered, resuming emission',
-    );
+    ]);
   });
 
   it('should pause emission when disable() is called', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -1665,12 +1605,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should resume emission when enable() is called after disable()', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -1694,28 +1632,24 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should log debug message when disable() is called', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     instrumentation.disable();
 
-    expect(diag.getDebugLogs()).to.include(
+    expect(diagLogger.messages('debug')).to.deep.equal([
       'WebVitalsInstrumentation disabled, pausing emission',
-    );
+    ]);
   });
 
   it('should report CLS metrics with url attribution', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlDocument,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     void expect(clsStub.calledTwice).to.be.true;
     const pageTrackFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
@@ -1758,12 +1692,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should report CLS metrics with largest shift time, loadState and url attribution', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlDocument,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const pageTrackFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
     const emitFunc = clsStub.getCall(1).args[0] as WebVitalOnReport;
@@ -1811,12 +1743,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should include CLS layout shifts under the cap without a dropped count', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const emitFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
     clock.tick(5000);
@@ -1884,12 +1814,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should cap CLS layout shifts at 50 and report the dropped count', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const emitFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
     clock.tick(5000);
@@ -1929,12 +1857,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should fall back to an empty selector when a layout shift has no sources', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const emitFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
     clock.tick(5000);
@@ -1969,12 +1895,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should capture the first (most impactful) source of a multi-source layout shift', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const emitFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
     clock.tick(5000);
@@ -2028,12 +1952,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should not emit CLS layout shift attributes for non-CLS metrics', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const emitFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
     clock.tick(5000);
@@ -2065,12 +1987,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should report FCP metrics with url attribution', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlDocument,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     void expect(fcpStub.calledTwice).to.be.true;
     const pageTrackFunc = fcpStub.getCall(0).args[0] as WebVitalOnReport;
@@ -2120,12 +2040,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should report LCP metrics with url attribution', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlDocument,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     void expect(lcpStub.calledTwice).to.be.true;
     const pageTrackFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
@@ -2177,12 +2095,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should report INP metrics with url attribution', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlDocument,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     void expect(inpStub.calledTwice).to.be.true;
     const pageTrackFunc = inpStub.getCall(0).args[0] as WebVitalOnReport;
@@ -2245,12 +2161,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should report TTFB metrics with url attribution and raw attribution in body', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlDocument,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     void expect(ttfbStub.calledTwice).to.be.true;
     const pageTrackFunc = ttfbStub.getCall(0).args[0] as WebVitalOnReport;
@@ -2326,12 +2240,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should report multiple metrics with url attribution', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlDocument,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const clsPageTrack = clsStub.getCall(0).args[0] as WebVitalOnReport;
     const clsEmit = clsStub.getCall(1).args[0] as WebVitalOnReport;
@@ -2404,12 +2316,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should omit non-serializable attribution values from body', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = inpStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -2455,12 +2365,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should preserve falsy primitive attribution values in body', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -2492,12 +2400,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should include boolean attribution values in body', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -2529,13 +2435,11 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should omit body when includeRawAttribution is false', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
       includeRawAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const metricReportFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -2557,12 +2461,10 @@ describe('WebVitalsInstrumentation', () => {
 
   it('should not register reportAllChanges listeners when urlAttribution is false', () => {
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlAttribution: false,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     expect(inpStub.callCount).to.equal(1);
     expect(lcpStub.callCount).to.equal(1);
@@ -2576,13 +2478,10 @@ describe('WebVitalsInstrumentation', () => {
       pageManager.setCurrentRoute({ path: '/first/:id', url: '/first/123' });
 
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlDocument: testDocument,
-        pageManager,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf, pageManager });
 
       void expect(inpStub.callCount).to.equal(2);
       const changeFunc = inpStub.getCall(0).args[0] as WebVitalOnReport;
@@ -2644,13 +2543,10 @@ describe('WebVitalsInstrumentation', () => {
       pageManager.setCurrentRoute({ path: '/first/:id', url: '/first/123' });
 
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlDocument: testDocument,
-        pageManager,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf, pageManager });
 
       void expect(lcpStub.callCount).to.equal(2);
       const changeFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
@@ -2704,13 +2600,10 @@ describe('WebVitalsInstrumentation', () => {
       pageManager.setCurrentRoute({ path: '/first/:id', url: '/first/123' });
 
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlDocument: testDocument,
-        pageManager,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf, pageManager });
 
       void expect(clsStub.callCount).to.equal(2);
       const changeFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
@@ -2758,13 +2651,10 @@ describe('WebVitalsInstrumentation', () => {
       pageManager.setCurrentRoute({ path: '/first/:id', url: '/first/123' });
 
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlDocument: testDocument,
-        pageManager,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf, pageManager });
 
       void expect(fcpStub.callCount).to.equal(2);
       const changeFunc = fcpStub.getCall(0).args[0] as WebVitalOnReport;
@@ -2816,13 +2706,10 @@ describe('WebVitalsInstrumentation', () => {
       pageManager.setCurrentRoute({ path: '/first/:id', url: '/first/123' });
 
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlDocument: testDocument,
-        pageManager,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf, pageManager });
 
       void expect(ttfbStub.callCount).to.equal(2);
       const changeFunc = ttfbStub.getCall(0).args[0] as WebVitalOnReport;
@@ -2892,13 +2779,10 @@ describe('WebVitalsInstrumentation', () => {
       pageManager.setCurrentRoute({ path: '/test/:id', url: '/test/123' });
 
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlDocument,
-        pageManager,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf, pageManager });
 
       void expect(clsStub.calledTwice).to.be.true;
       const pageTrackFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
@@ -2936,13 +2820,10 @@ describe('WebVitalsInstrumentation', () => {
       pageManager.setPageLabel('MyLabel');
 
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlDocument,
-        pageManager,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf, pageManager });
 
       const pageTrackFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
       const emitFunc = clsStub.getCall(1).args[0] as WebVitalOnReport;
@@ -2976,13 +2857,10 @@ describe('WebVitalsInstrumentation', () => {
       });
 
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlDocument,
-        pageManager,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf, pageManager });
 
       const pageTrackFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
       const emitFunc = clsStub.getCall(1).args[0] as WebVitalOnReport;
@@ -3025,13 +2903,10 @@ describe('WebVitalsInstrumentation', () => {
       };
 
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlDocument,
-        pageManager,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf, pageManager });
 
       const pageTrackFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
       const emitFunc = clsStub.getCall(1).args[0] as WebVitalOnReport;
@@ -3055,20 +2930,20 @@ describe('WebVitalsInstrumentation', () => {
 
       const records = memoryExporter.getFinishedLogRecords();
       expect(records).to.have.lengthOf(1);
-      void expect(records[0].attributes[KEY_EMB_PAGE_PATH]).to.be.undefined;
-      void expect(records[0].attributes[KEY_EMB_PAGE_ID]).to.be.undefined;
+      expect(records[0].attributes).to.not.have.any.keys(
+        'app.surface.name',
+        'app.surface.id',
+      );
     });
   });
 
   describe('page attribution', () => {
     it('should include page URL in log record when urlAttribution is true', () => {
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlDocument: { URL: 'https://example.com/page-a' },
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       // reportAllChanges listener registered first, emission listener second
       void expect(clsStub.calledTwice).to.be.true;
@@ -3101,12 +2976,10 @@ describe('WebVitalsInstrumentation', () => {
       const urlDocument = { URL: 'https://example.com/page-a' };
 
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlDocument,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       const pageTrackFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
       const emitFunc = clsStub.getCall(1).args[0] as WebVitalOnReport;
@@ -3153,13 +3026,10 @@ describe('WebVitalsInstrumentation', () => {
       };
 
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlDocument: { URL: 'https://example.com/products/123' },
-        pageManager: mockPageManager,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf, pageManager: mockPageManager });
 
       const pageTrackFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
       const emitFunc = clsStub.getCall(1).args[0] as WebVitalOnReport;
@@ -3192,13 +3062,11 @@ describe('WebVitalsInstrumentation', () => {
 
     it('should not include page attributes when urlAttribution is false', () => {
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
         urlDocument: { URL: 'https://example.com/page-a' },
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       void expect(clsStub.calledOnce).to.be.true;
       const emitFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
@@ -3222,12 +3090,10 @@ describe('WebVitalsInstrumentation', () => {
 
     it('should not include page attributes when no reportAllChanges callback has fired', () => {
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlDocument: { URL: 'https://example.com/page-a' },
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       // Only call the emission listener, skip the reportAllChanges listener
       const emitFunc = clsStub.getCall(1).args[0] as WebVitalOnReport;
@@ -3255,12 +3121,10 @@ describe('WebVitalsInstrumentation', () => {
     const urlDocument = { URL: 'https://example.com/page-a' };
 
     instrumentation = new WebVitalsInstrumentation({
-      diag,
-      perf,
       listeners: mockWebVitalListeners,
       urlDocument,
     });
-    instrumentation.enable();
+    instrumentation.enable({ perf });
 
     const pageTrackFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
     const emitFunc = clsStub.getCall(1).args[0] as WebVitalOnReport;
@@ -3294,8 +3158,6 @@ describe('WebVitalsInstrumentation', () => {
   describe('applyCustomLogRecordData hook', () => {
     it('should call the hook and allow modifying the log record', () => {
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
         applyCustomLogRecordData: (logRecord) => {
@@ -3305,7 +3167,7 @@ describe('WebVitalsInstrumentation', () => {
           };
         },
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       const emitFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -3328,15 +3190,13 @@ describe('WebVitalsInstrumentation', () => {
 
     it('should log an error when the hook throws', () => {
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
         applyCustomLogRecordData: () => {
           throw new Error('hook error');
         },
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       const emitFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -3354,9 +3214,9 @@ describe('WebVitalsInstrumentation', () => {
 
       // record is still emitted despite hook failure
       expect(memoryExporter.getFinishedLogRecords()).to.have.lengthOf(1);
-      expect(diag.getErrorLogs()).to.include(
+      expect(diagLogger.messages('error')).to.deep.equal([
         'applyCustomLogRecordData hook failed',
-      );
+      ]);
     });
   });
 
@@ -3393,12 +3253,10 @@ describe('WebVitalsInstrumentation', () => {
       ]);
 
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       const emitFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -3431,12 +3289,10 @@ describe('WebVitalsInstrumentation', () => {
         .returns([{ notRestoredReasons: null }]);
 
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       const emitFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -3488,12 +3344,10 @@ describe('WebVitalsInstrumentation', () => {
       it('should pass reportSoftNavs: true to both listener registrations when supported', () => {
         stubSupportedEntryTypes(['soft-navigation']);
         instrumentation = new WebVitalsInstrumentation({
-          diag,
-          perf,
           listeners: mockWebVitalListeners,
           urlDocument,
         });
-        instrumentation.enable();
+        instrumentation.enable({ perf });
 
         void expect(clsStub.calledTwice).to.be.true;
         expect(clsStub.getCall(0).args[1]).to.deep.equal({
@@ -3508,12 +3362,10 @@ describe('WebVitalsInstrumentation', () => {
       it('should pass reportSoftNavs: false to the TTFB listener registrations, since web-vitals reports a dummy zero TTFB for soft navigations', () => {
         stubSupportedEntryTypes(['soft-navigation']);
         instrumentation = new WebVitalsInstrumentation({
-          diag,
-          perf,
           listeners: mockWebVitalListeners,
           urlDocument,
         });
-        instrumentation.enable();
+        instrumentation.enable({ perf });
 
         void expect(ttfbStub.calledTwice).to.be.true;
         expect(ttfbStub.getCall(0).args[1]).to.deep.equal({
@@ -3528,13 +3380,11 @@ describe('WebVitalsInstrumentation', () => {
       it('should pass reportSoftNavs: false to both listener registrations when disabled', () => {
         stubSupportedEntryTypes(['soft-navigation']);
         instrumentation = new WebVitalsInstrumentation({
-          diag,
-          perf,
           listeners: mockWebVitalListeners,
           urlDocument,
           reportSoftNavs: false,
         });
-        instrumentation.enable();
+        instrumentation.enable({ perf });
 
         expect(clsStub.getCall(0).args[1]).to.deep.equal({
           reportAllChanges: true,
@@ -3548,12 +3398,10 @@ describe('WebVitalsInstrumentation', () => {
       it('should pass reportSoftNavs: false to both listener registrations when unsupported', () => {
         stubSupportedEntryTypes([]);
         instrumentation = new WebVitalsInstrumentation({
-          diag,
-          perf,
           listeners: mockWebVitalListeners,
           urlDocument,
         });
-        instrumentation.enable();
+        instrumentation.enable({ perf });
 
         expect(clsStub.getCall(0).args[1]).to.deep.equal({
           reportAllChanges: true,
@@ -3563,16 +3411,28 @@ describe('WebVitalsInstrumentation', () => {
           reportSoftNavs: false,
         });
       });
+
+      it('should check soft-navigation support at enable(), not at construction', () => {
+        stubSupportedEntryTypes([]);
+        instrumentation = new WebVitalsInstrumentation({
+          listeners: mockWebVitalListeners,
+          urlDocument,
+        });
+        stubSupportedEntryTypes(['soft-navigation']);
+        instrumentation.enable({ perf });
+
+        expect(clsStub.getCall(1).args[1]).to.deep.equal({
+          reportSoftNavs: true,
+        });
+      });
     });
 
     it('should emit non-TTFB metrics for soft navigations', () => {
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       const emitFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -3602,12 +3462,10 @@ describe('WebVitalsInstrumentation', () => {
 
     it('should include navigation_id and interaction_id when present on the metric', () => {
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       const emitFunc = inpStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -3644,12 +3502,10 @@ describe('WebVitalsInstrumentation', () => {
 
     it('should omit interaction_id when absent from the metric', () => {
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
       const emitFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -3676,167 +3532,245 @@ describe('WebVitalsInstrumentation', () => {
         .undefined;
     });
 
-    it('should prefer navigationURL for browser.url.full on soft navigations', () => {
-      stubSupportedEntryTypes(['soft-navigation']);
-      instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
-        listeners: mockWebVitalListeners,
-        urlDocument: { URL: 'https://example.com/page-a' },
-      });
-      instrumentation.enable();
-
-      const pageTrackFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
-      const emitFunc = lcpStub.getCall(1).args[0] as WebVitalOnReport;
-
-      const metric = {
+    const lcpMetric = (
+      overrides: Partial<MetricWithAttribution>,
+    ): MetricWithAttribution =>
+      ({
         name: 'LCP',
         value: 22,
         rating: 'poor',
         delta: 0,
         id: 'm5',
         entries: [],
-        navigationType: 'soft-navigation',
-        navigationId: 2,
-        navigationURL: 'https://example.com/page-b',
+        navigationType: 'navigate',
+        navigationId: 1,
         attribution: {
           timeToFirstByte: 0,
           resourceLoadDelay: 0,
           resourceLoadDuration: 0,
           elementRenderDelay: 0,
         },
-      } as MetricWithAttribution;
+        ...overrides,
+      }) as MetricWithAttribution;
 
+    const emitLCP = (metric: MetricWithAttribution) => {
+      const pageTrackFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
+      const emitFunc = lcpStub.getCall(1).args[0] as WebVitalOnReport;
       pageTrackFunc(metric);
       emitFunc(metric);
+      const records = memoryExporter.getFinishedLogRecords();
+      expect(records).to.have.lengthOf(1);
+      return records[0];
+    };
 
-      const record = memoryExporter.getFinishedLogRecords()[0];
-      expect(record.attributes[KEY_BROWSER_URL_FULL]).to.equal(
-        'https://example.com/page-b',
-      );
-    });
-
-    // With soft navigations active the browser segments metrics per navigation, so
-    // navigationURL names the navigation the value is anchored to and wins even for
-    // hard navigations. Without them a single metric spans the whole SPA visit and
-    // navigationURL is stuck on the entry URL, so the attributed page is all we have.
-    it('should prefer navigationURL for hard navigations when soft navigations are active', () => {
+    // browser.url.full and the app.surface.* keys answer one question, so they come
+    // from the attributed page together; navigationURL names a navigation, not a page.
+    it('should describe one page across browser.url.full and the page attributes when navigationURL points elsewhere', () => {
       stubSupportedEntryTypes(['soft-navigation']);
+      const pageManager = new EmbracePageManager();
+      pageManager.setCurrentRoute({
+        path: '/page-a',
+        url: '/page-a',
+        label: 'Page A',
+      });
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlDocument: { URL: 'https://example.com/page-a' },
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf, pageManager });
+      const attributedPageID = pageManager.getCurrentPageId();
 
-      const pageTrackFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
-      const emitFunc = lcpStub.getCall(1).args[0] as WebVitalOnReport;
+      const record = emitLCP(
+        lcpMetric({ navigationURL: 'https://example.com/page-b' }),
+      );
 
-      const metric = {
-        name: 'LCP',
+      expect(record.attributes).to.deep.include({
+        'browser.url.full': 'https://example.com/page-a',
+        'app.surface.name': '/page-a',
+        'app.surface.id': attributedPageID,
+        'app.surface.label': 'Page A',
+      });
+    });
+
+    // CLS re-captures its attributed page when the largest shift moves, so it is the
+    // metric most likely to outlive the navigation navigationURL names.
+    it('should describe one page for CLS when the largest shift moves after the navigation', () => {
+      stubSupportedEntryTypes(['soft-navigation']);
+      const testDocument = { URL: 'https://example.com/page-a' };
+      const pageManager = new EmbracePageManager();
+      pageManager.setCurrentRoute({ path: '/page-a', url: '/page-a' });
+
+      instrumentation = new WebVitalsInstrumentation({
+        listeners: mockWebVitalListeners,
+        urlDocument: testDocument,
+      });
+      instrumentation.enable({ perf, pageManager });
+
+      const changeFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
+      const finalFunc = clsStub.getCall(1).args[0] as WebVitalOnReport;
+
+      const clsMetric = {
+        name: 'CLS',
         value: 22,
         rating: 'poor',
         delta: 0,
-        id: 'm6',
+        id: 'm8',
         entries: [],
         navigationType: 'navigate',
         navigationId: 1,
-        navigationURL: 'https://example.com/page-b',
-        attribution: {
-          timeToFirstByte: 0,
-          resourceLoadDelay: 0,
-          resourceLoadDuration: 0,
-          elementRenderDelay: 0,
-        },
-      } as MetricWithAttribution;
+        navigationURL: 'https://example.com/page-a',
+        attribution: { largestShiftTarget: 'target-1' },
+      } as CLSMetricWithAttribution;
 
-      pageTrackFunc(metric);
-      emitFunc(metric);
+      changeFunc(clsMetric);
+      clsMetric.attribution.largestShiftTarget = 'target-2';
+      testDocument.URL = 'https://example.com/page-b';
+      pageManager.setCurrentRoute({ path: '/page-b', url: '/page-b' });
+      const attributedPageID = pageManager.getCurrentPageId();
+      changeFunc(clsMetric);
+      finalFunc(clsMetric);
 
-      const record = memoryExporter.getFinishedLogRecords()[0];
-      expect(record.attributes[KEY_BROWSER_URL_FULL]).to.equal(
-        'https://example.com/page-b',
-      );
+      const records = memoryExporter.getFinishedLogRecords();
+      expect(records).to.have.lengthOf(1);
+      expect(records[0].attributes).to.deep.include({
+        'browser.url.full': 'https://example.com/page-b',
+        'app.surface.name': '/page-b',
+        'app.surface.id': attributedPageID,
+      });
     });
 
-    it('should keep the attributed-page URL for hard navigations when soft navigations are unsupported', () => {
+    it('should keep browser.url.full on the attributed page when soft navigations are unsupported', () => {
       stubSupportedEntryTypes([]);
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlDocument: { URL: 'https://example.com/page-a' },
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
-      const pageTrackFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
-      const emitFunc = lcpStub.getCall(1).args[0] as WebVitalOnReport;
+      const record = emitLCP(
+        lcpMetric({ navigationURL: 'https://example.com/page-b' }),
+      );
 
-      const metric = {
-        name: 'LCP',
-        value: 22,
-        rating: 'poor',
-        delta: 0,
-        id: 'm6b',
-        entries: [],
-        navigationType: 'navigate',
-        navigationId: 1,
-        navigationURL: 'https://example.com/page-b',
-        attribution: {
-          timeToFirstByte: 0,
-          resourceLoadDelay: 0,
-          resourceLoadDuration: 0,
-          elementRenderDelay: 0,
-        },
-      } as MetricWithAttribution;
-
-      pageTrackFunc(metric);
-      emitFunc(metric);
-
-      const record = memoryExporter.getFinishedLogRecords()[0];
-      expect(record.attributes[KEY_BROWSER_URL_FULL]).to.equal(
+      expect(record.attributes['browser.url.full']).to.equal(
         'https://example.com/page-a',
       );
     });
 
-    it('should fall back to the attributed-page URL for soft navigations without navigationURL', () => {
+    it('should keep browser.url.full on the attributed page for soft navigation metrics when navigationURL points elsewhere', () => {
       stubSupportedEntryTypes(['soft-navigation']);
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlDocument: { URL: 'https://example.com/page-a' },
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf });
 
-      const pageTrackFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
-      const emitFunc = lcpStub.getCall(1).args[0] as WebVitalOnReport;
+      const record = emitLCP(
+        lcpMetric({
+          navigationType: 'soft-navigation',
+          navigationId: 2,
+          navigationURL: 'https://example.com/page-b',
+        }),
+      );
 
-      const metric = {
-        name: 'LCP',
-        value: 22,
-        rating: 'poor',
-        delta: 0,
-        id: 'm7',
-        entries: [],
-        navigationType: 'soft-navigation',
-        navigationId: 2,
-        attribution: {
-          timeToFirstByte: 0,
-          resourceLoadDelay: 0,
-          resourceLoadDuration: 0,
-          elementRenderDelay: 0,
-        },
-      } as MetricWithAttribution;
-
-      pageTrackFunc(metric);
-      emitFunc(metric);
-
-      const record = memoryExporter.getFinishedLogRecords()[0];
-      expect(record.attributes[KEY_BROWSER_URL_FULL]).to.equal(
+      expect(record.attributes['browser.url.full']).to.equal(
         'https://example.com/page-a',
       );
+    });
+
+    // No navigation property, as in browsers without the Navigation API.
+    it('should report the document URL with the entry page keys when the page manager does not see the route change', () => {
+      stubSupportedEntryTypes([]);
+      const urlDocument = { URL: 'https://example.com/' };
+      const navigationHost: NavigationHost = {
+        location: { href: 'https://example.com/', pathname: '/' },
+      };
+      const pageManager = new EmbracePageManager({ navigationHost });
+      const entryPageID = pageManager.getCurrentPageId();
+      instrumentation = new WebVitalsInstrumentation({
+        listeners: mockWebVitalListeners,
+        urlDocument,
+      });
+      instrumentation.enable({ perf, pageManager });
+
+      urlDocument.URL = 'https://example.com/dashboard';
+      const record = emitLCP(
+        lcpMetric({ navigationURL: 'https://example.com/' }),
+      );
+
+      expect(record.attributes['browser.url.full']).to.equal(
+        'https://example.com/dashboard',
+      );
+      expect(record.attributes['app.surface.id']).to.equal(entryPageID);
+      void expect(record.attributes['app.surface.name']).to.be.undefined;
+    });
+
+    // At a soft navigation web-vitals runs the attribution listener first: it reports
+    // the next navigation's CLS before the emit listener finalizes the previous one.
+    it('should attribute CLS to its own navigation when it is finalized after the next navigation starts', () => {
+      stubSupportedEntryTypes(['soft-navigation']);
+      const testDocument = { URL: 'https://example.com/page-a' };
+      const pageManager = new EmbracePageManager();
+      pageManager.setCurrentRoute({ path: '/page-a', url: '/page-a' });
+      instrumentation = new WebVitalsInstrumentation({
+        listeners: mockWebVitalListeners,
+        urlDocument: testDocument,
+      });
+      instrumentation.enable({ perf, pageManager });
+      const pageAID = pageManager.getCurrentPageId();
+
+      const changeFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
+      const finalFunc = clsStub.getCall(1).args[0] as WebVitalOnReport;
+
+      const clsMetric = (
+        overrides: Partial<CLSMetricWithAttribution>,
+      ): CLSMetricWithAttribution =>
+        ({
+          name: 'CLS',
+          value: 0,
+          rating: 'good',
+          delta: 0,
+          entries: [],
+          attribution: {},
+          ...overrides,
+        }) as CLSMetricWithAttribution;
+
+      changeFunc(
+        clsMetric({ id: 'a1', navigationType: 'navigate', navigationId: 1 }),
+      );
+
+      testDocument.URL = 'https://example.com/page-b';
+      pageManager.setCurrentRoute({ path: '/page-b', url: '/page-b' });
+      const pageBID = pageManager.getCurrentPageId();
+      changeFunc(
+        clsMetric({
+          id: 'a2',
+          navigationType: 'soft-navigation',
+          navigationId: 2,
+        }),
+      );
+      finalFunc(
+        clsMetric({ id: 'e1', navigationType: 'navigate', navigationId: 1 }),
+      );
+      finalFunc(
+        clsMetric({
+          id: 'e2',
+          navigationType: 'soft-navigation',
+          navigationId: 2,
+        }),
+      );
+
+      const records = memoryExporter.getFinishedLogRecords();
+      expect(records).to.have.lengthOf(2);
+      expect(records[0].attributes).to.deep.include({
+        'browser.url.full': 'https://example.com/page-a',
+        'app.surface.name': '/page-a',
+        'app.surface.id': pageAID,
+      });
+      expect(records[1].attributes).to.deep.include({
+        'browser.url.full': 'https://example.com/page-b',
+        'app.surface.name': '/page-b',
+        'app.surface.id': pageBID,
+      });
     });
 
     it('should refresh the attributed page for CLS when the metric id changes with an unchanged largestShiftTarget', () => {
@@ -3845,13 +3779,10 @@ describe('WebVitalsInstrumentation', () => {
       pageManager.setCurrentRoute({ path: '/first/:id', url: '/first/123' });
 
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlDocument: testDocument,
-        pageManager,
       });
-      instrumentation.enable();
+      instrumentation.enable({ perf, pageManager });
 
       const changeFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
       const finalFunc = clsStub.getCall(1).args[0] as WebVitalOnReport;
@@ -3928,13 +3859,10 @@ describe('WebVitalsInstrumentation', () => {
       expect(partBId).to.not.equal(partAId);
 
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
       });
-      instrumentation.setUserSessionManager(userSessionManager);
-      instrumentation.enable();
+      instrumentation.enable({ perf, userSessionManager });
 
       const emitFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -3967,13 +3895,10 @@ describe('WebVitalsInstrumentation', () => {
       const partBId = userSessionManager.getSessionPartId();
 
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
       });
-      instrumentation.setUserSessionManager(userSessionManager);
-      instrumentation.enable();
+      instrumentation.enable({ perf, userSessionManager });
 
       const emitFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -4003,13 +3928,10 @@ describe('WebVitalsInstrumentation', () => {
       const partId = userSessionManager.getSessionPartId();
 
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
       });
-      instrumentation.setUserSessionManager(userSessionManager);
-      instrumentation.enable();
+      instrumentation.enable({ perf, userSessionManager });
 
       const emitFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
 
@@ -4044,13 +3966,10 @@ describe('WebVitalsInstrumentation', () => {
 
       // ...and then web-vitals emitting right after
       instrumentation = new WebVitalsInstrumentation({
-        diag,
-        perf,
         listeners: mockWebVitalListeners,
         urlAttribution: false,
       });
-      instrumentation.setUserSessionManager(userSessionManager);
-      instrumentation.enable();
+      instrumentation.enable({ perf, userSessionManager });
 
       const emitFunc = clsStub.getCall(0).args[0] as WebVitalOnReport;
 

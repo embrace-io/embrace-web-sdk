@@ -10,7 +10,7 @@
 // Playwright synthetic clicks, so this test must run in headed mode where real
 // user interactions produce real entries.
 import type { IExportTraceServiceRequest } from '../../types.ts';
-import testWithMockApi from '../../utils/test-with-mock-api.ts';
+import testWithMockApi, { expect } from '../../utils/test-with-mock-api.ts';
 
 const BASE_URL = 'http://localhost:3016';
 
@@ -46,12 +46,26 @@ test.describe('Soft Navigation Polyfill', () => {
   }) => {
     await loadHome();
 
-    await page.getByRole('link', { name: 'Products' }).click();
-    await test
-      .expect(page.getByRole('heading', { name: 'Products' }))
-      .toBeVisible();
+    // The SDK emits the polyfill span when its PerformanceObserver receives
+    // the click's event-timing entry. Observers are notified in registration
+    // order, so once this one sees the entry the SDK's, registered at init,
+    // already has. Entries under 104ms are not buffered, so it must observe
+    // before the click.
+    const clickEntry = await page.evaluateHandle(() => ({
+      delivered: new Promise<void>((resolve) => {
+        new PerformanceObserver((list, observer) => {
+          if (list.getEntries().some((entry) => entry.name === 'click')) {
+            observer.disconnect();
+            resolve();
+          }
+        }).observe({ type: 'event', durationThreshold: 16 });
+      }),
+    }));
 
-    await page.waitForTimeout(1000); // wait for the polyfill span to be emitted
+    await page.getByRole('link', { name: 'Products' }).click();
+    await expect(page.getByRole('heading', { name: 'Products' })).toBeVisible();
+
+    await clickEntry.evaluate(({ delivered }) => delivered);
 
     await triggerSessionEnd();
 
@@ -80,25 +94,21 @@ test.describe('Soft Navigation Polyfill', () => {
         ),
     );
 
-    test
-      .expect(
-        polyfillSpan,
-        'expected a polyfill Soft Navigation span for /products',
-      )
-      .toBeDefined();
-    test
-      .expect(
-        polyfillSpan?.attributes?.find(
-          (a) => a.key === 'emb.soft_navigation.source',
-        )?.value.stringValue,
-      )
-      .toBe('polyfill');
+    expect(
+      polyfillSpan,
+      'expected a polyfill Soft Navigation span for /products',
+    ).toBeDefined();
+    expect(
+      polyfillSpan?.attributes?.find(
+        (a) => a.key === 'emb.soft_navigation.source',
+      )?.value.stringValue,
+    ).toBe('polyfill');
     // A whole-number duration is serialized as intValue rather than doubleValue.
     const durationAttr = polyfillSpan?.attributes?.find(
       (a) => a.key === 'emb.soft_navigation.duration',
     )?.value;
-    test
-      .expect(durationAttr?.intValue ?? durationAttr?.doubleValue)
-      .toBeGreaterThan(0);
+    expect(durationAttr?.intValue ?? durationAttr?.doubleValue).toBeGreaterThan(
+      0,
+    );
   });
 });

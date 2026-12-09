@@ -1,8 +1,13 @@
-import type { Logger } from '@opentelemetry/api-logs';
-import { logs } from '@opentelemetry/api-logs';
-import type { InMemoryLogRecordExporter } from '@opentelemetry/sdk-logs';
+import type { Logger } from '@opentelemetry/api';
+import { logs } from '@opentelemetry/api';
+import {
+  InMemoryLogRecordExporter,
+  LoggerProvider,
+  SimpleLogRecordProcessor,
+} from '@opentelemetry/sdk-logs';
 import * as chai from 'chai';
 import { setupTestLogExporter } from '../../../tests/utils/index.ts';
+import type { PageManagerInternal } from '../../api-page/index.ts';
 import type { URLDocument } from '../../common/index.ts';
 import { KEY_BROWSER_URL_FULL } from '../../constants/index.ts';
 import { BrowserLogRecordProcessor } from './BrowserLogRecordProcessor.ts';
@@ -82,5 +87,52 @@ describe('BrowserLogRecordProcessor', () => {
     expect(async () => {
       await processor.shutdown();
     }).to.not.throw();
+  });
+
+  describe('with a page manager', () => {
+    let pageManagerUrl: string | null;
+    let pageManagerExporter: InMemoryLogRecordExporter;
+    let pageManagerLogger: Logger;
+
+    beforeEach(() => {
+      pageManagerUrl = 'https://example.com/home?ref=ad#top';
+      const pageManager = {
+        getCurrentUrl: () => pageManagerUrl,
+      } as unknown as PageManagerInternal;
+      pageManagerExporter = new InMemoryLogRecordExporter();
+      pageManagerLogger = new LoggerProvider({
+        processors: [
+          new BrowserLogRecordProcessor({ urlDocument, pageManager }),
+          new SimpleLogRecordProcessor({ exporter: pageManagerExporter }),
+        ],
+      }).getLogger('test-logger');
+    });
+
+    const emittedUrl = () =>
+      pageManagerExporter.getFinishedLogRecords()[0].attributes[
+        KEY_BROWSER_URL_FULL
+      ];
+
+    it("should use the page manager's URL over document.URL", () => {
+      pageManagerLogger.emit({ body: 'some log' });
+
+      expect(emittedUrl()).to.equal('https://example.com/home?ref=ad#top');
+    });
+
+    it('should fall back to document.URL when the page manager has no URL', () => {
+      pageManagerUrl = null;
+      pageManagerLogger.emit({ body: 'some log' });
+
+      expect(emittedUrl()).to.equal('https://example.com/products/123');
+    });
+
+    it('should not override an existing browser.url.full attribute', () => {
+      pageManagerLogger.emit({
+        body: 'some log',
+        attributes: { [KEY_BROWSER_URL_FULL]: 'https://existing.com/path' },
+      });
+
+      expect(emittedUrl()).to.equal('https://existing.com/path');
+    });
   });
 });

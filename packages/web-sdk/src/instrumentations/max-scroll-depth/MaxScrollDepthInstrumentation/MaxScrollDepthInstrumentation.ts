@@ -1,4 +1,4 @@
-import { SeverityNumber } from '@opentelemetry/api-logs';
+import { SeverityNumber } from '@opentelemetry/api';
 import { EMB_TYPES, KEY_EMB_TYPE } from '../../../constants/attributes.ts';
 import type { DocumentMeasurement } from '../../../utils/index.ts';
 import { measureDocument } from '../../../utils/index.ts';
@@ -10,7 +10,6 @@ import {
   ATTR_MAX_SCROLL_DEPTH_PIXELS,
   MAX_SCROLL_DEPTH_EVENT_NAME,
 } from './constants.ts';
-import type { MaxScrollDepthInstrumentationArgs } from './types.ts';
 
 /*
   Tracks how far the user scrolls during a session part and emits telemetry when the part ends.
@@ -23,13 +22,10 @@ export class MaxScrollDepthInstrumentation extends EmbraceInstrumentationBase {
   private _hasScrolled = false;
   private _maxScrollY = 0;
 
-  public constructor({ diag, perf }: MaxScrollDepthInstrumentationArgs = {}) {
+  public constructor() {
     super({
       instrumentationName: 'MaxScrollDepthInstrumentation',
       instrumentationVersion: '1.0.0',
-      diag,
-      perf,
-      config: {},
     });
 
     this._onScrollHandler = (): void => {
@@ -45,7 +41,7 @@ export class MaxScrollDepthInstrumentation extends EmbraceInstrumentationBase {
     };
   }
 
-  public override onEnable(): void {
+  protected override _onEnable(): void {
     // Depth accrued before a disabled gap must not be credited to whichever
     // part is open when tracking resumes, so the seed is taken here, not at disable.
     this._resetTracking(null);
@@ -61,7 +57,7 @@ export class MaxScrollDepthInstrumentation extends EmbraceInstrumentationBase {
     });
   }
 
-  public override onDisable(): void {
+  protected override _onDisable(): void {
     window.removeEventListener('scroll', this._onScrollHandler);
   }
 

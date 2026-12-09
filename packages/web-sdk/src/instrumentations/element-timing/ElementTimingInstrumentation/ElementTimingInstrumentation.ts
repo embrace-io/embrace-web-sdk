@@ -14,38 +14,33 @@ import {
   KEY_EMB_ELEMENT_TIMING_START_TIME,
   KEY_EMB_ELEMENT_TIMING_URL,
 } from './constants.ts';
-import type {
-  ElementTimingInstrumentationArgs,
-  PerformanceElementTiming,
-} from './types.ts';
+import type { PerformanceElementTiming } from './types.ts';
 
 export class ElementTimingInstrumentation extends EmbraceInstrumentationBase {
   private _observer: PerformanceObserver | null = null;
 
-  public constructor({
-    diag,
-    perf,
-    limitManager,
-  }: ElementTimingInstrumentationArgs = {}) {
+  public constructor() {
     super({
       instrumentationName: 'ElementTimingInstrumentation',
       instrumentationVersion: '1.0.0',
-      diag,
-      perf,
-      limitManager,
-      config: {},
     });
   }
 
-  public override enable(): void {
-    if (isEntryTypeSupported('element')) {
-      super.enable();
-    } else {
-      this._diag.debug('element not supported, skipping');
+  /** Whether this browser reports element entries. */
+  public static isSupported(): boolean {
+    return isEntryTypeSupported('element');
+  }
+
+  protected override _init(): void {
+    if (!ElementTimingInstrumentation.isSupported()) {
+      throw new DOMException(
+        'element entries are not supported',
+        'NotSupportedError',
+      );
     }
   }
 
-  public override onEnable(): void {
+  protected override _onEnable(): void {
     this._observer = createPerformanceObserver<PerformanceElementTiming>(
       'element',
       (entry) => this._processEntry(entry),
@@ -53,13 +48,11 @@ export class ElementTimingInstrumentation extends EmbraceInstrumentationBase {
     );
 
     if (!this._observer) {
-      this._isEnabled = false;
-      this._diag.error('failed to enable');
-      return;
+      throw new Error('could not observe element entries');
     }
   }
 
-  public onDisable(): void {
+  protected override _onDisable(): void {
     if (this._observer) {
       this._observer.disconnect();
       this._observer = null;
@@ -67,7 +60,7 @@ export class ElementTimingInstrumentation extends EmbraceInstrumentationBase {
   }
 
   private _processEntry(entry: PerformanceElementTiming): void {
-    if (!this._isEnabled) {
+    if (!this.isEnabled()) {
       return;
     }
 
