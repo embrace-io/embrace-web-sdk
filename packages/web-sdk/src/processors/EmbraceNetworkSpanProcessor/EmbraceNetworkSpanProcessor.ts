@@ -29,7 +29,7 @@ export class EmbraceNetworkSpanProcessor implements SpanProcessor {
     return Promise.resolve(undefined);
   }
 
-  // Read in onEnding because isNetworkSpan depends on the HTTP response status, which is only set at span end.
+  // onEnding rather than onStart: a hook can rewrite url.full until the span ends.
   public onEnding(span: Span): void {
     if (isNetworkSpan(span)) {
       span.attributes[KEY_EMB_TYPE] = EMB_TYPES.Network;

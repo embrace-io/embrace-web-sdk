@@ -2,7 +2,6 @@ import type { Attributes, AttributeValue } from '@opentelemetry/api';
 import type { ReadableSpan, Span } from '@opentelemetry/sdk-trace';
 import {
   ATTR_HTTP_REQUEST_METHOD,
-  ATTR_HTTP_RESPONSE_STATUS_CODE,
   ATTR_URL_FULL,
 } from '@opentelemetry/semantic-conventions';
 import { EMB_TYPES, KEY_EMB_TYPE } from '../constants/index.ts';
@@ -16,10 +15,7 @@ export interface NetworkSpan extends ReadableSpan {
 export const isNetworkSpan = (
   span: ReadableSpan | NetworkSpan,
 ): span is NetworkSpan => {
-  if (
-    span.attributes[ATTR_HTTP_REQUEST_METHOD] &&
-    typeof span.attributes[ATTR_HTTP_RESPONSE_STATUS_CODE] === 'number'
-  ) {
+  if (span.attributes[ATTR_HTTP_REQUEST_METHOD]) {
     const url = span.attributes[ATTR_URL_FULL];
 
     return typeof url === 'string' && url.includes('://');

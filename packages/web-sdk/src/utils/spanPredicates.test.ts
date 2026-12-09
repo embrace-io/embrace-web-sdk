@@ -14,7 +14,7 @@ const fakeSpan = (attributes: Record<string, unknown>): ReadableSpan =>
   ({ attributes }) as unknown as ReadableSpan;
 
 describe('isNetworkSpan', () => {
-  it('returns true for a span with method, numeric status, and an absolute url', () => {
+  it('returns true for a span with method, status and an absolute url', () => {
     expect(
       isNetworkSpan(
         fakeSpan({
@@ -49,16 +49,15 @@ describe('isNetworkSpan', () => {
     ).to.be.false;
   });
 
-  it('returns false when the status code is not numeric', () => {
+  it('returns true without a status code', () => {
     expect(
       isNetworkSpan(
         fakeSpan({
           'http.request.method': 'GET',
-          'http.response.status_code': 'ok',
           'url.full': 'https://example.com',
         }),
       ),
-    ).to.be.false;
+    ).to.be.true;
   });
 
   it('returns false when the url is not absolute', () => {
