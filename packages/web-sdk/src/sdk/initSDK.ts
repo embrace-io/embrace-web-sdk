@@ -409,10 +409,10 @@ export const initSDK = (
     }
 
     // Replaces the Embrace log processor's disabled hide flush. Added after
-    // the listeners that emit on hide: the user session manager's (added in
-    // setTracerProvider) ends the part, whose end listeners emit their logs,
-    // and the instrumentations' (added in enable) report web vitals. Those
-    // logs have to be buffered before this flush takes them.
+    // the document listeners that emit on hide: the user session manager's
+    // (added in setTracerProvider) ends the part, whose end listeners emit
+    // their logs, and any an instrumentation adds in enable. Those logs have
+    // to be buffered before this flush takes them.
     if (embraceLogProcessor) {
       window.document.addEventListener('visibilitychange', () => {
         if (window.document.visibilityState === 'hidden') {
