@@ -264,3 +264,183 @@ export const computeDomain = (
   }
   return { minMs, rangeMs: Math.max(maxMs - minMs, 1) };
 };
+
+export interface Relations {
+  // Spans reachable through parentSpanId: real OTel context.
+  ancestors: CapturedSpan[];
+  descendants: CapturedSpan[];
+  // Logs whose span context is the span itself; for a log, the span it names.
+  contextLogs: CapturedLog[];
+  contextSpan: CapturedSpan | null;
+  // Other spans sharing the trace ID that are not already in the chain.
+  sameTrace: CapturedSpan[];
+  // Soft-navigation spans that list this span or log in their ID attributes.
+  softNavigations: CapturedSpan[];
+  // IDs the soft-navigation span itself lists, when the target is one.
+  windowSpans: CapturedSpan[];
+  windowLogs: CapturedLog[];
+  // Membership by attribute, not context.
+  sessionPart: CapturedSpan | null;
+  surface: CapturedSpan | null;
+}
+
+const SOFT_NAVIGATION_SPAN_IDS = 'emb.soft_navigation.span_ids';
+const SOFT_NAVIGATION_LOG_IDS = 'emb.soft_navigation.log_ids';
+const SESSION_PART_ID = 'emb.session_part_id';
+const SURFACE_ID = 'app.surface.id';
+
+const stringList = (value: AttributeValue | undefined): string[] =>
+  Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
+
+const stringAttribute = (
+  attributes: Attributes,
+  key: string,
+): string | null => {
+  const value = attributes[key];
+  return typeof value === 'string' ? value : null;
+};
+
+export type RelationTarget =
+  | { kind: 'span'; span: CapturedSpan }
+  | { kind: 'log'; log: CapturedLog };
+
+export const relationsOf = (
+  target: RelationTarget,
+  allSpans: readonly CapturedSpan[],
+  allLogs: readonly CapturedLog[],
+): Relations => {
+  const byId = new Map<string, CapturedSpan>();
+  const childrenOf = new Map<string, CapturedSpan[]>();
+  for (const span of allSpans) {
+    byId.set(span.spanId, span);
+    if (span.parentSpanId !== null) {
+      const siblings = childrenOf.get(span.parentSpanId) ?? [];
+      siblings.push(span);
+      childrenOf.set(span.parentSpanId, siblings);
+    }
+  }
+
+  const self = target.kind === 'span' ? target.span : null;
+  const selfId = target.kind === 'span' ? target.span.spanId : null;
+  const selfUid = target.kind === 'log' ? target.log.uid : null;
+  const attributes =
+    target.kind === 'span' ? target.span.attributes : target.log.attributes;
+
+  const ancestors: CapturedSpan[] = [];
+  const seen = new Set<string>();
+  let cursor = self?.parentSpanId ?? null;
+  while (cursor !== null && !seen.has(cursor)) {
+    seen.add(cursor);
+    const parent = byId.get(cursor);
+    if (!parent) break;
+    ancestors.push(parent);
+    cursor = parent.parentSpanId;
+  }
+
+  const descendants: CapturedSpan[] = [];
+  const queue = selfId === null ? [] : [...(childrenOf.get(selfId) ?? [])];
+  const visited = new Set<string>();
+  while (queue.length > 0) {
+    const next = queue.shift();
+    if (!next || visited.has(next.spanId)) continue;
+    visited.add(next.spanId);
+    descendants.push(next);
+    queue.push(...(childrenOf.get(next.spanId) ?? []));
+  }
+
+  const contextLogs =
+    selfId === null ? [] : allLogs.filter((log) => log.spanId === selfId);
+  const contextSpan =
+    target.kind === 'log' && target.log.spanId !== null
+      ? (byId.get(target.log.spanId) ?? null)
+      : null;
+
+  const traceId =
+    target.kind === 'span' ? target.span.traceId : target.log.traceId;
+  const inChain = new Set([
+    ...ancestors.map((span) => span.spanId),
+    ...descendants.map((span) => span.spanId),
+    ...(selfId === null ? [] : [selfId]),
+  ]);
+  const sameTrace =
+    traceId === null
+      ? []
+      : allSpans.filter(
+          (span) => span.traceId === traceId && !inChain.has(span.spanId),
+        );
+
+  const softNavigations = allSpans.filter((span) =>
+    selfId !== null
+      ? stringList(span.attributes[SOFT_NAVIGATION_SPAN_IDS]).includes(selfId)
+      : selfUid !== null &&
+        selfUid !== '' &&
+        stringList(span.attributes[SOFT_NAVIGATION_LOG_IDS]).includes(selfUid),
+  );
+
+  const windowSpanIds = new Set(
+    stringList(attributes[SOFT_NAVIGATION_SPAN_IDS]),
+  );
+  const windowLogIds = new Set(stringList(attributes[SOFT_NAVIGATION_LOG_IDS]));
+  const windowSpans = allSpans.filter((span) => windowSpanIds.has(span.spanId));
+  const windowLogs = allLogs.filter((log) => windowLogIds.has(log.uid));
+
+  const sessionPartId = stringAttribute(attributes, SESSION_PART_ID);
+  const sessionPart =
+    sessionPartId === null
+      ? null
+      : (allSpans.find(
+          (span) =>
+            span.spanId !== selfId &&
+            embTypeOf(span) === 'ux.session_part' &&
+            stringAttribute(span.attributes, SESSION_PART_ID) === sessionPartId,
+        ) ?? null);
+  const surfaceId = stringAttribute(attributes, SURFACE_ID);
+  const surface =
+    surfaceId === null
+      ? null
+      : (allSpans.find(
+          (span) =>
+            span.spanId !== selfId &&
+            embTypeOf(span) === 'ux.surface' &&
+            stringAttribute(span.attributes, SURFACE_ID) === surfaceId,
+        ) ?? null);
+
+  return {
+    ancestors,
+    descendants,
+    contextLogs,
+    contextSpan,
+    sameTrace,
+    softNavigations,
+    windowSpans,
+    windowLogs,
+    sessionPart,
+    surface,
+  };
+};
+
+// Keys lit while hovering: everything joined by context or by an explicit ID
+// list. Membership (session part, surface) is left out on purpose.
+export const linkedKeys = (
+  target: RelationTarget,
+  relations: Relations,
+): Set<string> => {
+  const keys = new Set<string>();
+  keys.add(target.kind === 'span' ? spanKey(target.span) : logKey(target.log));
+  for (const span of [
+    ...relations.ancestors,
+    ...relations.descendants,
+    ...relations.sameTrace,
+    ...relations.softNavigations,
+    ...relations.windowSpans,
+  ]) {
+    keys.add(spanKey(span));
+  }
+  if (relations.contextSpan) keys.add(spanKey(relations.contextSpan));
+  for (const log of [...relations.contextLogs, ...relations.windowLogs]) {
+    keys.add(logKey(log));
+  }
+  return keys;
+};

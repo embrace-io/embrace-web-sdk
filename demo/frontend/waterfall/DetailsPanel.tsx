@@ -3,7 +3,7 @@ import { SpanStatusCode } from '@opentelemetry/api';
 import type { ReactNode } from 'react';
 import { Fragment, useState } from 'react';
 import type { CapturedLog, CapturedSpan } from './telemetryCapture.ts';
-import type { Domain, Selection } from './telemetryModel.ts';
+import type { Domain, Relations, Selection } from './telemetryModel.ts';
 import {
   embTypeOf,
   formatAttributeValue,
@@ -140,12 +140,173 @@ const IdButton = ({
     <code className="wf-id">{id}</code>
   );
 
+const SpanLink = ({
+  span,
+  onSelect,
+}: {
+  span: CapturedSpan;
+  onSelect: (selection: Selection) => void;
+}) => (
+  <li>
+    <span className="wf-dot" style={{ background: spanColor(span) }} />
+    <button
+      type="button"
+      className="wf-link"
+      onClick={() => onSelect({ kind: 'span', id: spanKey(span) })}
+    >
+      {span.name}
+    </button>{' '}
+    <span className="wf-muted">{formatMs(span.endMs - span.startMs)}</span>
+  </li>
+);
+
+const LogLink = ({
+  log,
+  onSelect,
+}: {
+  log: CapturedLog;
+  onSelect: (selection: Selection) => void;
+}) => (
+  <li>
+    <span
+      className="wf-dot"
+      style={{ background: logColor(log.severityText) }}
+    />
+    <button
+      type="button"
+      className="wf-link"
+      onClick={() => onSelect({ kind: 'log', id: logKey(log) })}
+    >
+      {log.eventName ?? (log.body || log.severityText)}
+    </button>
+  </li>
+);
+
+const RelationGroup = ({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint: string;
+  children: ReactNode;
+}) => (
+  <div className="wf-relation-group">
+    <div className="wf-relation-title">
+      {title} <span className="wf-muted">{hint}</span>
+    </div>
+    <ul className="wf-related">{children}</ul>
+  </div>
+);
+
+// Context relations first (parent chain, span context on logs, trace, the
+// soft-navigation ID lists), then membership by attribute, labelled as such.
+const RelatedSection = ({
+  relations,
+  onSelect,
+}: {
+  relations: Relations;
+  onSelect: (selection: Selection) => void;
+}) => {
+  const {
+    ancestors,
+    descendants,
+    contextLogs,
+    contextSpan,
+    sameTrace,
+    softNavigations,
+    windowSpans,
+    windowLogs,
+    sessionPart,
+    surface,
+  } = relations;
+  const contextCount =
+    ancestors.length +
+    descendants.length +
+    contextLogs.length +
+    (contextSpan ? 1 : 0) +
+    sameTrace.length +
+    softNavigations.length +
+    windowSpans.length +
+    windowLogs.length;
+  const membershipCount = (sessionPart ? 1 : 0) + (surface ? 1 : 0);
+  return (
+    <Section title="Related" count={contextCount + membershipCount}>
+      {contextCount === 0 && membershipCount === 0 ? (
+        <p className="wf-muted">Nothing captured refers to this item.</p>
+      ) : null}
+      {contextSpan ? (
+        <RelationGroup title="Span context" hint="log emitted inside this span">
+          <SpanLink span={contextSpan} onSelect={onSelect} />
+        </RelationGroup>
+      ) : null}
+      {ancestors.length > 0 ? (
+        <RelationGroup title="Ancestors" hint="parent chain, nearest first">
+          {ancestors.map((span) => (
+            <SpanLink key={spanKey(span)} span={span} onSelect={onSelect} />
+          ))}
+        </RelationGroup>
+      ) : null}
+      {descendants.length > 0 ? (
+        <RelationGroup title="Descendants" hint="children and their children">
+          {descendants.map((span) => (
+            <SpanLink key={spanKey(span)} span={span} onSelect={onSelect} />
+          ))}
+        </RelationGroup>
+      ) : null}
+      {contextLogs.length > 0 ? (
+        <RelationGroup title="Logs in this span" hint="log span context">
+          {contextLogs.map((log) => (
+            <LogLink key={logKey(log)} log={log} onSelect={onSelect} />
+          ))}
+        </RelationGroup>
+      ) : null}
+      {sameTrace.length > 0 ? (
+        <RelationGroup title="Same trace" hint="outside the parent chain">
+          {sameTrace.map((span) => (
+            <SpanLink key={spanKey(span)} span={span} onSelect={onSelect} />
+          ))}
+        </RelationGroup>
+      ) : null}
+      {softNavigations.length > 0 ? (
+        <RelationGroup
+          title="Listed by soft navigation"
+          hint="emb.soft_navigation.*_ids"
+        >
+          {softNavigations.map((span) => (
+            <SpanLink key={spanKey(span)} span={span} onSelect={onSelect} />
+          ))}
+        </RelationGroup>
+      ) : null}
+      {windowSpans.length > 0 || windowLogs.length > 0 ? (
+        <RelationGroup
+          title="In this soft navigation"
+          hint="emb.soft_navigation.*_ids"
+        >
+          {windowSpans.map((span) => (
+            <SpanLink key={spanKey(span)} span={span} onSelect={onSelect} />
+          ))}
+          {windowLogs.map((log) => (
+            <LogLink key={logKey(log)} log={log} onSelect={onSelect} />
+          ))}
+        </RelationGroup>
+      ) : null}
+      {membershipCount > 0 ? (
+        <RelationGroup title="Membership" hint="by attribute, not context">
+          {sessionPart ? (
+            <SpanLink span={sessionPart} onSelect={onSelect} />
+          ) : null}
+          {surface ? <SpanLink span={surface} onSelect={onSelect} /> : null}
+        </RelationGroup>
+      ) : null}
+    </Section>
+  );
+};
+
 interface SpanDetailsProps {
   span: CapturedSpan;
   domain: Domain;
-  parent: CapturedSpan | null;
-  childSpans: CapturedSpan[];
-  relatedLogs: CapturedLog[];
+  relations: Relations;
   onSelect: (selection: Selection) => void;
   onZoom: (span: CapturedSpan) => void;
 }
@@ -153,12 +314,11 @@ interface SpanDetailsProps {
 const SpanDetails = ({
   span,
   domain,
-  parent,
-  childSpans,
-  relatedLogs,
+  relations,
   onSelect,
   onZoom,
 }: SpanDetailsProps) => {
+  const parent = relations.ancestors[0] ?? null;
   const color = spanColor(span);
   const embType = embTypeOf(span);
   const typeLabel = embType === UNTYPED ? 'span' : embType;
@@ -297,66 +457,7 @@ const SpanDetails = ({
         </Section>
       ) : null}
 
-      <Section title="Child spans" count={childSpans.length} open={false}>
-        {childSpans.length === 0 ? (
-          <p className="wf-muted">No captured children.</p>
-        ) : (
-          <ul className="wf-related">
-            {childSpans.map((child) => (
-              <li key={`${child.spanId}-${child.sequence}`}>
-                <button
-                  type="button"
-                  className="wf-link"
-                  onClick={() =>
-                    onSelect({
-                      kind: 'span',
-                      id: spanKey(child),
-                    })
-                  }
-                >
-                  {child.name}
-                </button>{' '}
-                <span className="wf-muted">
-                  {formatMs(child.endMs - child.startMs)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      <Section
-        title="Logs in this span"
-        count={relatedLogs.length}
-        open={false}
-      >
-        {relatedLogs.length === 0 ? (
-          <p className="wf-muted">No logs carry this span's context.</p>
-        ) : (
-          <ul className="wf-related">
-            {relatedLogs.map((log) => (
-              <li key={`${log.uid}-${log.sequence}`}>
-                <span
-                  className="wf-dot"
-                  style={{ background: logColor(log.severityText) }}
-                />
-                <button
-                  type="button"
-                  className="wf-link"
-                  onClick={() =>
-                    onSelect({
-                      kind: 'log',
-                      id: logKey(log),
-                    })
-                  }
-                >
-                  {log.eventName ?? (log.body || log.severityText)}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+      <RelatedSection relations={relations} onSelect={onSelect} />
 
       <Section
         title="Resource"
@@ -375,11 +476,12 @@ const SpanDetails = ({
 interface LogDetailsProps {
   log: CapturedLog;
   domain: Domain;
-  parentSpan: CapturedSpan | null;
+  relations: Relations;
   onSelect: (selection: Selection) => void;
 }
 
-const LogDetails = ({ log, domain, parentSpan, onSelect }: LogDetailsProps) => {
+const LogDetails = ({ log, domain, relations, onSelect }: LogDetailsProps) => {
+  const parentSpan = relations.contextSpan;
   const color = logColor(log.severityText);
   return (
     <>
@@ -458,6 +560,7 @@ const LogDetails = ({ log, domain, parentSpan, onSelect }: LogDetailsProps) => {
           emptyText="No attributes."
         />
       </Section>
+      <RelatedSection relations={relations} onSelect={onSelect} />
       <Section
         title="Resource"
         count={Object.keys(log.resourceAttributes).length}

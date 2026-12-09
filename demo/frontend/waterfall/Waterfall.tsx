@@ -9,7 +9,7 @@ import {
   getCapturedSpans,
   subscribe,
 } from './telemetryCapture.ts';
-import type { Selection } from './telemetryModel.ts';
+import type { RelationTarget, Selection } from './telemetryModel.ts';
 import {
   buildSpanRows,
   computeDomain,
@@ -17,9 +17,11 @@ import {
   formatMs,
   formatOffset,
   isNetworkSpan,
+  linkedKeys,
   logColor,
   logKey,
   logMatches,
+  relationsOf,
   spanColor,
   spanKey,
   spanMatches,
@@ -57,6 +59,7 @@ const Waterfall = () => {
     new Set(),
   );
   const [selected, setSelected] = useState<Selection | null>(null);
+  const [hovered, setHovered] = useState<Selection | null>(null);
   const [listTab, setListTab] = useState<ListTab>('spans');
   const [tip, setTip] = useState<Tip | null>(null);
   // When zoomed, the timeline is rendered wider than the viewport at a fixed
@@ -151,12 +154,38 @@ const Waterfall = () => {
       ? (allLogs.find((log) => logKey(log) === selected.id) ?? null)
       : null;
 
+  const targetOf = (which: Selection | null): RelationTarget | null => {
+    if (which === null) return null;
+    if (which.kind === 'span') {
+      const span = allSpans.find(
+        (candidate) => spanKey(candidate) === which.id,
+      );
+      return span ? { kind: 'span', span } : null;
+    }
+    const log = allLogs.find((candidate) => logKey(candidate) === which.id);
+    return log ? { kind: 'log', log } : null;
+  };
+  const selectedTarget = targetOf(selected);
+  const selectedRelations = selectedTarget
+    ? relationsOf(selectedTarget, allSpans, allLogs)
+    : null;
+  // While hovering, bars and dots outside the hovered item's context dim.
+  const hoveredTarget = targetOf(hovered);
+  const litKeys = hoveredTarget
+    ? linkedKeys(hoveredTarget, relationsOf(hoveredTarget, allSpans, allLogs))
+    : null;
+  const dimmed = (key: string): boolean =>
+    litKeys !== null && !litKeys.has(key);
+
   const select = (next: Selection) => {
     setSelected(next);
     setTip(null);
   };
 
-  const clearTip = () => setTip(null);
+  const clearTip = () => {
+    setTip(null);
+    setHovered(null);
+  };
   // A short span (a soft nav can be ~30 ms) is a hairline at full scale.
   // Zooming turns on the fixed ZOOM_WINDOW_MS scale and centers the view on it.
   const zoomToSpan = (span: CapturedSpan) => {
@@ -188,6 +217,7 @@ const Waterfall = () => {
     e: { clientX: number; clientY: number },
   ) => {
     const embType = embTypeOf(span);
+    setHovered({ kind: 'span', id: spanKey(span) });
     setTip({
       itemKey: spanKey(span),
       title: span.name,
@@ -211,6 +241,7 @@ const Waterfall = () => {
     log: CapturedLog,
     e: { clientX: number; clientY: number },
   ) => {
+    setHovered({ kind: 'log', id: logKey(log) });
     setTip({
       itemKey: logKey(log),
       title: log.eventName ?? log.embType ?? log.severityText,
@@ -370,7 +401,7 @@ const Waterfall = () => {
                   <button
                     type="button"
                     key={key}
-                    className={`wf-bar${isSelected ? ' wf-bar-selected' : ''}`}
+                    className={`wf-bar${isSelected ? ' wf-bar-selected' : ''}${dimmed(key) ? ' wf-dimmed' : ''}`}
                     aria-pressed={isSelected}
                     onMouseMove={(e) => showSpanTip(span, e)}
                     onMouseLeave={clearTip}
@@ -428,7 +459,7 @@ const Waterfall = () => {
                   <button
                     type="button"
                     key={`dot-${key}`}
-                    className={`wf-log-dot${isSelected ? ' wf-log-dot-selected' : ''}`}
+                    className={`wf-log-dot${isSelected ? ' wf-log-dot-selected' : ''}${dimmed(key) ? ' wf-dimmed' : ''}`}
                     aria-label={
                       log.eventName ?? log.embType ?? log.severityText
                     }
@@ -510,33 +541,19 @@ const Waterfall = () => {
             )}
           </div>
           <div className="wf-details">
-            {selectedSpan ? (
+            {selectedSpan && selectedRelations ? (
               <SpanDetails
                 span={selectedSpan}
                 domain={domain}
-                parent={
-                  selectedSpan.parentSpanId
-                    ? (spanById.get(selectedSpan.parentSpanId) ?? null)
-                    : null
-                }
-                childSpans={allSpans.filter(
-                  (span) => span.parentSpanId === selectedSpan.spanId,
-                )}
-                relatedLogs={allLogs.filter(
-                  (log) => log.spanId === selectedSpan.spanId,
-                )}
+                relations={selectedRelations}
                 onSelect={select}
                 onZoom={zoomToSpan}
               />
-            ) : selectedLog ? (
+            ) : selectedLog && selectedRelations ? (
               <LogDetails
                 log={selectedLog}
                 domain={domain}
-                parentSpan={
-                  selectedLog.spanId
-                    ? (spanById.get(selectedLog.spanId) ?? null)
-                    : null
-                }
+                relations={selectedRelations}
                 onSelect={select}
               />
             ) : (
