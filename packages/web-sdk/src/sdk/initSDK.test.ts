@@ -1401,6 +1401,74 @@ describe('initSDK', () => {
       ).to.have.lengthOf(1);
     });
 
+    it('should export logs emitted on hide by a listener an instrumentation adds in enable', async () => {
+      fakeFetchRespondWith('');
+      // Stands in for web-vitals, whose INP, CLS and LCP reports finalize in a
+      // visibilitychange listener it adds in enable.
+      class EmitOnHideInstrumentation extends FakeInstrumentation {
+        public readonly onVisibilityChange = () => {
+          if (document.visibilityState === 'hidden') {
+            this.logger.emit({
+              body: 'emitted-on-hide-from-enable',
+              severityNumber: 9,
+            });
+          }
+        };
+
+        protected override _onEnable(): void {
+          super._onEnable();
+          document.addEventListener(
+            'visibilitychange',
+            this.onVisibilityChange,
+          );
+        }
+      }
+      const instrumentation = new EmitOnHideInstrumentation();
+      const result = initSDK({
+        appID: 'abc12',
+        appVersion: 'my-app-version',
+        instrumentations: [instrumentation],
+        defaultInstrumentationConfig: {
+          omit: new Set([
+            '@opentelemetry/instrumentation-fetch',
+            'document-load',
+          ]),
+        },
+      });
+      void expect(result).not.to.be.false;
+      await new Promise((r) => setTimeout(r, 1));
+
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => 'hidden',
+      });
+      try {
+        document.dispatchEvent(new Event('visibilitychange'));
+      } finally {
+        delete (document as { visibilityState?: unknown }).visibilityState;
+        document.removeEventListener(
+          'visibilitychange',
+          instrumentation.onVisibilityChange,
+        );
+      }
+      await new Promise((r) => setTimeout(r, 1));
+
+      const exportedTexts = await Promise.all(
+        fakeFetchGetLogsBodies().map((body) =>
+          new Response(
+            new Response(body).body?.pipeThrough(
+              new DecompressionStream('gzip'),
+            ),
+          ).text(),
+        ),
+      );
+      expect(
+        exportedTexts.filter((text) =>
+          text.includes('emitted-on-hide-from-enable'),
+        ),
+      ).to.have.lengthOf(1);
+    });
+
     it('should not include unfinished spans ', async () => {
       fakeFetchRespondWith('');
       const result = initSDK({
