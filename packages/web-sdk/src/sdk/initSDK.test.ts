@@ -1393,11 +1393,13 @@ describe('initSDK', () => {
 
       // Earlier tests leave their SDK instances' document listeners attached, so
       // the marker is emitted only by this instance's part end listener.
-      session.getUserSessionManager().addSessionPartEndedListener(() => {
-        logs
-          .getLogger('test-logger')
-          .emit({ body: 'emitted-at-part-end', severityNumber: 9 });
-      });
+      const unsubscribe = session
+        .getUserSessionManager()
+        .addSessionPartEndedListener(() => {
+          logs
+            .getLogger('test-logger')
+            .emit({ body: 'emitted-at-part-end', severityNumber: 9 });
+        });
 
       Object.defineProperty(document, 'visibilityState', {
         configurable: true,
@@ -1407,6 +1409,7 @@ describe('initSDK', () => {
         document.dispatchEvent(new Event('visibilitychange'));
       } finally {
         delete (document as { visibilityState?: unknown }).visibilityState;
+        unsubscribe();
       }
       await new Promise((r) => setTimeout(r, 1));
 
