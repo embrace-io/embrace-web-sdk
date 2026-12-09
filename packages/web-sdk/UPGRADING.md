@@ -23,7 +23,7 @@ The SDK depends on OpenTelemetry JS 3.x (`@opentelemetry/api` 1.10, the 3.1 SDK 
 
 The `instrumentations` option of `initSDK` takes OpenTelemetry Browser instrumentations:
 
-- Build a custom instrumentation by extending `InstrumentationBase` from [`@opentelemetry/browser-api`](https://www.npmjs.com/package/@opentelemetry/browser-api). `initSDK` calls `enable()` on each one with its tracer provider and logger provider, and with the `propagator` option or, when Network Span Forwarding is on, the SDK's W3C trace context propagator. When neither applies, the instrumentation uses the global propagator.
+- Build a custom instrumentation by extending `InstrumentationBase` from [`@opentelemetry/browser-api`](https://www.npmjs.com/package/@opentelemetry/browser-api). `initSDK` calls `enable()` on each one with its tracer provider and logger provider, and with the `propagator` option. When Network Span Forwarding is on, it passes the SDK's W3C trace context propagator instead; setting `propagator` turns Network Span Forwarding off. When neither applies, the instrumentation uses the global propagator.
 - `initSDK` skips an instrumentation built on `@opentelemetry/instrumentation` and logs an error, and the option type rejects one. Use its OpenTelemetry Browser equivalent from `@opentelemetry/browser-instrumentation` where one exists, or register it yourself with `registerInstrumentations` from `@opentelemetry/instrumentation` after `initSDK`. It reaches the SDK through the global providers, so this needs `registerGlobally: true`.
 
 ### `diagLogger` and `logLevel`
