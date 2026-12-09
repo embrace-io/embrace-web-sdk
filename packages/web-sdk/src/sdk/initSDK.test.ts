@@ -20,8 +20,6 @@ import type {
 import { InstrumentationBase } from '@opentelemetry/browser-api';
 import { CompositePropagator } from '@opentelemetry/core';
 import { InstrumentationBase as OTelJSInstrumentationBase } from '@opentelemetry/instrumentation';
-import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
-import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import { InMemoryLogRecordExporter } from '@opentelemetry/sdk-logs';
 import type { ReadableSpan } from '@opentelemetry/sdk-trace';
@@ -568,11 +566,7 @@ describe('initSDK', () => {
         'soft-navigation',
       ];
     };
-    const enableSpies = [
-      sinon.spy(InstrumentationBase.prototype, 'enable'),
-      sinon.spy(FetchInstrumentation.prototype, 'enable'),
-      sinon.spy(XMLHttpRequestInstrumentation.prototype, 'enable'),
-    ];
+    const enableSpies = [sinon.spy(InstrumentationBase.prototype, 'enable')];
     const customInstrumentation = new FakeInstrumentation();
 
     try {
@@ -608,8 +602,8 @@ describe('initSDK', () => {
         'DOMStateInstrumentation',
         'NavigationInstrumentation',
         'ServerTimingInstrumentation',
-        '@opentelemetry/instrumentation-fetch',
-        '@opentelemetry/instrumentation-xml-http-request',
+        '@opentelemetry/browser-instrumentation/fetch',
+        '@opentelemetry/browser-instrumentation/xhr',
         'EmptyRootInstrumentation',
         'FakeInstrumentation',
       ]);
@@ -664,7 +658,7 @@ describe('initSDK', () => {
       instrumentations: [
         false,
         FakeInstrumentation,
-        [new XMLHttpRequestInstrumentation({ enabled: false })],
+        [new FakeInstrumentation()],
         laterInstrumentation,
       ] as unknown as Instrumentation[],
       defaultInstrumentationConfig: {
@@ -683,8 +677,17 @@ describe('initSDK', () => {
 
   it('should skip a user-supplied OTel JS instrumentation and enable later instrumentations', () => {
     const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
-    // enabled: false, so constructing it does not patch fetch
-    const otelJSInstrumentation = new FetchInstrumentation({ enabled: false });
+    class OTelJSInstrumentation extends OTelJSInstrumentationBase {
+      public constructor() {
+        super('OTelJSInstrumentation', '1.0.0', { enabled: false });
+      }
+      protected override init() {
+        return [];
+      }
+      public override enable(): void {}
+      public override disable(): void {}
+    }
+    const otelJSInstrumentation = new OTelJSInstrumentation();
     const enableSpy = sinon.spy(otelJSInstrumentation, 'enable');
     const setTracerProviderSpy = sinon.spy(
       otelJSInstrumentation,
@@ -711,7 +714,7 @@ describe('initSDK', () => {
     void expect(setTracerProviderSpy.called).to.be.false;
     void expect(laterInstrumentation.isEnabled()).to.be.true;
     expect(diagLogger.messages('error')).to.deep.equal([
-      'skipped @opentelemetry/instrumentation-fetch: built on @opentelemetry/instrumentation, not @opentelemetry/browser-api',
+      'skipped OTelJSInstrumentation: built on @opentelemetry/instrumentation, not @opentelemetry/browser-api',
     ]);
   });
 
@@ -2409,8 +2412,8 @@ describe('initSDK', () => {
         const exportedSpans = await getLastSessionExportedSpans(0, {
           name:
             test.networkType === 'fetch'
-              ? '@opentelemetry/instrumentation-fetch'
-              : '@opentelemetry/instrumentation-xml-http-request',
+              ? '@opentelemetry/browser-instrumentation/fetch'
+              : '@opentelemetry/browser-instrumentation/xhr',
           version: ANY_VERSION,
         });
         expect(exportedSpans).to.have.lengthOf(1);
@@ -2867,27 +2870,18 @@ describe('isolated instances', () => {
       throw new Error('SDK failed to initialize');
     }
 
-    // Upstream ends the span after a fixed wait for the resource timing entry.
-    // The stub's default response has no body on purpose: with one, upstream
-    // ends the span only after reading it, past the tick below.
-    const clock = sinon.useFakeTimers();
-    try {
-      await fetch('something');
-      clock.tick(1000);
-    } finally {
-      clock.restore();
-    }
+    // The stub's default response has no body, so the span ends when fetch settles.
+    await fetch('something');
     await result.flush();
 
-    // The fetch instrumentation is constructed with enabled: false and started
-    // by registerInstrumentations once this instance's tracer provider is
-    // attached, so its spans record here rather than on the API's no-op tracer.
+    // The fetch instrumentation gets this instance's tracer provider through
+    // enable(), so its spans record here rather than on the API's no-op tracer.
     const fetchSpans = isolatedSpanExporter
       .getFinishedSpans()
       .filter(
         (span) =>
           span.instrumentationScope.name ===
-          '@opentelemetry/instrumentation-fetch',
+          '@opentelemetry/browser-instrumentation/fetch',
       );
     expect(fetchSpans).to.have.lengthOf(1);
     expect(fetchSpans[0].name).to.equal('GET');

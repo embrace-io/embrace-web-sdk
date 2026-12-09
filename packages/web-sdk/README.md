@@ -459,7 +459,9 @@ SDK to turn it on, however there are a few SDK-side configurations that prevent 
 By default, the `traceparent` header will not be included on outgoing CORS requests. This is because the server being
 hit may not be configured to allow additional headers for CORS requests (see [Access-Control-Allow-Headers](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Headers)).
 You can specify particular URLs that you wish to forward CORS requests for and for which you know are allowed to accept
-the additional header by configuring the fetch or XHR instrumentations with an allow list of strings and regexes:
+the additional header by configuring the fetch or XHR instrumentations with an allow list of strings and regexes.
+Network Span Forwarding forwards a request only when its `traceparent` header was sent, so a cross-origin request is
+forwarded only when its URL is in this list:
 
 ```typescript
 import { initSDK } from '@embrace-io/web-sdk';

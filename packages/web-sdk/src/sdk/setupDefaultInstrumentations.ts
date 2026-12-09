@@ -1,7 +1,8 @@
 import type { Instrumentation } from '@opentelemetry/browser-api';
-import type { Instrumentation as OTelJSInstrumentation } from '@opentelemetry/instrumentation';
-import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
-import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request';
+import type { FetchInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/fetch';
+import { FetchInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/fetch';
+import type { XhrInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/xhr';
+import { XhrInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/xhr';
 import {
   ClicksInstrumentation,
   DOMStateInstrumentation,
@@ -19,16 +20,19 @@ import {
   UserTimingInstrumentation,
   WebVitalsInstrumentation,
 } from '../instrumentations/index.ts';
+import { redactUrl, toUrlList } from '../utils/index.ts';
 import type {
   DefaultInstrumentationConfig,
+  NetworkInstrumentationConfig,
+  NetworkInstrumentationKey,
   SetupDefaultInstrumentationsArgs,
 } from './types.ts';
 
 export const setupDefaultInstrumentations = (
   config: DefaultInstrumentationConfig = {},
   { signalBuffer }: SetupDefaultInstrumentationsArgs,
-): Array<Instrumentation | OTelJSInstrumentation> => {
-  const instrumentations: Array<Instrumentation | OTelJSInstrumentation> = [];
+): Instrumentation[] => {
+  const instrumentations: Instrumentation[] = [];
 
   if (!config.omit?.has('exception')) {
     instrumentations.push(new GlobalExceptionInstrumentation());
@@ -91,32 +95,25 @@ export const setupDefaultInstrumentations = (
     instrumentations.push(new ServerTimingInstrumentation());
   }
 
-  // Upstream patches fetch and XHR in the constructor unless enabled is false; initSDK enables them once the providers exist.
-  // Upstream enable() never sets config.enabled, so it reads false for their lifetime.
   if (!config.omit?.has('@opentelemetry/instrumentation-fetch')) {
     instrumentations.push(
-      new FetchInstrumentation({
-        ...config['@opentelemetry/instrumentation-fetch'],
-        enabled: false,
-        ignoreUrls: [
-          ...(config['network']?.ignoreUrls ?? []),
-          ...(config['@opentelemetry/instrumentation-fetch']?.ignoreUrls ?? []),
-        ],
-      }),
+      new FetchInstrumentation(
+        networkInstrumentationConfig(
+          config,
+          '@opentelemetry/instrumentation-fetch',
+        ),
+      ),
     );
   }
 
   if (!config.omit?.has('@opentelemetry/instrumentation-xml-http-request')) {
     instrumentations.push(
-      new XMLHttpRequestInstrumentation({
-        ...config['@opentelemetry/instrumentation-xml-http-request'],
-        enabled: false,
-        ignoreUrls: [
-          ...(config['network']?.ignoreUrls ?? []),
-          ...(config['@opentelemetry/instrumentation-xml-http-request']
-            ?.ignoreUrls ?? []),
-        ],
-      }),
+      new XhrInstrumentation(
+        networkInstrumentationConfig(
+          config,
+          '@opentelemetry/instrumentation-xml-http-request',
+        ),
+      ),
     );
   }
 
@@ -128,3 +125,33 @@ export const setupDefaultInstrumentations = (
 
   return instrumentations;
 };
+
+/**
+ * The config of the fetch or XHR instrumentation: its entry with
+ * `network.ignoreUrls` first, `propagateTraceHeaderCorsUrls` as a list and the
+ * SDK's `url.full` redaction.
+ */
+export function networkInstrumentationConfig(
+  config: DefaultInstrumentationConfig,
+  key: '@opentelemetry/instrumentation-fetch',
+): FetchInstrumentationConfig;
+export function networkInstrumentationConfig(
+  config: DefaultInstrumentationConfig,
+  key: '@opentelemetry/instrumentation-xml-http-request',
+): XhrInstrumentationConfig;
+export function networkInstrumentationConfig(
+  config: DefaultInstrumentationConfig,
+  key: NetworkInstrumentationKey,
+): FetchInstrumentationConfig | XhrInstrumentationConfig {
+  const entry:
+    | NetworkInstrumentationConfig<FetchInstrumentationConfig>
+    | NetworkInstrumentationConfig<XhrInstrumentationConfig> =
+    config[key] ?? {};
+  const { ignoreUrls, propagateTraceHeaderCorsUrls, ...options } = entry;
+  return {
+    ...options,
+    ignoreUrls: [...(config.network?.ignoreUrls ?? []), ...(ignoreUrls ?? [])],
+    propagateTraceHeaderCorsUrls: toUrlList(propagateTraceHeaderCorsUrls),
+    sanitizeUrl: redactUrl,
+  };
+}
