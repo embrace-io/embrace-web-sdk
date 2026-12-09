@@ -1,0 +1,477 @@
+/* Waterfall page */
+
+/* The waterfall needs the room; this page lifts the shared container cap. */
+.container {
+  max-width: none;
+}
+
+.wf-muted {
+  color: #a1a1aa;
+}
+
+.wf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.wf-search {
+  flex: 1 1 220px;
+  min-width: 160px;
+  padding: 0.45em 0.75em;
+  border-radius: 6px;
+  border: 1px solid #3f3f46;
+  background: #1a1a1d;
+  color: #e4e4e7;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.wf-search:focus-visible {
+  outline: 2px solid #eeff04;
+  outline-offset: 1px;
+}
+
+.wf-check {
+  white-space: nowrap;
+}
+
+.wf-check,
+.wf-summary {
+  font-size: 0.85rem;
+}
+
+.wf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
+.wf-legend:hover {
+  background: none;
+  box-shadow: none;
+}
+
+.wf-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.wf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.2em 0.6em;
+  font-size: 0.72rem;
+  font-family: monospace;
+  border-radius: 20px;
+  transform: none;
+}
+
+.wf-chip:hover {
+  transform: none;
+}
+
+.wf-chip-off {
+  color: #a1a1aa;
+  border-style: dashed;
+  text-decoration: line-through;
+}
+
+.wf-count {
+  margin-left: 0.4em;
+  padding: 0 0.45em;
+  border-radius: 10px;
+  background: rgba(161, 161, 170, 0.18);
+  color: #a1a1aa;
+  font-size: 0.7rem;
+  font-family: monospace;
+}
+
+.wf-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+/* Side padding keeps edge log dots and focus rings inside the clip box. */
+.wf-timeline {
+  position: relative;
+  padding: 2px 8px;
+  overflow-y: hidden;
+}
+
+.wf-bar {
+  position: absolute;
+  display: block;
+  margin: 0;
+  border: none;
+  padding: 0;
+  text-align: left;
+  font-family: inherit;
+  min-width: 3px;
+  cursor: pointer;
+  border-radius: 3px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: none;
+  box-shadow: none;
+}
+
+.wf-bar:hover {
+  transform: none;
+  filter: brightness(1.12);
+  box-shadow: none;
+}
+
+.wf-bar-selected,
+.wf-bar-selected:hover {
+  outline: 2px solid #e4e4e7;
+  outline-offset: 1px;
+}
+
+.wf-bar-badge {
+  margin-left: 0.5em;
+  padding: 0 0.4em;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 0.65rem;
+}
+
+.wf-log-dot {
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  border: none;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: none;
+  box-shadow: none;
+}
+
+.wf-log-dot:hover {
+  transform: scale(1.25);
+  box-shadow: none;
+}
+
+.wf-log-dot-selected {
+  outline: 2px solid #e4e4e7;
+  outline-offset: 1px;
+}
+
+.wf-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #27272a;
+}
+
+@media (max-width: 960px) {
+  .wf-lower {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wf-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.wf-tabs button {
+  margin: 0;
+  border-radius: 6px 6px 0 0;
+}
+
+.wf-tabs .wf-tab-active {
+  border-color: #eeff04;
+  color: #eeff04;
+  background: rgba(238, 255, 4, 0.1);
+}
+
+.wf-attrs {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.35rem 0;
+  font-size: 0.75rem;
+}
+
+.wf-attrs th,
+.wf-attrs td {
+  padding: 0.2rem 0.5rem 0.2rem 0;
+  border-bottom: 1px solid #27272a;
+  text-align: left;
+  vertical-align: top;
+  font-family: monospace;
+}
+
+.wf-attrs th {
+  color: #a1a1aa;
+  font-weight: 500;
+  width: 45%;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+
+.wf-attrs td {
+  color: #e4e4e7;
+  overflow-wrap: anywhere;
+}
+
+.wf-table-scroll {
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.wf-table th,
+.wf-table td {
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.wf-table thead th {
+  position: sticky;
+  top: 0;
+  background: #18181b;
+}
+
+.wf-table .wf-cell-body {
+  white-space: normal;
+  max-width: 320px;
+  overflow-wrap: anywhere;
+}
+
+.wf-row-selected td {
+  background: rgba(238, 255, 4, 0.08);
+}
+
+.wf-link {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  color: #e4e4e7;
+  cursor: pointer;
+  text-align: left;
+  border-bottom: 1px dotted #52525b;
+  border-radius: 0;
+}
+
+.wf-link:hover {
+  transform: none;
+  box-shadow: none;
+  background: none;
+  color: #eeff04;
+  border-bottom-color: #eeff04;
+}
+
+.wf-details {
+  position: sticky;
+  top: 0.5rem;
+  align-self: start;
+  max-height: calc(100vh - 1rem);
+  overflow: auto;
+  padding: 0.75rem;
+  border: 1px solid #27272a;
+  border-radius: 6px;
+  background: #1c1c1f;
+  font-size: 0.8rem;
+}
+
+.wf-details-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.wf-details-title {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 1rem;
+  color: #e4e4e7;
+  overflow-wrap: anywhere;
+}
+
+.wf-details-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.wf-details-actions button {
+  margin: 0;
+  padding: 0.3em 0.7em;
+  font-size: 0.75rem;
+}
+
+.wf-type-chip {
+  padding: 0.15em 0.6em;
+  border-radius: 20px;
+  font-family: monospace;
+  font-size: 0.7rem;
+}
+
+.wf-fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.3rem 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.wf-fields dt {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #a1a1aa;
+  padding-top: 0.1rem;
+}
+
+.wf-fields dd {
+  margin: 0;
+  font-family: monospace;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.wf-id {
+  background: none;
+  padding: 0;
+  color: #e4e4e7;
+  font-size: 0.75rem;
+}
+
+.wf-section {
+  margin-top: 0.5rem;
+  border-top: 1px solid #27272a;
+  padding-top: 0.4rem;
+}
+
+.wf-section > summary {
+  cursor: pointer;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #eeff04;
+  padding: 0.2rem 0;
+}
+
+.wf-value {
+  white-space: pre-wrap;
+}
+
+.wf-pre {
+  margin: 0;
+  padding: 0.4rem 0.5rem;
+  border-radius: 4px;
+  background: #09090b;
+  font-size: 0.7rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 240px;
+  overflow: auto;
+}
+
+.wf-body {
+  margin-bottom: 0.75rem;
+  font-size: 0.8rem;
+}
+
+.wf-events,
+.wf-related {
+  margin: 0.35rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.wf-events li {
+  margin-bottom: 0.5rem;
+}
+
+.wf-related li {
+  margin-bottom: 0.2rem;
+  font-family: monospace;
+  font-size: 0.75rem;
+}
+
+.wf-event-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+  font-size: 0.75rem;
+}
+
+.wf-event-name {
+  font-family: monospace;
+  color: #e4e4e7;
+}
+
+.wf-status-error {
+  color: #f87171;
+}
+
+.wf-status-ok {
+  color: #4ade80;
+}
+
+.wf-status-unset {
+  color: #a1a1aa;
+}
+
+.wf-tip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 1000;
+  max-width: 360px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid #3f3f46;
+  background: #18181b;
+  color: #e4e4e7;
+  font-size: 0.72rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+/* Hover highlights pair a key with its value. Last so they win over the base rules. */
+.wf-attrs tbody tr:hover th,
+.wf-attrs tbody tr:hover td {
+  background: rgba(238, 255, 4, 0.1);
+}
+
+.wf-attrs tbody tr:hover th {
+  color: #e4e4e7;
+}
+
+.wf-table tbody tr:hover td {
+  background: rgba(238, 255, 4, 0.06);
+}
+
+.wf-fields dt:hover,
+.wf-fields dd:hover,
+.wf-fields dt:has(+ dd:hover),
+.wf-fields dt:hover + dd {
+  background: rgba(238, 255, 4, 0.1);
+}

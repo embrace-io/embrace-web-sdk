@@ -1,4 +1,7 @@
+import { SpanStatusCode } from '@opentelemetry/api';
 import { useEffect, useRef, useState } from 'react';
+import { LogDetails, SpanDetails } from './DetailsPanel.tsx';
+import { LogTable, SpanTable } from './TelemetryTables.tsx';
 import type { CapturedLog, CapturedSpan } from './telemetryCapture.ts';
 import {
   clearCapture,
@@ -6,116 +9,40 @@ import {
   getCapturedSpans,
   subscribe,
 } from './telemetryCapture.ts';
+import type { Selection } from './telemetryModel.ts';
+import {
+  buildSpanRows,
+  computeDomain,
+  embTypeOf,
+  formatMs,
+  formatOffset,
+  isNetworkSpan,
+  logColor,
+  logKey,
+  logMatches,
+  spanColor,
+  spanKey,
+  spanMatches,
+  textOn,
+  typeColor,
+  UNTYPED,
+} from './telemetryModel.ts';
 
 const ROW_HEIGHT = 26;
+const DEPTH_INDENT_PX = 14;
 const LOG_LANE_HEIGHT = 28;
 // When zoomed, the viewport shows this many milliseconds; the rest of the
 // timeline overflows horizontally and is reached by scrolling.
 const ZOOM_WINDOW_MS = 1500;
 
-const SEVERITY_COLOR: Record<string, string> = {
-  error: '#f87171',
-  fatal: '#f87171',
-  warning: '#fbbf24',
-  warn: '#fbbf24',
-  info: '#60a5fa',
-};
-
-const logColor = (severityText: string): string =>
-  SEVERITY_COLOR[severityText.toLowerCase()] ?? '#a1a1aa';
-
-// Brand green (the Embrace accent). Other span types get hues rotated from it
-// by the golden angle so each type is distinct but stays in the same family.
-const SEED_HEX = '#eeff04';
-const SEED_HUE = 64; // HSL hue of #eeff04
-const GOLDEN_ANGLE = 137.508;
-
-const hslToHex = (h: number, s: number, l: number): string => {
-  const sN = s / 100;
-  const lN = l / 100;
-  const a = sN * Math.min(lN, 1 - lN);
-  const channel = (n: number): string => {
-    const k = (n + h / 30) % 12;
-    const value = lN - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-    return Math.round(255 * value)
-      .toString(16)
-      .padStart(2, '0');
-  };
-  return `#${channel(0)}${channel(8)}${channel(4)}`;
-};
-
-const hashString = (value: string): number => {
-  let hash = 0;
-  for (let i = 0; i < value.length; i++) {
-    hash = (hash * 31 + value.charCodeAt(i)) | 0;
-  }
-  return Math.abs(hash);
-};
-
-// Color by span type (emb.type) so all spans of a kind share a color: every
-// React user-timing span one color, every resource fetch another, etc. Session
-// part spans get the brand green. Untyped spans (e.g. soft nav) fall back to
-// their name so they still get a stable color.
-const spanColor = (span: CapturedSpan): string => {
-  const embType = span.attributes['emb.type'];
-  if (embType === 'ux.session_part') {
-    return SEED_HEX;
-  }
-  const typeKey = typeof embType === 'string' ? embType : span.name;
-  const hue = (SEED_HUE + (hashString(typeKey) + 1) * GOLDEN_ANGLE) % 360;
-  return hslToHex(hue, 70, 62);
-};
-
-// Dark text on light fills, light text on dark ones, by perceived luminance.
-const textOn = (hex: string): string => {
-  const r = Number.parseInt(hex.slice(1, 3), 16) / 255;
-  const g = Number.parseInt(hex.slice(3, 5), 16) / 255;
-  const b = Number.parseInt(hex.slice(5, 7), 16) / 255;
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6 ? '#09090b' : '#e4e4e7';
-};
-
-// document-load emits these on the initial hard load only (one resourceFetch per
-// subresource). They never recur on a soft navigation, so hiding them by default
-// keeps the soft-nav picture readable.
-const NETWORK_SPAN_NAMES = new Set([
-  'resourcefetch',
-  'documentfetch',
-  'documentload',
-]);
-
-const isNetworkSpan = (name: string): boolean => {
-  const lower = name.toLowerCase();
-  return lower.startsWith('http ') || NETWORK_SPAN_NAMES.has(lower);
-};
-
-// Positions everything against a shared [minMs, maxMs] domain so spans and logs
-// line up in time. Returns null when there is nothing to draw. Folds min/max in
-// a loop rather than spreading into Math.min/max, which throws on large inputs
-// (the capture arrays grow unbounded until Clear).
-const useDomain = (spans: CapturedSpan[], logs: CapturedLog[]) => {
-  if (spans.length === 0 && logs.length === 0) {
-    return null;
-  }
-  let minMs = Number.POSITIVE_INFINITY;
-  let maxMs = Number.NEGATIVE_INFINITY;
-  const track = (value: number) => {
-    if (value < minMs) minMs = value;
-    if (value > maxMs) maxMs = value;
-  };
-  for (const span of spans) {
-    track(span.startMs);
-    track(span.endMs);
-  }
-  for (const log of logs) {
-    track(log.timeMs);
-  }
-  const rangeMs = Math.max(maxMs - minMs, 1);
-  return { minMs, rangeMs };
-};
-
 const pct = (value: number): string => `${value * 100}%`;
 
+type ListTab = 'spans' | 'logs';
+
 interface Tip {
+  // Key of the bar or dot the tip belongs to; the tip is dropped once that
+  // element leaves the render, since an unmounted element fires no mouseleave.
+  itemKey: string;
   title: string;
   lines: string[];
   x: number;
@@ -124,27 +51,57 @@ interface Tip {
 
 const Waterfall = () => {
   const [, forceRender] = useState(0);
-  const [hideNetwork, setHideNetwork] = useState(true);
+  const [hideNetwork, setHideNetwork] = useState(false);
+  const [query, setQuery] = useState('');
+  const [hiddenTypes, setHiddenTypes] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
+  const [selected, setSelected] = useState<Selection | null>(null);
+  const [listTab, setListTab] = useState<ListTab>('spans');
   const [tip, setTip] = useState<Tip | null>(null);
   // When zoomed, the timeline is rendered wider than the viewport at a fixed
   // scale (ZOOM_WINDOW_MS across the viewport) and scrolls horizontally.
   const [zoomed, setZoomed] = useState(false);
+  // Counts zoom requests so a request while already zoomed still renders and
+  // runs the scroll effect.
+  const [zoomRequest, setZoomRequest] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollToMsRef = useRef<number | null>(null);
 
   useEffect(() => subscribe(() => forceRender((n) => n + 1)), []);
 
-  const allSpans = [...getCapturedSpans()].sort(
-    (a, b) => a.startMs - b.startMs,
+  const allSpans = getCapturedSpans();
+  const allLogs = getCapturedLogs();
+
+  // Type counts come from every captured span so a chip keeps its count
+  // while its type is hidden.
+  const typeCountMap = new Map<string, number>();
+  for (const span of allSpans) {
+    const type = embTypeOf(span);
+    typeCountMap.set(type, (typeCountMap.get(type) ?? 0) + 1);
+  }
+  const typeCounts = [...typeCountMap.entries()].sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
   );
-  const spans = hideNetwork
-    ? allSpans.filter((span) => !isNetworkSpan(span.name))
-    : allSpans;
-  const logs = [...getCapturedLogs()];
-  const hiddenCount = allSpans.length - spans.length;
+
+  const spans = allSpans.filter(
+    (span) =>
+      !(hideNetwork && isNetworkSpan(span)) &&
+      !hiddenTypes.has(embTypeOf(span)) &&
+      spanMatches(span, query),
+  );
+  const logs = allLogs.filter((log) => logMatches(log, query));
+  const hiddenSpanCount = allSpans.length - spans.length;
+  const hiddenLogCount = allLogs.length - logs.length;
+  const rows = buildSpanRows(spans);
+  const spanById = new Map<string, CapturedSpan>();
+  for (const span of allSpans) {
+    spanById.set(span.spanId, span);
+  }
+
   // Positions are always computed against the full extent; zoom only stretches
   // the inner content width and lets it scroll.
-  const domain = useDomain(spans, logs);
+  const domain = computeDomain(spans, logs);
   const innerWidthPct =
     zoomed && domain
       ? Math.max((domain.rangeMs / ZOOM_WINDOW_MS) * 100, 100)
@@ -164,41 +121,87 @@ const Waterfall = () => {
   }
 
   // After a zoom-to-span, scroll so the requested time is centered.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: zoomRequest only forces the effect to run after a repeat zoom
   useEffect(() => {
     const target = scrollToMsRef.current;
     scrollToMsRef.current = null;
     const el = scrollRef.current;
-    if (target == null || el == null || domain == null) {
+    if (el == null) {
+      return;
+    }
+    // Leaving zoom shrinks the content to fit, but the browser keeps the old
+    // scroll offset and clips the left edge until it is reset.
+    if (!zoomed) {
+      el.scrollLeft = 0;
+      return;
+    }
+    if (target == null || domain == null) {
       return;
     }
     const fraction = (target - domain.minMs) / domain.rangeMs;
     el.scrollLeft = fraction * el.scrollWidth - el.clientWidth / 2;
-  });
+  }, [zoomRequest, zoomed, domain]);
+
+  const selectedSpan =
+    selected?.kind === 'span'
+      ? (allSpans.find((span) => spanKey(span) === selected.id) ?? null)
+      : null;
+  const selectedLog =
+    selected?.kind === 'log'
+      ? (allLogs.find((log) => logKey(log) === selected.id) ?? null)
+      : null;
+
+  const select = (next: Selection) => {
+    setSelected(next);
+    setTip(null);
+  };
 
   const clearTip = () => setTip(null);
-  // A short span (a soft nav can be ~30 ms) is a hairline at full scale. Clicking
-  // it turns on the fixed ZOOM_WINDOW_MS scale and centers the view on the span.
+  // A short span (a soft nav can be ~30 ms) is a hairline at full scale.
+  // Zooming turns on the fixed ZOOM_WINDOW_MS scale and centers the view on it.
   const zoomToSpan = (span: CapturedSpan) => {
     scrollToMsRef.current = (span.startMs + span.endMs) / 2;
     setZoomed(true);
+    setZoomRequest((count) => count + 1);
   };
   const resetZoom = () => setZoomed(false);
   const handleClear = () => {
     setZoomed(false);
+    setSelected(null);
+    setTip(null);
     clearCapture();
   };
+  const toggleType = (type: string) => {
+    setHiddenTypes((previous) => {
+      const next = new Set(previous);
+      if (next.has(type)) {
+        next.delete(type);
+      } else {
+        next.add(type);
+      }
+      return next;
+    });
+  };
+
   const showSpanTip = (
     span: CapturedSpan,
     e: { clientX: number; clientY: number },
   ) => {
+    const embType = embTypeOf(span);
     setTip({
+      itemKey: spanKey(span),
       title: span.name,
       lines: [
-        `${(span.endMs - span.startMs).toFixed(1)} ms`,
-        domain ? `start +${(span.startMs - domain.minMs).toFixed(0)} ms` : '',
-        domain ? `end +${(span.endMs - domain.minMs).toFixed(0)} ms` : '',
-        `spanId ${span.spanId}`,
-        'click to zoom',
+        embType === UNTYPED ? '' : embType,
+        formatMs(span.endMs - span.startMs),
+        domain
+          ? `${formatOffset(span.startMs - domain.minMs)} → ${formatOffset(span.endMs - domain.minMs)}`
+          : '',
+        span.status.code === SpanStatusCode.ERROR
+          ? `status ERROR ${span.status.message ?? ''}`.trim()
+          : '',
+        `${Object.keys(span.attributes).length} attributes · ${span.events.length} events`,
+        'click for details, double-click to zoom',
       ].filter(Boolean),
       x: e.clientX,
       y: e.clientY,
@@ -209,11 +212,14 @@ const Waterfall = () => {
     e: { clientX: number; clientY: number },
   ) => {
     setTip({
+      itemKey: logKey(log),
       title: log.eventName ?? log.embType ?? log.severityText,
       lines: [
         log.body || '(empty body)',
         `severity ${log.severityText}`,
-        domain ? `+${(log.timeMs - domain.minMs).toFixed(0)} ms` : '',
+        domain ? formatOffset(log.timeMs - domain.minMs) : '',
+        `${Object.keys(log.attributes).length} attributes`,
+        'click for details',
       ].filter(Boolean),
       x: e.clientX,
       y: e.clientY,
@@ -231,13 +237,25 @@ const Waterfall = () => {
 
   // Near the right/bottom third of the viewport, open the tooltip toward the
   // opposite side of the cursor so it doesn't run off the edge.
-  const tipOpensLeft = tip !== null && tip.x > window.innerWidth * (2 / 3);
-  const tipOpensUp = tip !== null && tip.y > window.innerHeight * (2 / 3);
+  const visibleTip =
+    tip !== null &&
+    (rows.some(({ span }) => spanKey(span) === tip.itemKey) ||
+      logs.some((log) => logKey(log) === tip.itemKey))
+      ? tip
+      : null;
+  const tipOpensLeft =
+    visibleTip !== null && visibleTip.x > window.innerWidth * (2 / 3);
+  const tipOpensUp =
+    visibleTip !== null && visibleTip.y > window.innerHeight * (2 / 3);
+
+  const errorSpanCount = spans.filter(
+    (span) => span.status.code === SpanStatusCode.ERROR,
+  ).length;
 
   return (
     <fieldset style={{ gridColumn: '1 / -1' }}>
       <legend>Waterfall</legend>
-      <div className="nav-buttons" style={{ marginBottom: '0.75rem' }}>
+      <div className="wf-toolbar">
         <button type="button" onClick={handleClear}>
           Clear
         </button>
@@ -246,7 +264,15 @@ const Waterfall = () => {
             Reset zoom
           </button>
         ) : null}
-        <label style={{ alignSelf: 'center', color: '#a1a1aa' }}>
+        <input
+          type="search"
+          className="wf-search"
+          aria-label="Filter spans and logs"
+          placeholder="Filter by name, attribute key or value, body, ID"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <label className="wf-muted wf-check">
           <input
             type="checkbox"
             checked={hideNetwork}
@@ -254,51 +280,71 @@ const Waterfall = () => {
           />{' '}
           Hide network spans
         </label>
-        <span style={{ alignSelf: 'center', color: '#a1a1aa' }}>
+        <span className="wf-muted wf-summary">
           {spans.length} spans
-          {hiddenCount > 0 ? ` (+${hiddenCount} hidden)` : ''} · {logs.length}{' '}
-          logs
+          {hiddenSpanCount > 0 ? ` (+${hiddenSpanCount} hidden)` : ''} ·{' '}
+          {logs.length} logs
+          {hiddenLogCount > 0 ? ` (+${hiddenLogCount} filtered out)` : ''}
+          {errorSpanCount > 0 ? (
+            <span className="wf-status-error"> · {errorSpanCount} errored</span>
+          ) : null}
         </span>
       </div>
 
+      {typeCounts.length > 0 ? (
+        <fieldset className="wf-legend">
+          <legend className="wf-visually-hidden">Span types</legend>
+          {typeCounts.map(([type, count]) => {
+            const color = typeColor(type === UNTYPED ? '' : type);
+            const hidden = hiddenTypes.has(type);
+            return (
+              <button
+                key={type}
+                type="button"
+                className={`wf-chip${hidden ? ' wf-chip-off' : ''}`}
+                aria-pressed={!hidden}
+                title={hidden ? 'Show this type' : 'Hide this type'}
+                onClick={() => toggleType(type)}
+              >
+                <span
+                  className="wf-dot"
+                  style={{ background: type === UNTYPED ? '#71717a' : color }}
+                />
+                {type}
+                <span className="wf-count">{count}</span>
+              </button>
+            );
+          })}
+        </fieldset>
+      ) : null}
+
       {domain === null ? (
-        <p style={{ color: '#a1a1aa' }}>
-          Nothing captured yet. Navigate between pages and emit logs; spans
-          flush when a session part ends (on each soft navigation).
+        <p className="wf-muted">
+          {allSpans.length === 0 && allLogs.length === 0
+            ? 'Nothing captured yet. Navigate between pages and emit logs; spans flush when a session part ends (on each soft navigation).'
+            : 'Nothing matches the current filters.'}
         </p>
       ) : (
         <div
           ref={scrollRef}
-          style={{
-            position: 'relative',
-            overflowX: zoomed ? 'auto' : 'hidden',
-            overflowY: 'hidden',
-          }}
+          className="wf-timeline"
+          style={{ overflowX: zoomed ? 'auto' : 'hidden' }}
         >
           <div style={{ position: 'relative', width: `${innerWidthPct}%` }}>
             {zoomed ? (
-              <div
-                style={{
-                  color: '#a1a1aa',
-                  fontSize: '0.72rem',
-                  marginBottom: 4,
-                }}
-              >
+              <div className="wf-muted" style={{ fontSize: '0.72rem' }}>
                 {ZOOM_WINDOW_MS / 1000}s window, scroll horizontally to pan
               </div>
             ) : null}
 
             {/* Span rows */}
             <div
-              style={{
-                position: 'relative',
-                height: spans.length * ROW_HEIGHT,
-              }}
+              style={{ position: 'relative', height: rows.length * ROW_HEIGHT }}
             >
               {/* Vertical guide line per log, spanning the span rows */}
               {logs.map((log) => (
                 <div
-                  key={`guide-${log.uid}-${log.timeMs}`}
+                  key={`guide-${logKey(log)}`}
                   aria-hidden="true"
                   style={{
                     position: 'absolute',
@@ -312,49 +358,54 @@ const Waterfall = () => {
                   }}
                 />
               ))}
-              {spans.map((span, i) => {
+              {rows.map(({ span, depth }, i) => {
+                const key = spanKey(span);
                 const left = (span.startMs - domain.minMs) / domain.rangeMs;
                 const width = (span.endMs - span.startMs) / domain.rangeMs;
                 const background = spanColor(span);
+                const isSelected =
+                  selected?.kind === 'span' && selected.id === key;
+                const isError = span.status.code === SpanStatusCode.ERROR;
                 return (
                   <button
                     type="button"
-                    key={`${span.spanId}-${span.startMs}`}
+                    key={key}
+                    className={`wf-bar${isSelected ? ' wf-bar-selected' : ''}`}
+                    aria-pressed={isSelected}
                     onMouseMove={(e) => showSpanTip(span, e)}
                     onMouseLeave={clearTip}
                     onFocus={(e) =>
                       showSpanTip(span, centerOf(e.currentTarget))
                     }
                     onBlur={clearTip}
-                    onClick={() => zoomToSpan(span)}
+                    onClick={() => select({ kind: 'span', id: key })}
+                    onDoubleClick={() => zoomToSpan(span)}
                     style={{
-                      position: 'absolute',
-                      display: 'block',
-                      margin: 0,
-                      border: 'none',
-                      paddingTop: 0,
-                      paddingRight: 0,
-                      paddingBottom: 0,
-                      textAlign: 'left',
-                      fontFamily: 'inherit',
                       top: i * ROW_HEIGHT,
                       height: ROW_HEIGHT - 4,
                       left: pct(left),
                       width: pct(width),
-                      minWidth: 3,
-                      cursor: 'pointer',
                       background,
                       color: textOn(background),
-                      borderRadius: 3,
-                      fontSize: '0.72rem',
                       lineHeight: `${ROW_HEIGHT - 4}px`,
-                      paddingLeft: 4,
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      boxSizing: 'border-box',
+                      paddingLeft: 4 + depth * DEPTH_INDENT_PX,
+                      boxShadow: isError
+                        ? 'inset 0 0 0 2px #f87171'
+                        : undefined,
                     }}
                   >
+                    {depth > 0 ? '↳ ' : ''}
                     {span.name}
+                    {span.events.length > 0 ? (
+                      <>
+                        <span className="wf-visually-hidden">
+                          , {span.events.length} events
+                        </span>
+                        <span className="wf-bar-badge" aria-hidden="true">
+                          {span.events.length}
+                        </span>
+                      </>
+                    ) : null}
                   </button>
                 );
               })}
@@ -369,30 +420,32 @@ const Waterfall = () => {
                 marginTop: 4,
               }}
             >
-              {logs.map((log) => (
-                <button
-                  type="button"
-                  key={`dot-${log.uid}-${log.timeMs}`}
-                  aria-label={log.eventName ?? log.embType ?? log.severityText}
-                  onMouseMove={(e) => showLogTip(log, e)}
-                  onMouseLeave={clearTip}
-                  onFocus={(e) => showLogTip(log, centerOf(e.currentTarget))}
-                  onBlur={clearTip}
-                  style={{
-                    position: 'absolute',
-                    padding: 0,
-                    border: 'none',
-                    top: LOG_LANE_HEIGHT / 2 - 6,
-                    left: pct((log.timeMs - domain.minMs) / domain.rangeMs),
-                    width: 12,
-                    height: 12,
-                    marginLeft: -6,
-                    borderRadius: '50%',
-                    background: logColor(log.severityText),
-                    cursor: 'pointer',
-                  }}
-                />
-              ))}
+              {logs.map((log) => {
+                const key = logKey(log);
+                const isSelected =
+                  selected?.kind === 'log' && selected.id === key;
+                return (
+                  <button
+                    type="button"
+                    key={`dot-${key}`}
+                    className={`wf-log-dot${isSelected ? ' wf-log-dot-selected' : ''}`}
+                    aria-label={
+                      log.eventName ?? log.embType ?? log.severityText
+                    }
+                    aria-pressed={isSelected}
+                    onMouseMove={(e) => showLogTip(log, e)}
+                    onMouseLeave={clearTip}
+                    onFocus={(e) => showLogTip(log, centerOf(e.currentTarget))}
+                    onBlur={clearTip}
+                    onClick={() => select({ kind: 'log', id: key })}
+                    style={{
+                      top: LOG_LANE_HEIGHT / 2 - 6,
+                      left: pct((log.timeMs - domain.minMs) / domain.rangeMs),
+                      background: logColor(log.severityText),
+                    }}
+                  />
+                );
+              })}
             </div>
 
             {/* Time axis */}
@@ -400,10 +453,10 @@ const Waterfall = () => {
               {ticks.map((t) => (
                 <span
                   key={t}
+                  className="wf-muted"
                   style={{
                     position: 'absolute',
                     left: pct(t / domain.rangeMs),
-                    color: '#a1a1aa',
                     fontSize: '0.72rem',
                     whiteSpace: 'nowrap',
                   }}
@@ -416,36 +469,110 @@ const Waterfall = () => {
         </div>
       )}
 
-      {tip ? (
+      {domain !== null ? (
+        <div className="wf-lower">
+          <div className="wf-list">
+            <div className="wf-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={listTab === 'spans'}
+                className={listTab === 'spans' ? 'wf-tab-active' : ''}
+                onClick={() => setListTab('spans')}
+              >
+                Spans <span className="wf-count">{rows.length}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={listTab === 'logs'}
+                className={listTab === 'logs' ? 'wf-tab-active' : ''}
+                onClick={() => setListTab('logs')}
+              >
+                Logs <span className="wf-count">{logs.length}</span>
+              </button>
+            </div>
+            {listTab === 'spans' ? (
+              <SpanTable
+                rows={rows}
+                domain={domain}
+                selected={selected}
+                onSelect={select}
+              />
+            ) : (
+              <LogTable
+                logs={logs}
+                domain={domain}
+                selected={selected}
+                onSelect={select}
+                spanById={spanById}
+              />
+            )}
+          </div>
+          <div className="wf-details">
+            {selectedSpan ? (
+              <SpanDetails
+                span={selectedSpan}
+                domain={domain}
+                parent={
+                  selectedSpan.parentSpanId
+                    ? (spanById.get(selectedSpan.parentSpanId) ?? null)
+                    : null
+                }
+                childSpans={allSpans.filter(
+                  (span) => span.parentSpanId === selectedSpan.spanId,
+                )}
+                relatedLogs={allLogs.filter(
+                  (log) => log.spanId === selectedSpan.spanId,
+                )}
+                onSelect={select}
+                onZoom={zoomToSpan}
+              />
+            ) : selectedLog ? (
+              <LogDetails
+                log={selectedLog}
+                domain={domain}
+                parentSpan={
+                  selectedLog.spanId
+                    ? (spanById.get(selectedLog.spanId) ?? null)
+                    : null
+                }
+                onSelect={select}
+              />
+            ) : (
+              <p className="wf-muted">
+                Select a span or log (in the timeline or the table) to see its
+                attributes, events, status and resource.
+              </p>
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      {visibleTip ? (
         <div
+          className="wf-tip"
           style={{
-            position: 'fixed',
-            left: tipOpensLeft ? undefined : tip.x + 14,
-            right: tipOpensLeft ? window.innerWidth - tip.x + 14 : undefined,
-            top: tipOpensUp ? undefined : tip.y + 14,
-            bottom: tipOpensUp ? window.innerHeight - tip.y + 14 : undefined,
-            pointerEvents: 'none',
-            zIndex: 1000,
-            maxWidth: 360,
-            padding: '6px 8px',
-            borderRadius: 6,
-            border: '1px solid #3f3f46',
-            background: '#18181b',
-            color: '#e4e4e7',
-            fontSize: '0.72rem',
-            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
+            left: tipOpensLeft ? undefined : visibleTip.x + 14,
+            right: tipOpensLeft
+              ? window.innerWidth - visibleTip.x + 14
+              : undefined,
+            top: tipOpensUp ? undefined : visibleTip.y + 14,
+            bottom: tipOpensUp
+              ? window.innerHeight - visibleTip.y + 14
+              : undefined,
           }}
         >
           <div style={{ fontWeight: 600, wordBreak: 'break-word' }}>
-            {tip.title}
+            {visibleTip.title}
           </div>
-          {tip.lines.map((line) => (
+          {visibleTip.lines.map((line) => (
             <div
               key={line}
+              className="wf-muted"
               style={{
-                color: '#a1a1aa',
                 wordBreak: 'break-word',
-                fontStyle: line === 'click to zoom' ? 'italic' : undefined,
+                fontStyle: line.startsWith('click') ? 'italic' : undefined,
               }}
             >
               {line}
