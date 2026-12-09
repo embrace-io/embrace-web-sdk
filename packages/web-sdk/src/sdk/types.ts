@@ -130,8 +130,7 @@ type BaseSDKInitConfig = {
   /**
    * propagator defines a custom context propagator, registered globally when `registerGlobally` is true and passed to
    * `enable()` of every OpenTelemetry Browser instrumentation, including `instrumentations`, in both modes. The default
-   * fetch and XHR instrumentations use the global propagator. Ignored when network span forwarding is enabled, which uses
-   * the SDK's W3C trace context propagator instead
+   * fetch and XHR instrumentations use the global propagator. Setting it turns network span forwarding off
    *
    * **default**: null
    */
