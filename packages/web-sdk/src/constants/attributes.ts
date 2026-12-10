@@ -61,7 +61,8 @@ export const KEY_EMB_USER_SESSION_INACTIVITY_TIMEOUT_SECONDS =
   'emb.user_session_inactivity_timeout_seconds';
 export const KEY_EMB_USER_SESSION_FOREGROUND_INACTIVITY_TIMEOUT_SECONDS =
   'emb.user_session_foreground_inactivity_timeout_seconds';
-export const KEY_EMB_TAB_IS_TAB_ENGAGED = 'emb.is_tab_engaged';
+export const KEY_EMB_IS_VISIBLE = 'emb.is_visible';
+export const KEY_EMB_IS_FOCUSED = 'emb.is_focused';
 // Set to true on network spans for the SDK's own uploads to the Embrace backend.
 export const KEY_EMB_IS_EMBRACE_EXPORT = 'emb.is_embrace_export';
 

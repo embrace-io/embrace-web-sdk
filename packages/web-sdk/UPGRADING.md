@@ -79,6 +79,8 @@ The deprecated `session` methods from 2.21.0 are removed. Methods with a replace
 - An attribute whose value is `undefined` is dropped from log records that you emit through `logs.getLogger()` and from attributes that the SDK sets. With 2.x, the log record kept it and the SDK exported it with an empty value, for example `app.surface.name` on the web vital logs of a page without a route. The `attributes` option of `log.message()` and `log.logException()` still exports `undefined` as an empty string.
 - `@opentelemetry/instrumentation-fetch` and `@opentelemetry/instrumentation-xml-http-request` replace the credentials and the sensitive query parameter values that the [URL semantic conventions](https://opentelemetry.io/docs/specs/semconv/registry/attributes/url/) list, such as `X-Amz-Signature`, with `REDACTED` in `url.full`, even when `enableDefaultAttributeScrubbing` is `false`. With 2.x, only their 0.223.2 release did this, which no 2.x CDN bundle includes.
 
+- Log records carry `emb.is_visible` and `emb.is_focused`, read when the record is emitted, in place of `emb.is_tab_engaged`, which 2.x set. Session part spans carry the same two attributes, read when the part starts.
+
 #### Diagnostics
 
 - On a browser that does not support navigation entries, the document load instrumentation stays off and logs a debug message through `diag`. When the browser supports them but the instrumentation cannot create its observer, it logs an error and stays off. With 2.x, both cases logged a warning.

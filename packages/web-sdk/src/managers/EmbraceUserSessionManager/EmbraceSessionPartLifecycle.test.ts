@@ -1925,6 +1925,39 @@ describe('EmbraceUserSessionManager session part lifecycle', () => {
     });
   });
 
+  describe('emb.is_visible and emb.is_focused', () => {
+    it('should stamp both true on a part started in a visible, focused tab', () => {
+      manager.startSessionPartInternal({ reason: 'init' });
+      manager.endSessionPartInternal({ reason: 'background' });
+
+      const [span] = memoryExporter.getFinishedSpans();
+      expect(span.attributes).to.include({
+        'emb.is_visible': true,
+        'emb.is_focused': true,
+      });
+    });
+
+    it('should stamp emb.is_focused false on a part started in an unfocused window with ignoreFocus', () => {
+      const unfocusedManager = new EmbraceUserSessionManager({
+        diag,
+        storage,
+        limitManager,
+        perf,
+        visibilityDoc: { visibilityState: 'visible', hasFocus: () => false },
+        dynamicConfigManager: TEST_DYNAMIC_CONFIG_MANAGER,
+        ignoreFocus: true,
+      });
+      unfocusedManager.startSessionPartInternal({ reason: 'init' });
+      unfocusedManager.endSessionPartInternal({ reason: 'background' });
+
+      const [span] = memoryExporter.getFinishedSpans();
+      expect(span.attributes).to.include({
+        'emb.is_visible': true,
+        'emb.is_focused': false,
+      });
+    });
+  });
+
   describe('SDK startup timings', () => {
     const STARTUP_KEYS = [
       'emb.sdk_startup_duration',

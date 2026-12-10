@@ -20,7 +20,8 @@ The manager tracks two distinct things:
 - **Session part.** A contiguous foreground engagement window on one tab,
   represented as a span with `emb.type = ux.session_part`. Exactly one session
   part is active across all tabs at any time, because a part can only start when
-  the tab is both visible and focused.
+  the tab is both visible and focused (except with `ignoreFocusForSessionParts`,
+  below).
 
 A user session contains one or more session parts, indexed within the user
 session by `emb.user_session_part_index`. Each session part also has
@@ -75,6 +76,19 @@ A start request while a part is already active is a warn-level no-op. A request
 while the tab is not engaged is a debug-level no-op. Parts are foreground-only
 by design.
 
+The experimental `ignoreFocusForSessionParts` init option drops the focus
+condition: the tab is engaged while it is visible, the manager does not listen
+to `focus` or `blur`, and every visible window can hold a part at the same time.
+With it on, the engagement mutex below does not hold, `background` comes only
+from `visibilitychange` to hidden, and each visible tab runs its own foreground
+inactivity timer. Two consequences follow:
+
+- An idle visible window ends the user session with reason `inactivity` when its
+  timer fires, even while the user is active in another window.
+- A tab that hides writes `inactivityDeadlineTs`, which a part still active in
+  another tab does not refresh. A tab that starts a part after that deadline
+  starts a new user session under the other tab's part.
+
 ### Start triggers
 
 `SessionPartStartReason` enumerates every reason a session part can begin:
@@ -91,12 +105,12 @@ by design.
 
 `SessionPartEndReason` enumerates every reason a session part can end:
 
-| Value                       | Trigger                                                                                                                                                                               |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `background`                | `visibilitychange` to hidden or `blur`. Also covers hard-nav unload and BFCache freeze, since blur or an earlier `visibilitychange` to hidden ends the part before `pagehide` fires.  |
-| `web_foreground_inactivity` | The foreground inactivity timer (`userSessionForegroundInactivityTimeoutSeconds`, default 30 minutes) fires because the focused and visible tab received no user input for that long. |
-| `web_soft_navigation`       | A soft navigation rolled the active part over. Not a final reason: the enclosing user session continues and a new part starts immediately.                                            |
-| `user_session_ended`        | The active part is ended as part of a user-session rollover, triggered by manual `endUserSession()` or max-duration expiry.                                                           |
+| Value                       | Trigger                                                                                                                                                                              |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `background`                | `visibilitychange` to hidden or `blur`. Also covers hard-nav unload and BFCache freeze, since blur or an earlier `visibilitychange` to hidden ends the part before `pagehide` fires. |
+| `web_foreground_inactivity` | The foreground inactivity timer (`userSessionForegroundInactivityTimeoutSeconds`, default 30 minutes) fires because the engaged tab received no user input for that long.            |
+| `web_soft_navigation`       | A soft navigation rolled the active part over. Not a final reason: the enclosing user session continues and a new part starts immediately.                                           |
+| `user_session_ended`        | The active part is ended as part of a user-session rollover, triggered by manual `endUserSession()` or max-duration expiry.                                                          |
 
 The part-level `web_foreground_inactivity` is distinct from the
 user-session-level `inactivity` reason in the
@@ -258,8 +272,8 @@ A storage write failure never terminates the user session.
 
 ### Engagement mutex
 
-A session part can only start when the tab is visible and focused. Only the
-focused tab can hold a part. A tab that loses focus ends its part with reason
+Without `ignoreFocusForSessionParts`, a session part can only start when the
+tab is visible and focused, so only the focused tab can hold a part. A tab that loses focus ends its part with reason
 `background`. With one active part at a time, there's no write contention
 during active parts and no need for cross-tab event listeners.
 
@@ -315,7 +329,8 @@ Several specific edge cases are handled:
 
 There is no BFCache-specific code in the manager and no `pagehide`/`pageshow`
 listener. Behavior is absorbed by the engagement-transition events the manager
-already listens to (`blur`, `focus`, `visibilitychange`), per the HTML
+already listens to (`blur`, `focus`, `visibilitychange`; only
+`visibilitychange` with `ignoreFocusForSessionParts`), per the HTML
 [unload a document][unload-spec] algorithm and the event ordering observed in
 the browsers below:
 
@@ -366,6 +381,8 @@ another window).
 | `emb.session_part_number`                                | 1-indexed monotonic count across all visits since the first visit, incremented per session part. |
 | `emb.session_part_start_reason`                          | One of `SessionPartStartReason`.                                                                 |
 | `emb.cold_start`                                         | `true` on the first part started by this manager instance, `false` thereafter.                   |
+| `emb.is_visible`                                         | `document.visibilityState === 'visible'` at part start.                                          |
+| `emb.is_focused`                                         | `document.hasFocus()` at part start. `false` only with `ignoreFocusForSessionParts`.             |
 | `emb.user_session_id`                                    | UUID of the enclosing user session.                                                              |
 | `emb.user_session_previous_id`                           | UUID of the prior user session; `''` on the first user session for this browser.                 |
 | `emb.user_session_number`                                | 1-indexed monotonic count across all visits since the first visit.                               |
