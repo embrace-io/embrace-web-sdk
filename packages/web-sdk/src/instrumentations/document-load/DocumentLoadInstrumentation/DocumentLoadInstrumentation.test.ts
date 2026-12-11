@@ -714,7 +714,7 @@ describe('DocumentLoad Instrumentation', () => {
       });
     });
 
-    it('should add http.response.delivery_type to the documentFetch span when the navigation was served from cache', (done) => {
+    it('should add browser.resource_timing.delivery_type to the documentFetch span when the navigation was served from cache', (done) => {
       spyEntries.withArgs('navigation').returns([
         {
           ...entries,
@@ -730,14 +730,14 @@ describe('DocumentLoad Instrumentation', () => {
           .find((s) => s.name === 'documentFetch');
         assert.isOk(fetchSpan);
         assert.strictEqual(
-          fetchSpan?.attributes['http.response.delivery_type'],
+          fetchSpan?.attributes['browser.resource_timing.delivery_type'],
           'cache',
         );
         done();
       });
     });
 
-    it('should not add http.response.delivery_type to the documentFetch span when the navigation was served over the network', (done) => {
+    it('should not add browser.resource_timing.delivery_type to the documentFetch span when the navigation was served over the network', (done) => {
       spyEntries.withArgs('navigation').returns([
         {
           ...entries,
@@ -753,13 +753,13 @@ describe('DocumentLoad Instrumentation', () => {
           .find((s) => s.name === 'documentFetch');
         assert.isOk(fetchSpan);
         assert.isUndefined(
-          fetchSpan?.attributes['http.response.delivery_type'],
+          fetchSpan?.attributes['browser.resource_timing.delivery_type'],
         );
         done();
       });
     });
 
-    it('should not add http.response.delivery_type to the documentFetch span when the engine does not report it', (done) => {
+    it('should not add browser.resource_timing.delivery_type to the documentFetch span when the engine does not report it', (done) => {
       plugin.enable();
 
       setTimeout(() => {
@@ -768,7 +768,7 @@ describe('DocumentLoad Instrumentation', () => {
           .find((s) => s.name === 'documentFetch');
         assert.isOk(fetchSpan);
         assert.isUndefined(
-          fetchSpan?.attributes['http.response.delivery_type'],
+          fetchSpan?.attributes['browser.resource_timing.delivery_type'],
         );
         done();
       });
@@ -1271,7 +1271,7 @@ describe('DocumentLoad Instrumentation', () => {
       setTimeout(() => {
         const resourceSpan = exporter.getFinishedSpans()[1];
         assert.strictEqual(
-          resourceSpan.attributes['http.response.delivery_type'],
+          resourceSpan.attributes['browser.resource_timing.delivery_type'],
           'cache',
         );
         assert.strictEqual(

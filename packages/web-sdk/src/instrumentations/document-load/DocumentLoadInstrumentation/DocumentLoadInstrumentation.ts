@@ -5,7 +5,7 @@
  * Additional PerformanceResourceTiming attributes collected:
  * - browser.resource_timing.initiator_type
  * - browser.resource_timing.transfer_size, browser.resource_timing.encoded_body_size, browser.resource_timing.decoded_body_size
- * - http.response.delivery_type (newly available)
+ * - browser.resource_timing.delivery_type (newly available)
  * - browser.resource_timing.render_blocking_status (no Safari support)
  * - http.response.status_code (no Safari support)
  *
@@ -72,7 +72,6 @@ const ROOT_SPAN_TIMING_MARKS = [
 ] as const;
 
 // PerformanceResourceTiming attribute names
-const ATTR_HTTP_RESPONSE_DELIVERY_TYPE = 'http.response.delivery_type';
 // https://github.com/open-telemetry/semantic-conventions-client-side/blob/main/model/browser/attributes.yaml
 const ATTR_BROWSER_RESOURCE_TIMING_TRANSFER_SIZE =
   'browser.resource_timing.transfer_size';
@@ -84,6 +83,8 @@ const ATTR_BROWSER_RESOURCE_TIMING_INITIATOR_TYPE =
   'browser.resource_timing.initiator_type';
 const ATTR_BROWSER_RESOURCE_TIMING_RENDER_BLOCKING_STATUS =
   'browser.resource_timing.render_blocking_status';
+const ATTR_BROWSER_RESOURCE_TIMING_DELIVERY_TYPE =
+  'browser.resource_timing.delivery_type';
 
 // Diagnostic attribute names
 const ATTR_HTTP_RESPONSE_CORS_OPAQUE = 'http.response.cors_opaque'; // CORS-restricted resource (opaque response)
@@ -331,7 +332,7 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
     /* eslint-disable baseline-js/use-baseline -- not widely available (Safari lacks renderBlockingStatus and responseStatus; deliveryType is newly available); read optionally */
     if (resource.deliveryType) {
       span.setAttribute(
-        ATTR_HTTP_RESPONSE_DELIVERY_TYPE,
+        ATTR_BROWSER_RESOURCE_TIMING_DELIVERY_TYPE,
         resource.deliveryType,
       );
     }
