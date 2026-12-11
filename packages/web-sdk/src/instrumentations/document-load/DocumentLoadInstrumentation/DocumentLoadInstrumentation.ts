@@ -59,6 +59,7 @@ import {
   addSpanNetworkEvent,
   addSpanNetworkEvents,
   addSpanPerformancePaintEvents,
+  isCacheRevalidated,
 } from './utils.ts';
 
 const ROOT_SPAN_TIMING_MARKS = [
@@ -416,22 +417,6 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
   }
 
   /**
-   * Detect cache validation (304 Not Modified responses)
-   *
-   * 304 responses show transferSize of ~300 bytes (headers only, no body).
-   * Use deliveryType to distinguish from cache hits: 'cache' = no network, otherwise = 304.
-   *
-   * Spec: https://w3c.github.io/resource-timing/#dom-performanceresourcetiming-transfersize
-   */
-  private _isCacheValidated(
-    resource: EmbracePerformanceResourceTiming,
-  ): boolean {
-    // deliveryType is Chromium only, so an engine without it never reads 'cache'.
-    // eslint-disable-next-line baseline-js/use-baseline -- deliveryType is newly available, not widely available; read optionally
-    return resource.transferSize === 300 && resource.deliveryType !== 'cache';
-  }
-
-  /**
    * Add diagnostic attributes to identify resource loading issues
    *
    * Diagnostic attributes help identify why resources may have incomplete timing data:
@@ -455,7 +440,7 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
       span.setAttribute(ATTR_HTTP_REQUEST_PREVENTED, true);
     }
 
-    if (this._isCacheValidated(resource)) {
+    if (isCacheRevalidated(resource)) {
       span.setAttribute(ATTR_HTTP_RESPONSE_CACHE_REVALIDATED, true);
     }
   }
