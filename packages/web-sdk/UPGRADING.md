@@ -47,7 +47,8 @@ The `instrumentations` option of `initSDK` uses the `Instrumentation` interface 
   - `pageManager` is removed from the `navigation` and `web-vital` entries.
   - `listeners`, `urlDocument` and `trackingLevel` (which did nothing) are removed from the `web-vital` entry, and `WebVitalsInstrumentationConfig` is named `WebVitalsInstrumentationArgs`.
   - `navigationHost` and `signalBuffer` are removed from the `soft-navigation-performance` entry, and `SoftNavigationPerformanceInstrumentationArgs` with them; the constructor takes no arguments.
-- The `exception`, `rage-click`, `max-scroll-depth`, `first-interaction`, `loaf`, `element-timing`, `soft-navigation-performance`, `server-timing` and `dom-state` entries are removed, because these instrumentations have no options left. To turn one of them off, add its name to `defaultInstrumentationConfig.omit`.
+- `omit` is removed. Every entry accepts `enabled: false` instead, so `omit: new Set(['web-vital', '@opentelemetry/instrumentation-fetch'])` becomes `'web-vital': { enabled: false }, '@opentelemetry/instrumentation-fetch': { enabled: false }`. The `exception`, `rage-click`, `max-scroll-depth`, `first-interaction`, `loaf`, `element-timing`, `soft-navigation-performance`, `server-timing` and `dom-state` entries accept only `enabled`, because these instrumentations have no other options left.
+- `navigation` accepts `enabled: false` too; with 2.x it could not be turned off. `empty-root` is set up like every other default instrumentation: without `rootNode` it stays off and says so at debug level, instead of needing its entry to exist.
 
 ### Removed `createReactRouterNavigationInstrumentation`
 

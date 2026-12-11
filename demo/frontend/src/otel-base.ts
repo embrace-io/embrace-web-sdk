@@ -29,12 +29,10 @@ const setupSDK = (
       'empty-root': {
         rootNode: document.getElementById('root'),
       },
-      // To exclude specific instrumentations use the `omit` field:
-      // omit: new Set([
-      //   '@opentelemetry/instrumentation-fetch',
-      //   '@opentelemetry/instrumentation-xml-http-request',
-      //   'document-load',
-      // ]),
+      // To turn an instrumentation off, set `enabled: false` on its entry:
+      // '@opentelemetry/instrumentation-fetch': { enabled: false },
+      // '@opentelemetry/instrumentation-xml-http-request': { enabled: false },
+      // 'document-load': { enabled: false },
     },
     ...(instrumentations ? { instrumentations } : {}),
     embraceDataURL: DATA_URL ?? undefined,
