@@ -8,14 +8,20 @@ import { diff } from 'jest-diff';
 import type { Request, Route } from 'playwright';
 import type {
   IExportLogsServiceRequest,
+  IExportTraceServiceRequest,
+  IKeyValue,
   ILogRecord,
   IResourceLogs,
+  ISpan,
   ReceivedSpans,
 } from '../types.ts';
 import type { Canonical } from './canonicalize-otlp.ts';
 import {
   canonicalExportRequest,
+  canonicalExportSequence,
   canonicalStandaloneLogRecord,
+  canonicalStandaloneLogRecords,
+  spansOfTraceRequest,
 } from './canonicalize-otlp.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -30,6 +36,7 @@ const LOG_RECORD_TIMEOUT_MS = 5_000;
 const OTEL_REQUEST_REGEX = /http:\/\/localhost:3001\/v2\/(spans|logs)$/;
 const REMOTE_CONFIG_REGEX = /^https?:\/\/.*\/v2\/config\?.*/;
 const SIMULATED_REQUEST_REGEX = /simulated/;
+const SESSION_PART_SPAN_NAME = 'emb-session-part';
 
 // Every platform harness hangs its initSDK return value here, since
 // page.evaluate cannot reach the bundle's module scope. Typed from source
@@ -141,6 +148,106 @@ export const mergedLogsRequest = (
     data: { resourceLogs: [...resources.values()] },
   };
 };
+
+// For a record the browser emits on some runs only, so a golden can leave it
+// out on every run.
+export const withoutLogRecords = (
+  request: EmbraceDataRequest,
+  drop: (record: ILogRecord) => boolean,
+): EmbraceDataRequest => {
+  const { resourceLogs = [] } = request.data as IExportLogsServiceRequest;
+
+  return {
+    ...request,
+    data: {
+      resourceLogs: resourceLogs.map((resourceLog) => ({
+        ...resourceLog,
+        scopeLogs: resourceLog.scopeLogs.map((scopeLog) => ({
+          ...scopeLog,
+          logRecords: (scopeLog.logRecords ?? []).filter(
+            (record) => !drop(record),
+          ),
+        })),
+      })),
+    },
+  };
+};
+
+// Records emitted after the awaited one can still be in flight, so the merge
+// stops at the request that carries it.
+export const logsThrough = (
+  requests: EmbraceDataRequest[],
+  description: string,
+  predicate: (record: ILogRecord) => boolean,
+): EmbraceDataRequest => {
+  const lastIndex = requests.findIndex((request) =>
+    logRecordsOf(request).some(predicate),
+  );
+
+  if (lastIndex === -1) {
+    throw new Error(`No log request carried ${description}`);
+  }
+
+  return mergedLogsRequest(requests.slice(0, lastIndex + 1));
+};
+
+export const spanRequests = (
+  requests: EmbraceDataRequest[],
+): EmbraceDataRequest[] =>
+  requests.filter((request) => request.url.endsWith('/spans'));
+
+// Keeps a golden to the scopes under test, so a change to an unrelated
+// instrumentation does not churn it. Resources stay, so the golden still pins
+// them.
+export const onlyScopes = (
+  request: EmbraceDataRequest,
+  scopeNames: readonly string[],
+): EmbraceDataRequest => {
+  const kept = (scope: { name?: string } | undefined) =>
+    scopeNames.includes(scope?.name ?? '');
+
+  if ('resourceSpans' in request.data) {
+    const { resourceSpans = [] } = request.data as IExportTraceServiceRequest;
+
+    return {
+      ...request,
+      data: {
+        resourceSpans: resourceSpans.map((resourceSpan) => ({
+          ...resourceSpan,
+          scopeSpans: resourceSpan.scopeSpans.filter((scopeSpan) =>
+            kept(scopeSpan.scope),
+          ),
+        })),
+      },
+    };
+  }
+
+  const { resourceLogs = [] } = request.data as IExportLogsServiceRequest;
+
+  return {
+    ...request,
+    data: {
+      resourceLogs: resourceLogs.map((resourceLog) => ({
+        ...resourceLog,
+        scopeLogs: resourceLog.scopeLogs.filter((scopeLog) =>
+          kept(scopeLog.scope),
+        ),
+      })),
+    },
+  };
+};
+
+export const attributeOf = (
+  attributes: IKeyValue[],
+  key: string,
+): IKeyValue['value'] | undefined =>
+  attributes.find((attribute) => attribute.key === key)?.value;
+
+export const spansOf = (request: EmbraceDataRequest): ISpan[] =>
+  spansOfTraceRequest(request.data as IExportTraceServiceRequest);
+
+export const sessionPartSpansOf = (request: EmbraceDataRequest): ISpan[] =>
+  spansOf(request).filter((span) => span.name === SESSION_PART_SPAN_NAME);
 
 const testWithMockApi = base.extend<TestWithMockApi>({
   waitForRequest: [
@@ -444,9 +551,22 @@ const expect = testWithMockApi.expect.extend({
     matchGolden(fileName, received, (payload) =>
       canonicalStandaloneLogRecord(payload as ILogRecord),
     ),
+  // For records that prove something only together, such as two records
+  // sharing a part ID, without pulling in the rest of their requests.
+  toMatchGoldenLogRecords: (received: ILogRecord[], fileName: string) =>
+    matchGolden(fileName, received, (payload) =>
+      canonicalStandaloneLogRecords(payload as ILogRecord[]),
+    ),
   toMatchGoldenFile: (received: EmbraceDataRequest, fileName: string) =>
     matchGolden(fileName, received.data, (payload) =>
       canonicalExportRequest(payload as Record<string, unknown>),
+    ),
+  toMatchGoldenSequence: (received: EmbraceDataRequest[], fileName: string) =>
+    matchGolden(
+      fileName,
+      received.map((request) => request.data),
+      (payload) =>
+        canonicalExportSequence(payload as Record<string, unknown>[]),
     ),
 });
 

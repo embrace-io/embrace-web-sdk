@@ -6,11 +6,12 @@
     "dev": "vite",
     "build": "npm run build:clean && npm run build:es2015",
     "build:clean": "emb-rm dist .sonda",
-    "build:es2015": "vite build && npm run process-sourcemaps",
-    "process-sourcemaps": "embrace-web-cli upload -a NOEMB -p ./dist/es2015 --no-upload"
+    "build:es2015": "vite build && vite build --config vite.golden.config.ts && npm run process-sourcemaps",
+    "process-sourcemaps": "embrace-web-cli upload -a NOEMB -p ./dist/es2015 --no-upload && embrace-web-cli upload -a NOEMB -p ./dist/golden --no-upload"
   },
   "dependencies": {
     "@embrace-io/web-sdk": "file:../../../../packages/web-sdk",
+    "@opentelemetry/api": ">=1.10.0 <1.11.0",
     "@opentelemetry/sdk-logs": "^3",
     "@opentelemetry/sdk-trace": "^3",
     "react": "^19",
