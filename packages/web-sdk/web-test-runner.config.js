@@ -31,6 +31,8 @@ export default {
   files: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
   plugins: [
     vitePlugin({
+      // Vite's `define` sets custom keys as globals from its client script in dev, which test pages do not load
+      oxc: { define: { __EMBRACE_SDK_LOADED_FROM_CDN__: 'false' } },
       optimizeDeps: {
         // Vite dependency optimization can cause flakiness in CI test runs, turn it off except for the specific modules
         // where we need to convert from cjs to esm

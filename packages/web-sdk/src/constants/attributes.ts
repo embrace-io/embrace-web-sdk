@@ -64,6 +64,8 @@ export const KEY_EMB_USER_SESSION_FOREGROUND_INACTIVITY_TIMEOUT_SECONDS =
 export const KEY_EMB_TAB_IS_TAB_ENGAGED = 'emb.is_tab_engaged';
 // Set to true on network spans for the SDK's own uploads to the Embrace backend.
 export const KEY_EMB_IS_EMBRACE_EXPORT = 'emb.is_embrace_export';
+// Set on the resource: true when the SDK runs from the CDN script tag bundle, false when it comes from the npm package.
+export const KEY_EMB_IS_SDK_LOADED_FROM_CDN = 'emb.is_sdk_loaded_from_cdn';
 
 export enum EMB_TYPES {
   SessionPart = 'ux.session_part',
