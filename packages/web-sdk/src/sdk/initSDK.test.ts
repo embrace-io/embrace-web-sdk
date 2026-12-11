@@ -1276,6 +1276,8 @@ describe('initSDK', () => {
         'emb.session_part_start_reason': 'init',
         'emb.session_part_end_reason': 'user_session_ended',
         'emb.cold_start': true,
+        'emb.is_visible': true,
+        'emb.is_focused': true,
         'emb.page_load': true,
         'emb.is_final_session_part': 1,
         'emb.user_session_termination_reason': 'manual',
@@ -2502,6 +2504,41 @@ describe('initSDK', () => {
       window.dispatchEvent(new Event('pageshow'));
 
       expect(perf.getZeroTime()).to.be.greaterThan(zeroTimeBefore);
+    });
+  });
+
+  describe('ignoreFocusForSessionParts', () => {
+    afterEach(() => {
+      sinon.restore();
+    });
+
+    it('starts a session part at init in an unfocused window', () => {
+      sinon.stub(document, 'hasFocus').returns(false);
+
+      const result = initSDK({
+        spanExporters: [spanExporter],
+        ignoreFocusForSessionParts: true,
+      });
+      if (!result) {
+        throw new Error('SDK failed to initialize');
+      }
+
+      void expect(
+        (result.session as UserSessionManagerInternal).getSessionPartId(),
+      ).to.not.be.null;
+    });
+
+    it('starts no session part at init in an unfocused window by default', () => {
+      sinon.stub(document, 'hasFocus').returns(false);
+
+      const result = initSDK({ spanExporters: [spanExporter] });
+      if (!result) {
+        throw new Error('SDK failed to initialize');
+      }
+
+      void expect(
+        (result.session as UserSessionManagerInternal).getSessionPartId(),
+      ).to.be.null;
     });
   });
 
