@@ -54,13 +54,29 @@ build_integration_image() {
   echo "Cleaning locally-built platform artifacts before image build..."
   find "${WORKSPACE}/tests/integration/platforms" -maxdepth 2 -name ".next" -type d \
     -exec rm -rf {} + 2>/dev/null || true
+  # Networks whose TLS inspection re-signs traffic with a corporate root need
+  # that root trusted by apt, curl and Node inside the image. Unset, this adds
+  # no flag and no Dockerfile line, like the mirror variables above.
+  local extra_ca_flags=() extra_ca_steps=""
+  if [[ -n "${E2E_EXTRA_CA_CERTS:-}" ]]; then
+    if [[ ! -f "${E2E_EXTRA_CA_CERTS}" ]]; then
+      echo "Error: E2E_EXTRA_CA_CERTS is not a file: ${E2E_EXTRA_CA_CERTS}" >&2
+      return 1
+    fi
+    extra_ca_flags=(--build-context "extra-ca=$(cd "$(dirname "${E2E_EXTRA_CA_CERTS}")" && pwd)")
+    extra_ca_steps="COPY --from=extra-ca $(basename "${E2E_EXTRA_CA_CERTS}") /usr/local/share/ca-certificates/e2e-extra-ca.crt
+RUN update-ca-certificates
+ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
+"
+  fi
   echo "Building integration image (${IMAGE_TAG})..."
   if ! podman build --platform "${PLATFORM}" \
     ${PROXY_BUILD_ARGS[@]+"${PROXY_BUILD_ARGS[@]}"} \
+    ${extra_ca_flags[@]+"${extra_ca_flags[@]}"} \
     -t "${IMAGE_TAG}" \
     -f - "${WORKSPACE}" <<DOCKERFILE
 FROM ${PLAYWRIGHT_IMAGE}
-${PROXY_DOCKERFILE_ARGS}WORKDIR /workspace
+${PROXY_DOCKERFILE_ARGS}${extra_ca_steps}WORKDIR /workspace
 COPY . .
 RUN mkdir -p /root/.cache && ln -sf /ms-playwright /root/.cache/ms-playwright
 # The image's Node is older than package.json requires. Installs the latest release of the required

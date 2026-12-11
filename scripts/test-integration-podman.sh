@@ -10,6 +10,12 @@
 # On Intel Macs it defaults to linux/amd64 to match CI.
 # Override with PLATFORM=linux/amd64 if you want to force amd64 emulation (requires QEMU, may be unstable):
 #   PLATFORM=linux/amd64 ./scripts/test-integration-podman.sh
+#
+# The Next.js platform builds are killed with SIGKILL in the default 2 GiB
+# podman machine. Give it more memory first:
+#   podman machine stop && podman machine set --memory 12288 && podman machine start
+#
+# Behind TLS inspection, set E2E_EXTRA_CA_CERTS (see DEVELOPING.md).
 
 set -euo pipefail
 
