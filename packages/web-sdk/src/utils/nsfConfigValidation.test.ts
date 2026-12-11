@@ -121,13 +121,13 @@ describe('nsfConfigValidation', () => {
         featureManager,
         registerGlobally: true,
         defaultInstrumentationConfig: {
-          '@opentelemetry/instrumentation-xml-http-request': { enabled: false },
-          '@opentelemetry/instrumentation-fetch': { enabled: false },
+          xhr: { enabled: false },
+          fetch: { enabled: false },
         },
       }),
     ).to.equal(false);
     expect(diag.getWarnLogs()).to.deep.equal([
-      "Network span forwarding cannot be used when both '@opentelemetry/instrumentation-xml-http-request' and '@opentelemetry/instrumentation-fetch' are turned off. Turning off network span forwarding.",
+      'Network span forwarding cannot be used when both the fetch and xhr instrumentations are turned off. Turning off network span forwarding.',
     ]);
   });
 
@@ -144,7 +144,7 @@ describe('nsfConfigValidation', () => {
         featureManager,
         registerGlobally: true,
         defaultInstrumentationConfig: {
-          '@opentelemetry/instrumentation-xml-http-request': { enabled: false },
+          xhr: { enabled: false },
         },
       }),
     ).to.equal(true);

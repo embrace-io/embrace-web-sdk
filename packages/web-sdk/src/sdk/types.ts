@@ -5,8 +5,8 @@ import type {
   TextMapPropagator,
 } from '@opentelemetry/api';
 import type { Instrumentation } from '@opentelemetry/browser-api';
-import type { FetchInstrumentationConfig } from '@opentelemetry/instrumentation-fetch';
-import type { XMLHttpRequestInstrumentationConfig } from '@opentelemetry/instrumentation-xml-http-request';
+import type { FetchInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/fetch';
+import type { XhrInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/xhr';
 import type { Resource } from '@opentelemetry/resources';
 import type {
   BatchLogRecordProcessor,
@@ -117,8 +117,8 @@ type BaseSDKInitConfig = {
    * instrumentations are supported here, built on any copy of `@opentelemetry/browser-api`. `initSDK` skips an
    * `@opentelemetry/instrumentation` instrumentation, which it recognizes by its `setTracerProvider()` method, without
    * changing it, and logs an error. The option type rejects one too. It skips an entry without an `enable()` method the
-   * same way. The default fetch and XHR instrumentations are `@opentelemetry/instrumentation` ones that the SDK builds
-   * and enables itself, so this does not apply to them; configure them through `defaultInstrumentationConfig`.
+   * same way. The SDK builds and enables the default fetch and XHR instrumentations itself; configure them through
+   * `defaultInstrumentationConfig`.
    *
    * **default**: []
    */
@@ -128,8 +128,8 @@ type BaseSDKInitConfig = {
 
   /**
    * propagator defines a custom context propagator, registered globally when `registerGlobally` is true and passed to
-   * `enable()` of every OpenTelemetry Browser instrumentation, including `instrumentations`, in both modes. The default
-   * fetch and XHR instrumentations use the global propagator. Setting it turns network span forwarding off
+   * `enable()` of every OpenTelemetry Browser instrumentation, including the default fetch and XHR ones and
+   * `instrumentations`, in both modes. Setting it turns network span forwarding off
    *
    * **default**: null
    */
@@ -407,6 +407,11 @@ interface NetworkInstrumentationArgs {
   ignoreUrls?: Array<string | RegExp>;
 }
 
+/** The options of a fetch or XHR instrumentation from `@opentelemetry/browser-instrumentation`. */
+export type NetworkInstrumentationConfig<
+  Config extends FetchInstrumentationConfig | XhrInstrumentationConfig,
+> = Config & DefaultInstrumentationEntry;
+
 /** The option every instrumentation entry of `defaultInstrumentationConfig` accepts. */
 export interface DefaultInstrumentationEntry {
   /** `false` leaves the instrumentation out. */
@@ -436,22 +441,11 @@ export interface DefaultInstrumentationConfig {
   'server-timing'?: DefaultInstrumentationEntry;
   'dom-state'?: DefaultInstrumentationEntry;
 
-  // Convenience to allow common config arguments for '@opentelemetry/instrumentation-fetch' and
-  // '@opentelemetry/instrumentation-xml-http-request' to be specified once
+  // Convenience to allow common config arguments for fetch and xhr to be specified once
   network?: NetworkInstrumentationArgs;
 
-  // enabled is the entry's switch, not upstream's: both are constructed with enabled: false and initSDK enables them
-  // once the providers exist.
-  '@opentelemetry/instrumentation-fetch'?: Omit<
-    FetchInstrumentationConfig,
-    'enabled'
-  > &
-    DefaultInstrumentationEntry;
-  '@opentelemetry/instrumentation-xml-http-request'?: Omit<
-    XMLHttpRequestInstrumentationConfig,
-    'enabled'
-  > &
-    DefaultInstrumentationEntry;
+  fetch?: NetworkInstrumentationConfig<FetchInstrumentationConfig>;
+  xhr?: NetworkInstrumentationConfig<XhrInstrumentationConfig>;
 
   'empty-root'?: EmptyRootInstrumentationArgs & DefaultInstrumentationEntry;
 }

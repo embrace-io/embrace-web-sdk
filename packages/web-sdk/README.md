@@ -253,7 +253,7 @@ initSDK({
   appID: 'YOUR_EMBRACE_APP_ID',
   appVersion: 'YOUR_APP_VERSION',
   defaultInstrumentationConfig: {
-    '@opentelemetry/instrumentation-fetch': { enabled: false },
+    fetch: { enabled: false },
     'web-vital': { reportSoftNavs: false },
   },
 });
@@ -279,7 +279,10 @@ initSDK({
 ```
 
 `initSDK` skips an instrumentation built on `@opentelemetry/instrumentation` and logs an error. It does not change the
-instrumentation, which enables itself when constructed and reports through the global providers.
+instrumentation, which enables itself when constructed and reports through the global providers. The default fetch and
+XHR instrumentations are the ones from
+[`@opentelemetry/browser-instrumentation`](https://www.npmjs.com/package/@opentelemetry/browser-instrumentation),
+configured through the `fetch` and `xhr` entries of `defaultInstrumentationConfig`.
 
 ## Custom exporters
 
@@ -470,13 +473,13 @@ initSDK({
   appID: 'YOUR_EMBRACE_APP_ID',
   appVersion: 'YOUR_APP_VERSION',
   defaultInstrumentationConfig: {
-    '@opentelemetry/instrumentation-fetch': {
+    fetch: {
       propagateTraceHeaderCorsUrls: [
         /example\.com/, // propagates for any CORS requests with URLs that match the regex
         'https://www.example.com/foo', // propagates for CORS requests to URLs that exactly match the string
       ],
     },
-    '@opentelemetry/instrumentation-xml-http-request': {
+    xhr: {
       propagateTraceHeaderCorsUrls: [
         /example\.com/, // propagates for any CORS requests with URLs that match the regex
         'https://www.example.com/foo', // propagates for CORS requests to URLs that exactly match the string
@@ -505,8 +508,8 @@ initSDK({
   propagator: myCustomPropagator,
   // 3. Turning both network instrumentations off
   defaultInstrumentationConfig: {
-    '@opentelemetry/instrumentation-fetch': { enabled: false },
-    '@opentelemetry/instrumentation-xml-http-request': { enabled: false },
+    fetch: { enabled: false },
+    xhr: { enabled: false },
   },
 });
 ```

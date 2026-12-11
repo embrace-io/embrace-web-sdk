@@ -1,7 +1,8 @@
 import type { Instrumentation } from '@opentelemetry/browser-api';
-import type { Instrumentation as OTelJSInstrumentation } from '@opentelemetry/instrumentation';
-import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
-import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request';
+import type { FetchInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/fetch';
+import { FetchInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/fetch';
+import type { XhrInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/xhr';
+import { XhrInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/xhr';
 import {
   ClicksInstrumentation,
   DOMStateInstrumentation,
@@ -22,18 +23,17 @@ import {
 import type {
   DefaultInstrumentationConfig,
   DefaultInstrumentationEntry,
+  NetworkInstrumentationConfig,
 } from './types.ts';
-
-type DefaultInstrumentation = Instrumentation | OTelJSInstrumentation;
 
 export const setupDefaultInstrumentations = (
   config: DefaultInstrumentationConfig = {},
-): DefaultInstrumentation[] => {
-  // Built before filtering: an Embrace constructor only stores config, and
-  // fetch and XHR are constructed with enabled: false below, so one whose entry
-  // has enabled: false is built and left out without patching or listening.
+): Instrumentation[] => {
+  // Built before filtering: a constructor only stores config, so one whose
+  // entry has enabled: false is built and left out without patching or
+  // listening.
   const instrumentations: Array<
-    [DefaultInstrumentationEntry | undefined, DefaultInstrumentation]
+    [DefaultInstrumentationEntry | undefined, Instrumentation]
   > = [
     [config.exception, new GlobalExceptionInstrumentation()],
     [config['click'], new ClicksInstrumentation(config['click'])],
@@ -58,30 +58,17 @@ export const setupDefaultInstrumentations = (
     [config['dom-state'], new DOMStateInstrumentation()],
     [config['navigation'], new NavigationInstrumentation(config['navigation'])],
     [config['server-timing'], new ServerTimingInstrumentation()],
-    // Upstream patches fetch and XHR in the constructor unless enabled is false; initSDK enables them once the providers exist.
-    // Upstream enable() never sets config.enabled, so it reads false for their lifetime.
     [
-      config['@opentelemetry/instrumentation-fetch'],
-      new FetchInstrumentation({
-        ...config['@opentelemetry/instrumentation-fetch'],
-        enabled: false,
-        ignoreUrls: [
-          ...(config['network']?.ignoreUrls ?? []),
-          ...(config['@opentelemetry/instrumentation-fetch']?.ignoreUrls ?? []),
-        ],
-      }),
+      config.fetch,
+      new FetchInstrumentation(
+        networkInstrumentationConfig(config.network, config.fetch),
+      ),
     ],
     [
-      config['@opentelemetry/instrumentation-xml-http-request'],
-      new XMLHttpRequestInstrumentation({
-        ...config['@opentelemetry/instrumentation-xml-http-request'],
-        enabled: false,
-        ignoreUrls: [
-          ...(config['network']?.ignoreUrls ?? []),
-          ...(config['@opentelemetry/instrumentation-xml-http-request']
-            ?.ignoreUrls ?? []),
-        ],
-      }),
+      config.xhr,
+      new XhrInstrumentation(
+        networkInstrumentationConfig(config.network, config.xhr),
+      ),
     ],
     [config['empty-root'], new EmptyRootInstrumentation(config['empty-root'])],
   ];
@@ -89,4 +76,25 @@ export const setupDefaultInstrumentations = (
   return instrumentations
     .filter(([entry]) => entry?.enabled !== false)
     .map(([, instrumentation]) => instrumentation);
+};
+
+// A propagateTraceHeaderCorsUrls that is not a list is dropped: the
+// instrumentations iterate it, so a string matches nothing and a RegExp
+// throws on every cross-origin request.
+export const networkInstrumentationConfig = <
+  Config extends FetchInstrumentationConfig | XhrInstrumentationConfig,
+>(
+  network: DefaultInstrumentationConfig['network'],
+  entry?: NetworkInstrumentationConfig<Config>,
+): Config => {
+  const { enabled, ignoreUrls, propagateTraceHeaderCorsUrls, ...options } =
+    entry ?? ({} as NetworkInstrumentationConfig<Config>);
+  const config = {
+    ...options,
+    ignoreUrls: [...(network?.ignoreUrls ?? []), ...(ignoreUrls ?? [])],
+  } as Config;
+  if (Array.isArray(propagateTraceHeaderCorsUrls)) {
+    config.propagateTraceHeaderCorsUrls = propagateTraceHeaderCorsUrls;
+  }
+  return config;
 };

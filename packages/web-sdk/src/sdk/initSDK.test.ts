@@ -19,9 +19,6 @@ import type {
 } from '@opentelemetry/browser-api';
 import { InstrumentationBase } from '@opentelemetry/browser-api';
 import { CompositePropagator } from '@opentelemetry/core';
-import { InstrumentationBase as OTelJSInstrumentationBase } from '@opentelemetry/instrumentation';
-import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
-import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import { InMemoryLogRecordExporter } from '@opentelemetry/sdk-logs';
 import type { ReadableSpan } from '@opentelemetry/sdk-trace';
@@ -598,11 +595,7 @@ describe('initSDK', () => {
         'soft-navigation',
       ];
     };
-    const enableSpies = [
-      sinon.spy(InstrumentationBase.prototype, 'enable'),
-      sinon.spy(FetchInstrumentation.prototype, 'enable'),
-      sinon.spy(XMLHttpRequestInstrumentation.prototype, 'enable'),
-    ];
+    const enableSpies = [sinon.spy(InstrumentationBase.prototype, 'enable')];
     const customInstrumentation = new FakeInstrumentation();
 
     try {
@@ -647,8 +640,8 @@ describe('initSDK', () => {
         'DOMStateInstrumentation',
         'NavigationInstrumentation',
         'ServerTimingInstrumentation',
-        '@opentelemetry/instrumentation-fetch',
-        '@opentelemetry/instrumentation-xml-http-request',
+        '@opentelemetry/browser-instrumentation/fetch',
+        '@opentelemetry/browser-instrumentation/xhr',
         'EmptyRootInstrumentation',
         'FakeInstrumentation',
       ]);
@@ -701,7 +694,7 @@ describe('initSDK', () => {
       instrumentations: [
         false,
         FakeInstrumentation,
-        [new XMLHttpRequestInstrumentation({ enabled: false })],
+        [new FakeInstrumentation()],
         laterInstrumentation,
       ] as unknown as Instrumentation[],
       defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
@@ -718,13 +711,13 @@ describe('initSDK', () => {
 
   it('should skip a user-supplied OTel JS instrumentation and enable later instrumentations', () => {
     const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
-    // enabled: false, so constructing it does not patch fetch
-    const otelJSInstrumentation = new FetchInstrumentation({ enabled: false });
-    const enableSpy = sinon.spy(otelJSInstrumentation, 'enable');
-    const setTracerProviderSpy = sinon.spy(
-      otelJSInstrumentation,
-      'setTracerProvider',
-    );
+    const otelJSInstrumentation = {
+      instrumentationName: '@opentelemetry/instrumentation-fetch',
+      enable: sinon.spy(),
+      disable: sinon.spy(),
+      isEnabled: () => false,
+      setTracerProvider: sinon.spy(),
+    };
     const laterInstrumentation = new FakeInstrumentation();
 
     const result = initSDK({
@@ -740,8 +733,8 @@ describe('initSDK', () => {
     });
 
     void expect(result).not.to.be.false;
-    void expect(enableSpy.called).to.be.false;
-    void expect(setTracerProviderSpy.called).to.be.false;
+    void expect(otelJSInstrumentation.enable.called).to.be.false;
+    void expect(otelJSInstrumentation.setTracerProvider.called).to.be.false;
     void expect(laterInstrumentation.isEnabled()).to.be.true;
     expect(diagLogger.messages('error')).to.deep.equal([
       'skipped @opentelemetry/instrumentation-fetch: built on @opentelemetry/instrumentation, not @opentelemetry/browser-api',
@@ -749,24 +742,30 @@ describe('initSDK', () => {
   });
 
   it('should leave a user-supplied OTel JS instrumentation as it is, reporting through the global providers', async () => {
-    // Not a field: the base constructor calls enable() before subclass fields initialize.
+    // The shape of an @opentelemetry/instrumentation InstrumentationBase: it enables itself when constructed and
+    // reports through the global tracer provider until setTracerProvider() is called.
     let active = false;
-    class SelfEnablingOTelJSInstrumentation extends OTelJSInstrumentationBase {
+    class SelfEnablingOTelJSInstrumentation {
+      public readonly instrumentationName = 'SelfEnablingOTelJSInstrumentation';
       public constructor() {
-        super('SelfEnablingOTelJSInstrumentation', '1.0.0', {});
+        this.enable();
       }
-      protected override init() {
-        return [];
-      }
-      public override enable(): void {
+      public enable(): void {
         active = true;
       }
-      public override disable(): void {
+      public disable(): void {
         active = false;
       }
+      public isEnabled(): boolean {
+        return active;
+      }
+      public setTracerProvider(): void {}
       public emit(): void {
         if (active) {
-          this.tracer.startSpan('self-enabling span').end();
+          trace
+            .getTracer(this.instrumentationName)
+            .startSpan('self-enabling span')
+            .end();
         }
       }
     }
@@ -1187,7 +1186,7 @@ describe('initSDK', () => {
         resource: resourceFromAttributes({ r1: 'my-resource-attr' }),
         defaultInstrumentationConfig: {
           // This instrumentation does its own patching of Fetch which interferes with our test stub
-          '@opentelemetry/instrumentation-fetch': { enabled: false },
+          fetch: { enabled: false },
           // Document load instrumentation generates a bunch of spans in this test environment
           'document-load': { enabled: false },
         },
@@ -1337,7 +1336,7 @@ describe('initSDK', () => {
           sdk_platform: 'my-custom-platform',
         }),
         defaultInstrumentationConfig: {
-          '@opentelemetry/instrumentation-fetch': { enabled: false },
+          fetch: { enabled: false },
           'document-load': { enabled: false },
         },
       });
@@ -1382,7 +1381,7 @@ describe('initSDK', () => {
         appVersion: 'my-app-version',
         defaultInstrumentationConfig: {
           // This instrumentation does its own patching of Fetch which interferes with our test stub
-          '@opentelemetry/instrumentation-fetch': { enabled: false },
+          fetch: { enabled: false },
           // Document load instrumentation generates a bunch of spans in this test environment
           'document-load': { enabled: false },
         },
@@ -1412,7 +1411,7 @@ describe('initSDK', () => {
         appVersion: 'my-app-version',
         defaultInstrumentationConfig: {
           // This instrumentation does its own patching of Fetch which interferes with our test stub
-          '@opentelemetry/instrumentation-fetch': { enabled: false },
+          fetch: { enabled: false },
           // Document load instrumentation generates a bunch of spans in this test environment
           'document-load': { enabled: false },
         },
@@ -1468,7 +1467,7 @@ describe('initSDK', () => {
         appVersion: 'my-app-version',
         defaultInstrumentationConfig: {
           // This instrumentation does its own patching of Fetch which interferes with our test stub
-          '@opentelemetry/instrumentation-fetch': { enabled: false },
+          fetch: { enabled: false },
           // Document load instrumentation generates a bunch of spans in this test environment
           'document-load': { enabled: false },
         },
@@ -1514,7 +1513,7 @@ describe('initSDK', () => {
         appVersion: 'my-app-version',
         defaultInstrumentationConfig: {
           // This instrumentation does its own patching of Fetch which interferes with our test stub
-          '@opentelemetry/instrumentation-fetch': { enabled: false },
+          fetch: { enabled: false },
           // Document load instrumentation generates a bunch of spans in this test environment
           'document-load': { enabled: false },
         },
@@ -1585,7 +1584,7 @@ describe('initSDK', () => {
         appVersion: 'my-app-version',
         defaultInstrumentationConfig: {
           // This instrumentation does its own patching of Fetch which interferes with our test stub
-          '@opentelemetry/instrumentation-fetch': { enabled: false },
+          fetch: { enabled: false },
           // Document load instrumentation generates a bunch of spans in this test environment
           'document-load': { enabled: false },
         },
@@ -1627,7 +1626,7 @@ describe('initSDK', () => {
         logExporters: [logExporter],
         defaultInstrumentationConfig: {
           // This instrumentation does its own patching of Fetch which interferes with our test stub
-          '@opentelemetry/instrumentation-fetch': { enabled: false },
+          fetch: { enabled: false },
           // These instrumentations generate entries in the test environment that interfere with assertions
           'document-load': { enabled: false },
           'dom-state': { enabled: false },
@@ -1706,7 +1705,7 @@ describe('initSDK', () => {
         logExporters: [logExporter],
         defaultInstrumentationConfig: {
           // This instrumentation does its own patching of Fetch which interferes with our test stub
-          '@opentelemetry/instrumentation-fetch': { enabled: false },
+          fetch: { enabled: false },
           // These instrumentations generate entries in the test environment that interfere with assertions
           'document-load': { enabled: false },
           'dom-state': { enabled: false },
@@ -1788,7 +1787,7 @@ describe('initSDK', () => {
         additionalQueryParamsToScrub: ['foo'],
         defaultInstrumentationConfig: {
           // This instrumentation does its own patching of Fetch which interferes with our test stub
-          '@opentelemetry/instrumentation-fetch': { enabled: false },
+          fetch: { enabled: false },
           // These instrumentations generate entries in the test environment that interfere with assertions
           'document-load': { enabled: false },
           'dom-state': { enabled: false },
@@ -1870,7 +1869,7 @@ describe('initSDK', () => {
         appVersion: 'my-app-version',
         defaultInstrumentationConfig: {
           // This instrumentation does its own patching of Fetch which interferes with our test stub
-          '@opentelemetry/instrumentation-fetch': { enabled: false },
+          fetch: { enabled: false },
           // Document load instrumentation generates a bunch of spans in this test environment
           'document-load': { enabled: false },
         },
@@ -1894,7 +1893,7 @@ describe('initSDK', () => {
         appID: 'abc12',
         defaultInstrumentationConfig: {
           // This instrumentation does its own patching of Fetch which interferes with our test stub
-          '@opentelemetry/instrumentation-fetch': { enabled: false },
+          fetch: { enabled: false },
           // Document load instrumentation generates a bunch of spans in this test environment
           'document-load': { enabled: false },
         },
@@ -1989,7 +1988,7 @@ describe('initSDK', () => {
         appID: 'abc12',
         appVersion: 'my-app-version',
         defaultInstrumentationConfig: {
-          '@opentelemetry/instrumentation-fetch': { enabled: false },
+          fetch: { enabled: false },
           'document-load': { enabled: false },
           'soft-navigation-performance': { enabled: false },
         },
@@ -2403,8 +2402,8 @@ describe('initSDK', () => {
         const exportedSpans = await getLastSessionExportedSpans(0, {
           name:
             test.networkType === 'fetch'
-              ? '@opentelemetry/instrumentation-fetch'
-              : '@opentelemetry/instrumentation-xml-http-request',
+              ? '@opentelemetry/browser-instrumentation/fetch'
+              : '@opentelemetry/browser-instrumentation/xhr',
           version: ANY_VERSION,
         });
         expect(exportedSpans).to.have.lengthOf(1);
@@ -2849,27 +2848,19 @@ describe('isolated instances', () => {
       throw new Error('SDK failed to initialize');
     }
 
-    // Upstream ends the span after a fixed wait for the resource timing entry.
-    // The stub's default response has no body on purpose: with one, upstream
-    // ends the span only after reading it, past the tick below.
-    const clock = sinon.useFakeTimers();
-    try {
-      await fetch('something');
-      clock.tick(1000);
-    } finally {
-      clock.restore();
-    }
+    // The stub's default response has no body on purpose: with one, the
+    // instrumentation ends the span only after reading it.
+    await fetch('something');
     await result.flush();
 
-    // The fetch instrumentation is constructed with enabled: false and started
-    // by registerInstrumentations once this instance's tracer provider is
-    // attached, so its spans record here rather than on the API's no-op tracer.
+    // enable() receives this instance's tracer provider, so the spans record
+    // here rather than on the API's no-op tracer.
     const fetchSpans = isolatedSpanExporter
       .getFinishedSpans()
       .filter(
         (span) =>
           span.instrumentationScope.name ===
-          '@opentelemetry/instrumentation-fetch',
+          '@opentelemetry/browser-instrumentation/fetch',
       );
     expect(fetchSpans).to.have.lengthOf(1);
     expect(fetchSpans[0].name).to.equal('GET');
