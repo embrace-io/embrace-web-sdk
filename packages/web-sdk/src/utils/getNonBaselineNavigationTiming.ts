@@ -5,7 +5,7 @@
  * - notRestoredReasons: Limited availability https://developer.mozilla.org/en-US/docs/Web/API/PerformanceNavigationTiming/notRestoredReasons
  */
 export type EmbracePerformanceNavigationTiming = PerformanceNavigationTiming & {
-  deliveryType?: 'cache' | '';
+  deliveryType?: 'cache' | 'navigational-prefetch' | '';
   renderBlockingStatus?: 'blocking' | 'non-blocking';
   notRestoredReasons?: { reasons?: { reason: string }[] } | null;
 };

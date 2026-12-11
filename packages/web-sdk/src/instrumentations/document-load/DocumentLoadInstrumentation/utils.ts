@@ -66,7 +66,7 @@ export const addSpanNetworkEvents = (
  * - renderBlockingStatus: no Safari support https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/renderBlockingStatus
  */
 export type EmbracePerformanceResourceTiming = PerformanceResourceTiming & {
-  deliveryType?: 'cache' | '';
+  deliveryType?: 'cache' | 'navigational-prefetch' | '';
   renderBlockingStatus?: 'blocking' | 'non-blocking';
 };
 
