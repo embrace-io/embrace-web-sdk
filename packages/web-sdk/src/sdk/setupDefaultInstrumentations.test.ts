@@ -3,9 +3,18 @@ import { diag } from '@opentelemetry/api';
 import type { FetchInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/fetch';
 import { FetchInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/fetch';
 import { XhrInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/xhr';
+import {
+  InMemorySpanExporter,
+  SimpleSpanProcessor,
+  TracerProvider,
+} from '@opentelemetry/sdk-trace';
 import * as chai from 'chai';
 import * as sinon from 'sinon';
-import { setupTestDiagLogger } from '../../tests/utils/index.ts';
+import {
+  fakeFetchInstall,
+  fakeFetchRestore,
+  setupTestDiagLogger,
+} from '../../tests/utils/index.ts';
 import {
   ClicksInstrumentation,
   DOMStateInstrumentation,
@@ -27,7 +36,10 @@ import {
   networkInstrumentationConfig,
   setupDefaultInstrumentations,
 } from './setupDefaultInstrumentations.ts';
-import type { DefaultInstrumentationConfig } from './types.ts';
+import type {
+  DefaultInstrumentationConfig,
+  NetworkInstrumentationConfig,
+} from './types.ts';
 
 const { expect } = chai;
 
@@ -47,32 +59,72 @@ describe('setupDefaultInstrumentations', () => {
       ).to.have.lengthOf(2);
     });
 
-    it('builds each one with its merged entry', () => {
-      const instrumentations = setupDefaultInstrumentations({
-        network: { ignoreUrls: [/network-pattern/] },
-        fetch: {
-          ignoreUrls: [/fetch-pattern/],
-          propagateTraceHeaderCorsUrls: ['https://a.test/'],
-        },
-        xhr: {
-          ignoreUrls: [/xhr-pattern/],
-          measureRequestSize: true,
-        },
+    describe('ignoreUrls', () => {
+      const exporter = new InMemorySpanExporter();
+      const tracerProvider = new TracerProvider({
+        spanProcessors: [new SimpleSpanProcessor({ exporter })],
       });
-      const configOf = (type: abstract new (...args: never[]) => object) =>
-        (
-          instrumentations.find((i) => i instanceof type) as unknown as {
-            _config: FetchInstrumentationConfig;
-          }
-        )._config;
+      const config: DefaultInstrumentationConfig = {
+        network: { ignoreUrls: [/\/ignored-by-network$/] },
+        fetch: { ignoreUrls: [/\/ignored-by-fetch$/] },
+        xhr: { ignoreUrls: [/\/ignored-by-xhr$/] },
+      };
 
-      expect(configOf(FetchInstrumentation)).to.deep.equal({
-        ignoreUrls: [/network-pattern/, /fetch-pattern/],
-        propagateTraceHeaderCorsUrls: ['https://a.test/'],
+      const build = <T>(type: abstract new (...args: never[]) => T) => {
+        const instance = setupDefaultInstrumentations(config).find(
+          (i) => i instanceof type,
+        );
+        expect(instance).to.be.instanceOf(type);
+        return instance as T;
+      };
+      const recordedUrls = () =>
+        exporter.getFinishedSpans().map((span) => span.attributes['url.full']);
+
+      afterEach(() => {
+        exporter.reset();
+        sinon.restore();
       });
-      expect(configOf(XhrInstrumentation)).to.deep.equal({
-        ignoreUrls: [/network-pattern/, /xhr-pattern/],
-        measureRequestSize: true,
+
+      it('skips a fetch matched by network.ignoreUrls or the fetch entry', async () => {
+        fakeFetchInstall();
+        const instrumentation = build(FetchInstrumentation);
+        instrumentation.enable({ tracerProvider });
+        try {
+          await fetch('/ignored-by-network');
+          await fetch('/ignored-by-fetch');
+          await fetch('/kept-by-fetch');
+        } finally {
+          instrumentation.disable();
+          fakeFetchRestore();
+        }
+
+        expect(recordedUrls()).to.deep.equal([
+          `${location.origin}/kept-by-fetch`,
+        ]);
+      });
+
+      it('skips an XHR matched by network.ignoreUrls or the xhr entry', () => {
+        sinon.stub(XMLHttpRequest.prototype, 'send');
+        const instrumentation = build(XhrInstrumentation);
+        instrumentation.enable({ tracerProvider });
+        try {
+          for (const path of [
+            '/ignored-by-network',
+            '/ignored-by-xhr',
+            '/kept-by-xhr',
+          ]) {
+            const request = new XMLHttpRequest();
+            request.open('GET', path);
+            request.send();
+            request.dispatchEvent(new Event('load'));
+          }
+        } finally {
+          instrumentation.disable();
+        }
+
+        expect(recordedUrls()).to.deep.equal([
+          `${location.origin}/kept-by-xhr`,
+        ]);
       });
     });
   });
@@ -114,6 +166,22 @@ describe('setupDefaultInstrumentations', () => {
       }
     });
 
+    it('builds every instrumentation when the config has omit or an @opentelemetry/instrumentation-* key, which the type rejects', () => {
+      const all = setupDefaultInstrumentations({});
+      const instrumentations = setupDefaultInstrumentations({
+        // @ts-expect-error: typed never
+        omit: new Set(['web-vital']),
+        // @ts-expect-error: typed never
+        '@opentelemetry/instrumentation-fetch': { enabled: false },
+        // @ts-expect-error: typed never
+        '@opentelemetry/instrumentation-xml-http-request': { enabled: false },
+      });
+
+      expect(instrumentations.map((i) => i.constructor)).to.deep.equal(
+        all.map((i) => i.constructor),
+      );
+    });
+
     it('keeps every instrumentation when an entry has only options', () => {
       const all = setupDefaultInstrumentations({});
       const configured = setupDefaultInstrumentations({
@@ -129,7 +197,7 @@ describe('setupDefaultInstrumentations', () => {
   });
 
   describe('xhr carrier', () => {
-    // Pins the upstream behaviour the setter fallback in
+    // Pins the upstream behavior the setter fallback in
     // EmbraceW3CTraceContextPropagator exists for. It fails on the
     // @opentelemetry/browser-instrumentation release that includes
     // https://github.com/open-telemetry/opentelemetry-browser/pull/609, which
@@ -173,24 +241,34 @@ describe('setupDefaultInstrumentations', () => {
           { ignoreUrls: [/network-pattern/] },
           { ignoreUrls: [/entry-pattern/] },
         ),
-      ).to.deep.equal({ ignoreUrls: [/network-pattern/, /entry-pattern/] });
+      ).to.deep.equal({
+        ignoreUrls: [/network-pattern/, /entry-pattern/],
+        propagateTraceHeaderCorsUrls: [],
+      });
     });
 
     it('uses only network.ignoreUrls when the entry has none', () => {
       expect(
         networkInstrumentationConfig({ ignoreUrls: [/network-only/] }, {}),
-      ).to.deep.equal({ ignoreUrls: [/network-only/] });
+      ).to.deep.equal({
+        ignoreUrls: [/network-only/],
+        propagateTraceHeaderCorsUrls: [],
+      });
     });
 
     it('uses only the entry ignoreUrls when network has none', () => {
       expect(
         networkInstrumentationConfig(undefined, { ignoreUrls: [/entry-only/] }),
-      ).to.deep.equal({ ignoreUrls: [/entry-only/] });
+      ).to.deep.equal({
+        ignoreUrls: [/entry-only/],
+        propagateTraceHeaderCorsUrls: [],
+      });
     });
 
     it('produces an empty ignoreUrls when neither is set', () => {
       expect(networkInstrumentationConfig(undefined, undefined)).to.deep.equal({
         ignoreUrls: [],
+        propagateTraceHeaderCorsUrls: [],
       });
     });
 
@@ -200,29 +278,84 @@ describe('setupDefaultInstrumentations', () => {
         networkInstrumentationConfig(undefined, {
           measureRequestSize: true,
           applyCustomAttributesOnSpan,
-          propagateTraceHeaderCorsUrls: [/example\.com/, 'https://a.test/'],
+          propagateTraceHeaderCorsUrls: [
+            /^https:\/\/example\.com\//,
+            'https://a.test/',
+          ],
         }),
       ).to.deep.equal({
         ignoreUrls: [],
         measureRequestSize: true,
         applyCustomAttributesOnSpan,
-        propagateTraceHeaderCorsUrls: [/example\.com/, 'https://a.test/'],
+        propagateTraceHeaderCorsUrls: [
+          /^https:\/\/example\.com\//,
+          'https://a.test/',
+        ],
       });
     });
 
-    it('drops a propagateTraceHeaderCorsUrls that is not a list', () => {
-      const single = (value: string | RegExp) =>
-        value as unknown as Array<string | RegExp>;
-      expect(
-        networkInstrumentationConfig(undefined, {
-          propagateTraceHeaderCorsUrls: single('https://a.test/'),
-        }),
-      ).to.deep.equal({ ignoreUrls: [] });
-      expect(
-        networkInstrumentationConfig(undefined, {
-          propagateTraceHeaderCorsUrls: single(/example\.com/),
-        }),
-      ).to.deep.equal({ ignoreUrls: [] });
+    describe('a single string or RegExp from JavaScript', () => {
+      const string = 'https://a.test/';
+      const regExp = /^https:\/\/a\.test\//;
+      const singleNetwork = (ignoreUrls: string | RegExp) =>
+        ({ ignoreUrls }) as unknown as DefaultInstrumentationConfig['network'];
+      const singleEntry = (entry: {
+        ignoreUrls?: string | RegExp;
+        propagateTraceHeaderCorsUrls?: string | RegExp;
+      }) =>
+        entry as unknown as NetworkInstrumentationConfig<FetchInstrumentationConfig>;
+
+      it('is wrapped in a list for propagateTraceHeaderCorsUrls', () => {
+        for (const single of [string, regExp]) {
+          expect(
+            networkInstrumentationConfig(
+              undefined,
+              singleEntry({ propagateTraceHeaderCorsUrls: single }),
+            ),
+          ).to.deep.equal({
+            ignoreUrls: [],
+            propagateTraceHeaderCorsUrls: [single],
+          });
+        }
+      });
+
+      it('is wrapped in a list for network.ignoreUrls', () => {
+        for (const single of [string, regExp]) {
+          expect(
+            networkInstrumentationConfig(singleNetwork(single), undefined),
+          ).to.deep.equal({
+            ignoreUrls: [single],
+            propagateTraceHeaderCorsUrls: [],
+          });
+        }
+      });
+
+      it('is wrapped in a list for the entry ignoreUrls', () => {
+        for (const single of [string, regExp]) {
+          expect(
+            networkInstrumentationConfig(
+              undefined,
+              singleEntry({ ignoreUrls: single }),
+            ),
+          ).to.deep.equal({
+            ignoreUrls: [single],
+            propagateTraceHeaderCorsUrls: [],
+          });
+        }
+      });
+
+      it('is left out when null', () => {
+        const nullValue = null as unknown as string;
+        expect(
+          networkInstrumentationConfig(
+            singleNetwork(nullValue),
+            singleEntry({
+              ignoreUrls: nullValue,
+              propagateTraceHeaderCorsUrls: nullValue,
+            }),
+          ),
+        ).to.deep.equal({ ignoreUrls: [], propagateTraceHeaderCorsUrls: [] });
+      });
     });
   });
 

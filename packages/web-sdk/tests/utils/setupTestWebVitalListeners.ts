@@ -27,7 +27,7 @@ export const installTestWebVitalListeners = () => {
       'listeners',
     )
     .get(() => listeners);
-  return { clsStub, fcpStub, lcpStub, inpStub, ttfbStub, listeners };
+  return { clsStub, fcpStub, lcpStub, inpStub, ttfbStub };
 };
 
 export const restoreTestWebVitalListeners = () => {

@@ -102,8 +102,8 @@ type BaseSDKInitConfig = {
   appVersion?: string;
 
   /**
-   * defaultInstrumentationConfig passes options to the default instrumentations by Embrace, or turns some of them off.
-   * Only some default instrumentations support configuration.
+   * defaultInstrumentationConfig passes options to the instrumentations `initSDK` sets up, and turns any of them off
+   * with `enabled: false`.
    *
    * **default**: undefined
    */
@@ -407,7 +407,7 @@ interface NetworkInstrumentationArgs {
   ignoreUrls?: Array<string | RegExp>;
 }
 
-/** The options of a fetch or XHR instrumentation from `@opentelemetry/browser-instrumentation`. */
+/** The `fetch` or `xhr` entry: the instrumentation's options from `@opentelemetry/browser-instrumentation` plus `enabled`. */
 export type NetworkInstrumentationConfig<
   Config extends FetchInstrumentationConfig | XhrInstrumentationConfig,
 > = Config & DefaultInstrumentationEntry;
@@ -448,6 +448,13 @@ export interface DefaultInstrumentationConfig {
   xhr?: NetworkInstrumentationConfig<XhrInstrumentationConfig>;
 
   'empty-root'?: EmptyRootInstrumentationArgs & DefaultInstrumentationEntry;
+
+  /** Set `enabled: false` on the entry of the instrumentation to leave out. */
+  omit?: never;
+  /** Use the `fetch` entry. */
+  '@opentelemetry/instrumentation-fetch'?: never;
+  /** Use the `xhr` entry. */
+  '@opentelemetry/instrumentation-xml-http-request'?: never;
 }
 
 export interface SDKRegistryManager {
