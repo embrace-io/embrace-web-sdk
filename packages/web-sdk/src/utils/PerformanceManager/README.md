@@ -452,7 +452,7 @@ part's recorded end.
 | MaxScrollDepthInstrumentation | log timestamp`getNow()`; otherwise pixels, percent, booleans                                                  |
 | EmptyRootInstrumentation      | none — span event uses OTel's default "now"                                                                   |
 | NavigationInstrumentation     | route spans start/end at `getNow()`, which is genuinely when the route change occurs                          |
-| Fetch and XHR                 | none — the `@opentelemetry/browser-instrumentation` spans start and end at OTel's default "now"               |
+| Fetch and XHR                 | none — no explicit start or end: the SDK's `Date.now()` default start, then OTel's default end                |
 
 ## Managers and internals
 

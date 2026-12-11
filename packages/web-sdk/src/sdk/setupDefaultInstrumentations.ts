@@ -78,9 +78,16 @@ export const setupDefaultInstrumentations = (
     .map(([, instrumentation]) => instrumentation);
 };
 
-// A propagateTraceHeaderCorsUrls that is not a list is dropped: the
-// instrumentations iterate it, so a string matches nothing and a RegExp
-// throws on every cross-origin request.
+const toList = <T>(value: T | T[] | null | undefined): T[] =>
+  value === undefined || value === null
+    ? []
+    : Array.isArray(value)
+      ? value
+      : [value];
+
+// The option types are lists, but a JavaScript caller can pass one string or
+// RegExp, and the instrumentations iterate both options with for...of: a single
+// string matches nothing and a single RegExp throws.
 export const networkInstrumentationConfig = <
   Config extends FetchInstrumentationConfig | XhrInstrumentationConfig,
 >(
@@ -89,12 +96,9 @@ export const networkInstrumentationConfig = <
 ): Config => {
   const { enabled, ignoreUrls, propagateTraceHeaderCorsUrls, ...options } =
     entry ?? ({} as NetworkInstrumentationConfig<Config>);
-  const config = {
+  return {
     ...options,
-    ignoreUrls: [...(network?.ignoreUrls ?? []), ...(ignoreUrls ?? [])],
+    ignoreUrls: [...toList(network?.ignoreUrls), ...toList(ignoreUrls)],
+    propagateTraceHeaderCorsUrls: toList(propagateTraceHeaderCorsUrls),
   } as Config;
-  if (Array.isArray(propagateTraceHeaderCorsUrls)) {
-    config.propagateTraceHeaderCorsUrls = propagateTraceHeaderCorsUrls;
-  }
-  return config;
 };

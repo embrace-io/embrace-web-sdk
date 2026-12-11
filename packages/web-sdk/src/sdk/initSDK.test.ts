@@ -211,6 +211,22 @@ const WEB_VITAL_AND_DOCUMENT_LOAD_OFF = {
   'document-load': { enabled: false },
 };
 
+// Off where a test reads the SDK's own requests off the fetch stub or counts
+// exported spans: the fetch instrumentation wraps the stub, and document-load
+// emits one span per resource entry on the harness page.
+const FETCH_AND_DOCUMENT_LOAD_OFF = {
+  fetch: { enabled: false },
+  'document-load': { enabled: false },
+};
+
+const createHeaderPropagator = (): TextMapPropagator => ({
+  inject: (_activeContext, carrier, setter) => {
+    setter.set(carrier, 'x-custom-trace', 'on');
+  },
+  extract: (activeContext) => activeContext,
+  fields: () => ['x-custom-trace'],
+});
+
 describe('initSDK', () => {
   let spanExporter: InMemorySpanExporter;
   let logExporter: InMemoryLogRecordExporter;
@@ -1052,6 +1068,21 @@ describe('initSDK', () => {
     void expect(inject.calledOnce).to.be.true;
   });
 
+  it('should inject the provided propagator headers through the fetch instrumentation', async () => {
+    const result = initSDK({
+      spanExporters: [spanExporter],
+      propagator: createHeaderPropagator(),
+      defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
+    });
+    void expect(result).not.to.be.false;
+
+    await fetch('something');
+
+    const headers = (fetchStub.lastCall.args[1] as RequestInit)
+      .headers as Headers;
+    expect([...headers.entries()]).to.deep.equal([['x-custom-trace', 'on']]);
+  });
+
   it('should not initialize on restricted protocols', () => {
     const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
     const result = initSDK({
@@ -1160,12 +1191,7 @@ describe('initSDK', () => {
         appID: 'abc12',
         appVersion: 'my-app-version',
         resource: resourceFromAttributes({ r1: 'my-resource-attr' }),
-        defaultInstrumentationConfig: {
-          // This instrumentation does its own patching of Fetch which interferes with our test stub
-          fetch: { enabled: false },
-          // Document load instrumentation generates a bunch of spans in this test environment
-          'document-load': { enabled: false },
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -1312,10 +1338,7 @@ describe('initSDK', () => {
           app_framework: 99,
           sdk_platform: 'my-custom-platform',
         }),
-        defaultInstrumentationConfig: {
-          fetch: { enabled: false },
-          'document-load': { enabled: false },
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -1356,12 +1379,7 @@ describe('initSDK', () => {
       const result = initSDK({
         appID: 'abc12',
         appVersion: 'my-app-version',
-        defaultInstrumentationConfig: {
-          // This instrumentation does its own patching of Fetch which interferes with our test stub
-          fetch: { enabled: false },
-          // Document load instrumentation generates a bunch of spans in this test environment
-          'document-load': { enabled: false },
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -1386,12 +1404,7 @@ describe('initSDK', () => {
       const result = initSDK({
         appID: 'abc12',
         appVersion: 'my-app-version',
-        defaultInstrumentationConfig: {
-          // This instrumentation does its own patching of Fetch which interferes with our test stub
-          fetch: { enabled: false },
-          // Document load instrumentation generates a bunch of spans in this test environment
-          'document-load': { enabled: false },
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -1442,12 +1455,7 @@ describe('initSDK', () => {
       const result = initSDK({
         appID: 'abc12',
         appVersion: 'my-app-version',
-        defaultInstrumentationConfig: {
-          // This instrumentation does its own patching of Fetch which interferes with our test stub
-          fetch: { enabled: false },
-          // Document load instrumentation generates a bunch of spans in this test environment
-          'document-load': { enabled: false },
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -1488,12 +1496,7 @@ describe('initSDK', () => {
       const result = initSDK({
         appID: 'abc12',
         appVersion: 'my-app-version',
-        defaultInstrumentationConfig: {
-          // This instrumentation does its own patching of Fetch which interferes with our test stub
-          fetch: { enabled: false },
-          // Document load instrumentation generates a bunch of spans in this test environment
-          'document-load': { enabled: false },
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -1559,12 +1562,7 @@ describe('initSDK', () => {
       const result = initSDK({
         appID: 'abc12',
         appVersion: 'my-app-version',
-        defaultInstrumentationConfig: {
-          // This instrumentation does its own patching of Fetch which interferes with our test stub
-          fetch: { enabled: false },
-          // Document load instrumentation generates a bunch of spans in this test environment
-          'document-load': { enabled: false },
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -1602,10 +1600,8 @@ describe('initSDK', () => {
         appVersion: 'my-app-version',
         logExporters: [logExporter],
         defaultInstrumentationConfig: {
-          // This instrumentation does its own patching of Fetch which interferes with our test stub
-          fetch: { enabled: false },
+          ...FETCH_AND_DOCUMENT_LOAD_OFF,
           // These instrumentations generate entries in the test environment that interfere with assertions
-          'document-load': { enabled: false },
           'dom-state': { enabled: false },
           loaf: { enabled: false },
           'web-vital': { enabled: false },
@@ -1681,10 +1677,8 @@ describe('initSDK', () => {
         enableDefaultAttributeScrubbing: false,
         logExporters: [logExporter],
         defaultInstrumentationConfig: {
-          // This instrumentation does its own patching of Fetch which interferes with our test stub
-          fetch: { enabled: false },
+          ...FETCH_AND_DOCUMENT_LOAD_OFF,
           // These instrumentations generate entries in the test environment that interfere with assertions
-          'document-load': { enabled: false },
           'dom-state': { enabled: false },
           loaf: { enabled: false },
           'web-vital': { enabled: false },
@@ -1763,10 +1757,8 @@ describe('initSDK', () => {
         ],
         additionalQueryParamsToScrub: ['foo'],
         defaultInstrumentationConfig: {
-          // This instrumentation does its own patching of Fetch which interferes with our test stub
-          fetch: { enabled: false },
+          ...FETCH_AND_DOCUMENT_LOAD_OFF,
           // These instrumentations generate entries in the test environment that interfere with assertions
-          'document-load': { enabled: false },
           'dom-state': { enabled: false },
           loaf: { enabled: false },
           'web-vital': { enabled: false },
@@ -1844,12 +1836,7 @@ describe('initSDK', () => {
       const result = initSDK({
         appID: 'abc12',
         appVersion: 'my-app-version',
-        defaultInstrumentationConfig: {
-          // This instrumentation does its own patching of Fetch which interferes with our test stub
-          fetch: { enabled: false },
-          // Document load instrumentation generates a bunch of spans in this test environment
-          'document-load': { enabled: false },
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -1868,12 +1855,7 @@ describe('initSDK', () => {
 
       const result = initSDK({
         appID: 'abc12',
-        defaultInstrumentationConfig: {
-          // This instrumentation does its own patching of Fetch which interferes with our test stub
-          fetch: { enabled: false },
-          // Document load instrumentation generates a bunch of spans in this test environment
-          'document-load': { enabled: false },
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -1962,8 +1944,7 @@ describe('initSDK', () => {
         appID: 'abc12',
         appVersion: 'my-app-version',
         defaultInstrumentationConfig: {
-          fetch: { enabled: false },
-          'document-load': { enabled: false },
+          ...FETCH_AND_DOCUMENT_LOAD_OFF,
           'soft-navigation-performance': { enabled: false },
         },
       });
@@ -2351,7 +2332,6 @@ describe('initSDK', () => {
         const sentHeaders: [string, string][] = [];
         if (test.networkType === 'fetch') {
           await fetch('something');
-          clock.tick(1000);
 
           const headers = (fetchStub.lastCall.args[1] as RequestInit)
             .headers as Headers;
@@ -2362,7 +2342,6 @@ describe('initSDK', () => {
           req.open('GET', 'something', true);
           req.send();
           req.dispatchEvent(new ProgressEvent('load'));
-          clock.tick(1000);
 
           sentHeaders.push(...setHeaderStub.args);
         }
@@ -2503,13 +2482,14 @@ describe('initSDK', () => {
 describe('isolated instances', () => {
   let spanExporter: InMemorySpanExporter;
   let logExporter: InMemoryLogRecordExporter;
+  let fetchStub: SinonStub;
 
   beforeEach(() => {
     spanExporter = new InMemorySpanExporter();
     logExporter = new InMemoryLogRecordExporter();
     localStorage.clear();
     sessionStorage.clear();
-    fakeFetchInstall();
+    fetchStub = fakeFetchInstall();
   });
 
   afterEach(() => {
@@ -2838,6 +2818,47 @@ describe('isolated instances', () => {
       );
     expect(fetchSpans).to.have.lengthOf(1);
     expect(fetchSpans[0].name).to.equal('GET');
+  });
+
+  it('should inject the provided propagator headers through the fetch instrumentation under registerGlobally: false', async () => {
+    const result = initSDK({
+      spanExporters: [spanExporter],
+      propagator: createHeaderPropagator(),
+      registerGlobally: false,
+      defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
+    });
+    void expect(result).not.to.be.false;
+
+    await fetch('something');
+
+    const headers = (fetchStub.lastCall.args[1] as RequestInit)
+      .headers as Headers;
+    expect([...headers.entries()]).to.deep.equal([['x-custom-trace', 'on']]);
+  });
+
+  it('should inject the provided propagator headers through the xhr instrumentation under registerGlobally: false', () => {
+    const sendStub = sinon.stub(window.XMLHttpRequest.prototype, 'send');
+    try {
+      const result = initSDK({
+        spanExporters: [spanExporter],
+        propagator: createHeaderPropagator(),
+        registerGlobally: false,
+        defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
+      });
+      void expect(result).not.to.be.false;
+
+      const request = new XMLHttpRequest();
+      const setRequestHeaderStub = sinon.stub(request, 'setRequestHeader');
+      request.open('GET', 'something', true);
+      request.send();
+      request.dispatchEvent(new ProgressEvent('load'));
+
+      expect(setRequestHeaderStub.args).to.deep.equal([
+        ['x-custom-trace', 'on'],
+      ]);
+    } finally {
+      sendStub.restore();
+    }
   });
 
   it('should export the document load spans for an isolated instance', async () => {

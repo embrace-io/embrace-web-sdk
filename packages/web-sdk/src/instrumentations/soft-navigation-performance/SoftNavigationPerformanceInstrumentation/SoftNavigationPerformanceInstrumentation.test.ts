@@ -629,6 +629,25 @@ describe('SoftNavigationPerformanceInstrumentation — polyfill', () => {
     instrumentation.disable();
   });
 
+  it('stays off when the Navigation API is absent and only event entries are supported', () => {
+    stubNavigationApi(undefined);
+    const diagLogger = setupTestDiagLogger({
+      namespace: 'SoftNavigationPerformanceInstrumentation',
+    });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
+    instrumentation.enable({ perf, limitManager });
+
+    void expect(instrumentation.isEnabled()).to.be.false;
+    expect(eventObserverCallback).to.be.null;
+    expect(currentEntryChangeListeners).to.have.length(0);
+    expect(diagLogger.messages('error')).to.deep.equal([]);
+    expect(diagLogger.messages('debug')).to.deep.equal([
+      'not supported, so this instrumentation stays off: neither soft-navigation entries nor the Navigation API and event entries are supported',
+    ]);
+
+    instrumentation.disable();
+  });
+
   it('emits a polyfill span when a click entry matches a pending navigation', () => {
     const instrumentation = new SoftNavigationPerformanceInstrumentation();
     instrumentation.enable({ perf, limitManager });

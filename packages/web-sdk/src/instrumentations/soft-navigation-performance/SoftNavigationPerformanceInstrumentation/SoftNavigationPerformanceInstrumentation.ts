@@ -56,10 +56,10 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
   private _observer: PerformanceObserver | null = null;
   private _eventObserver: PerformanceObserver | null = null;
   private _pendingNavigations: PendingNavigation[] = [];
-  private _polyfillNavigation: Navigation | undefined = undefined;
+  private _navigation: Navigation | undefined = undefined;
 
   private readonly _handleCurrentEntryChange = (event: Event): void => {
-    const url = this.navigationApi?.currentEntry?.url;
+    const url = this._navigation?.currentEntry?.url;
     if (!url) {
       this._diag.debug('currententrychange fired with no URL, skipping');
       return;
@@ -80,8 +80,7 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
     return supportsSoftNavigation((window as NavigationHost).navigation);
   }
 
-  // lib.dom types window.navigation as always present; NavigationHost makes it
-  // optional for the browsers without the Navigation API. Tests override this.
+  // Tests override this getter.
   protected get navigationApi(): Navigation | undefined {
     return (window as NavigationHost).navigation;
   }
@@ -93,14 +92,14 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
         'NotSupportedError',
       );
     }
-    this._polyfillNavigation = isEntryTypeSupported('soft-navigation')
+    this._navigation = isEntryTypeSupported('soft-navigation')
       ? undefined
       : this.navigationApi;
   }
 
   protected override _onEnable(): void {
-    if (this._polyfillNavigation) {
-      this._enablePolyfill(this._polyfillNavigation);
+    if (this._navigation) {
+      this._enablePolyfill(this._navigation);
     } else {
       this._enableNative();
     }
@@ -150,7 +149,7 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
       this._eventObserver = null;
     }
 
-    this.navigationApi?.removeEventListener(
+    this._navigation?.removeEventListener(
       'currententrychange',
       this._handleCurrentEntryChange,
     );

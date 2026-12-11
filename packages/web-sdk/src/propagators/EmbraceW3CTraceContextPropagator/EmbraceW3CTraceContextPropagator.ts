@@ -9,33 +9,32 @@ export class EmbraceW3CTraceContextPropagator extends W3CTraceContextPropagator 
     carrier: unknown,
     setter: TextMapSetter,
   ) {
-    // W3CTraceContextPropagator injects nothing without a span either.
-    const span = trace.getSpan(context);
-    if (!span) {
-      return;
-    }
     // The traceparent is taken from the setter instead of read back from the
     // carrier because XhrInstrumentation passes the XMLHttpRequest, which
     // exposes no request headers, until
     // https://github.com/open-telemetry/opentelemetry-browser/pull/609 ships.
     // The "xhr carrier" test in setupDefaultInstrumentations.test.ts fails on
     // the release that includes it: bump the dependency and read the carrier.
-    let traceparent: string | undefined;
+    let injected: string | undefined;
     super.inject(context, carrier, {
       set: (target, key, value) => {
         setter.set(target, key, value);
         if (key === 'traceparent') {
-          traceparent = value;
+          injected = value;
         }
       },
     });
-    // Headers.set() drops the header silently under the request-no-cors guard,
-    // so a Headers carrier is read back to record only what the request sends.
-    if (carrier instanceof Headers) {
-      traceparent = carrier.get('traceparent') ?? undefined;
-    }
+    // A Request built with mode no-cors drops traceparent from its Headers
+    // silently, so a Headers carrier is read back and only a header the Request
+    // kept is recorded. For fetch(url, init) the stock FetchInstrumentation
+    // injects into a fresh Headers before the browser builds the no-cors
+    // Request, so that case still records a header the browser drops.
+    const traceparent =
+      carrier instanceof Headers ? carrier.get('traceparent') : injected;
     if (traceparent) {
-      span.setAttribute(KEY_EMB_W3C_TRACEPARENT, traceparent);
+      trace
+        .getSpan(context)
+        ?.setAttribute(KEY_EMB_W3C_TRACEPARENT, traceparent);
     }
   }
 }
