@@ -4,7 +4,7 @@
  *
  * Additional PerformanceResourceTiming attributes collected:
  * - browser.resource_timing.initiator_type
- * - browser.resource_timing.decoded_body_size, http.response.body.size, http.response.size
+ * - browser.resource_timing.transfer_size, browser.resource_timing.encoded_body_size, browser.resource_timing.decoded_body_size
  * - http.response.delivery_type (newly available)
  * - browser.resource_timing.render_blocking_status (no Safari support)
  * - http.response.status_code (no Safari support)
@@ -30,8 +30,6 @@ import {
 import { TRACE_PARENT_HEADER } from '@opentelemetry/core';
 import { ATTR_HTTP_RESPONSE_STATUS_CODE } from '@opentelemetry/semantic-conventions';
 import {
-  ATTR_HTTP_RESPONSE_BODY_SIZE,
-  ATTR_HTTP_RESPONSE_SIZE,
   ATTR_URL_FULL,
   ATTR_USER_AGENT_ORIGINAL,
 } from '@opentelemetry/semantic-conventions/incubating';
@@ -76,6 +74,10 @@ const ROOT_SPAN_TIMING_MARKS = [
 // PerformanceResourceTiming attribute names
 const ATTR_HTTP_RESPONSE_DELIVERY_TYPE = 'http.response.delivery_type';
 // https://github.com/open-telemetry/semantic-conventions-client-side/blob/main/model/browser/attributes.yaml
+const ATTR_BROWSER_RESOURCE_TIMING_TRANSFER_SIZE =
+  'browser.resource_timing.transfer_size';
+const ATTR_BROWSER_RESOURCE_TIMING_ENCODED_BODY_SIZE =
+  'browser.resource_timing.encoded_body_size';
 const ATTR_BROWSER_RESOURCE_TIMING_DECODED_BODY_SIZE =
   'browser.resource_timing.decoded_body_size';
 const ATTR_BROWSER_RESOURCE_TIMING_INITIATOR_TYPE =
@@ -357,8 +359,9 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
     /* eslint-enable baseline-js/use-baseline */
 
     span.setAttributes({
-      [ATTR_HTTP_RESPONSE_SIZE]: resource.transferSize,
-      [ATTR_HTTP_RESPONSE_BODY_SIZE]: resource.encodedBodySize,
+      [ATTR_BROWSER_RESOURCE_TIMING_TRANSFER_SIZE]: resource.transferSize,
+      [ATTR_BROWSER_RESOURCE_TIMING_ENCODED_BODY_SIZE]:
+        resource.encodedBodySize,
       [ATTR_BROWSER_RESOURCE_TIMING_DECODED_BODY_SIZE]:
         resource.decodedBodySize,
     });

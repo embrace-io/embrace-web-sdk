@@ -53,15 +53,17 @@ The `instrumentations` option of `initSDK` uses the `Instrumentation` interface 
 
 ### Renamed and removed resource fetch attributes
 
-The document fetch and resource fetch spans use the [client-side semantic conventions](https://github.com/open-telemetry/semantic-conventions-client-side/blob/main/docs/attributes/browser.md) names for three attributes. The values do not change.
+The document fetch and resource fetch spans use the [client-side semantic conventions](https://github.com/open-telemetry/semantic-conventions-client-side/blob/main/docs/attributes/browser.md) names for five attributes. The values do not change.
 
 | Removed                               | Replacement                                      |
 | ------------------------------------- | ------------------------------------------------ |
 | `http.request.initiator_type`         | `browser.resource_timing.initiator_type`         |
+| `http.response.size`                  | `browser.resource_timing.transfer_size`          |
+| `http.response.body.size`             | `browser.resource_timing.encoded_body_size`      |
 | `http.response.decoded_body_size`     | `browser.resource_timing.decoded_body_size`      |
 | `http.request.render_blocking_status` | `browser.resource_timing.render_blocking_status` |
 
-The spans no longer set `http.response_content_length` and `http.response_content_length_uncompressed`. Read `http.response.body.size` and `browser.resource_timing.decoded_body_size` instead, which carry the same values. 2.x set `http.response_content_length_uncompressed` only when it differed from `http.response_content_length`, while `browser.resource_timing.decoded_body_size` is always set.
+The spans no longer set `http.response_content_length` and `http.response_content_length_uncompressed`. Read `browser.resource_timing.encoded_body_size` and `browser.resource_timing.decoded_body_size` instead, which carry the same values. 2.x set `http.response_content_length_uncompressed` only when it differed from `http.response_content_length`, while `browser.resource_timing.decoded_body_size` is always set.
 
 ### Removed `session` methods
 
