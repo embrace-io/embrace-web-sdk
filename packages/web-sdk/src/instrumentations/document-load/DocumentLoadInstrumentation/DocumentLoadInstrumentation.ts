@@ -5,8 +5,8 @@
  * Additional PerformanceResourceTiming attributes collected:
  * - browser.resource_timing.initiator_type
  * - browser.resource_timing.decoded_body_size, http.response.body.size, http.response.size
- * - delivery_type (Chromium only)
- * - browser.resource_timing.render_blocking_status (Chromium only)
+ * - http.response.delivery_type (newly available)
+ * - browser.resource_timing.render_blocking_status (no Safari support)
  * - http.response.status_code (no Safari support)
  *
  * Custom diagnostic attributes added to identify resource loading issues:
@@ -430,7 +430,7 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
   private _isCacheValidated(
     resource: EmbracePerformanceResourceTiming,
   ): boolean {
-    // deliveryType is Chromium only, so an engine without it never reads 'cache'.
+    // An engine without deliveryType never reads 'cache'.
     // eslint-disable-next-line baseline-js/use-baseline -- deliveryType is newly available, not widely available; read optionally
     return resource.transferSize === 300 && resource.deliveryType !== 'cache';
   }

@@ -1,7 +1,7 @@
 /**
- * Adds browser features not yet in TypeScript's DOM lib (as of Oct 2025):
- * - deliveryType: Chromium only (experimental) https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/deliveryType
- * - renderBlockingStatus: Chromium only https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/renderBlockingStatus
+ * Adds browser features missing from the TypeScript 6.0 DOM lib:
+ * - deliveryType: newly available https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/deliveryType
+ * - renderBlockingStatus: no Safari support https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/renderBlockingStatus
  * - notRestoredReasons: Limited availability https://developer.mozilla.org/en-US/docs/Web/API/PerformanceNavigationTiming/notRestoredReasons
  */
 export type EmbracePerformanceNavigationTiming = PerformanceNavigationTiming & {
