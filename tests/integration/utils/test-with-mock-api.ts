@@ -360,6 +360,20 @@ const goldenPathOf = (fileName: string): string => {
   return path.join(GOLDEN_DIR, fileName);
 };
 
+// Reading and handling ENOENT, rather than checking for the file first, leaves
+// no window for the file to change between the check and the read.
+const readGolden = (filePath: string): string | undefined => {
+  try {
+    return fs.readFileSync(filePath, 'utf-8');
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      return undefined;
+    }
+
+    throw error;
+  }
+};
+
 // Goldens keep the raw payload so they stay readable; both sides are reduced
 // to their canonical form only for the comparison.
 const matchGolden = (
@@ -368,8 +382,9 @@ const matchGolden = (
   canonicalize: (payload: unknown) => Canonical,
 ) => {
   const filePath = goldenPathOf(fileName);
+  const golden = readGolden(filePath);
 
-  if (!fs.existsSync(filePath)) {
+  if (golden === undefined) {
     if (!shouldUpdateGolden) {
       return {
         pass: false,
@@ -378,7 +393,10 @@ const matchGolden = (
       };
     }
 
-    fs.writeFileSync(filePath, JSON.stringify(received, null, 2));
+    // 'wx' fails if another test created the file after the read.
+    fs.writeFileSync(filePath, JSON.stringify(received, null, 2), {
+      flag: 'wx',
+    });
 
     return {
       pass: true,
@@ -386,9 +404,7 @@ const matchGolden = (
     };
   }
 
-  const expectedCanonical = canonicalize(
-    JSON.parse(fs.readFileSync(filePath, 'utf-8')) as unknown,
-  );
+  const expectedCanonical = canonicalize(JSON.parse(golden) as unknown);
   const receivedCanonical = canonicalize(received);
 
   if (isDeepStrictEqual(receivedCanonical, expectedCanonical)) {
