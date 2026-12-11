@@ -253,12 +253,14 @@ initSDK({
   appID: 'YOUR_EMBRACE_APP_ID',
   appVersion: 'YOUR_APP_VERSION',
   defaultInstrumentationConfig: {
-    omit: new Set(['@opentelemetry/instrumentation-fetch']),
+    '@opentelemetry/instrumentation-fetch': { enabled: false },
+    'web-vital': { reportSoftNavs: false },
   },
 });
 ```
 
-View the type definition for `defaultInstrumentationConfig` to see the full set of configuration options.
+Every instrumentation entry accepts `enabled: false`, which leaves that instrumentation out. View the type
+definition for `defaultInstrumentationConfig` to see the full set of configuration options.
 
 For more advanced customization you can also include additional instrumentations. Each one must be an OpenTelemetry
 Browser instrumentation that extends `InstrumentationBase` from
@@ -501,12 +503,10 @@ initSDK({
   registerGlobally: false,
   // 2. Providing a custom propagator
   propagator: myCustomPropagator,
-  // 3. Omitting both network instrumentations
+  // 3. Turning both network instrumentations off
   defaultInstrumentationConfig: {
-    omit: new Set([
-      '@opentelemetry/instrumentation-fetch',
-      '@opentelemetry/instrumentation-xml-http-request',
-    ]),
+    '@opentelemetry/instrumentation-fetch': { enabled: false },
+    '@opentelemetry/instrumentation-xml-http-request': { enabled: false },
   },
 });
 ```

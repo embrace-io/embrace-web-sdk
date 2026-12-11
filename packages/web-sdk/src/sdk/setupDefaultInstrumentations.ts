@@ -19,73 +19,49 @@ import {
   UserTimingInstrumentation,
   WebVitalsInstrumentation,
 } from '../instrumentations/index.ts';
-import type { DefaultInstrumentationConfig } from './types.ts';
+import type {
+  DefaultInstrumentationConfig,
+  DefaultInstrumentationEntry,
+} from './types.ts';
+
+type DefaultInstrumentation = Instrumentation | OTelJSInstrumentation;
 
 export const setupDefaultInstrumentations = (
   config: DefaultInstrumentationConfig = {},
-): Array<Instrumentation | OTelJSInstrumentation> => {
-  const instrumentations: Array<Instrumentation | OTelJSInstrumentation> = [];
-
-  if (!config.omit?.has('exception')) {
-    instrumentations.push(new GlobalExceptionInstrumentation());
-  }
-
-  if (!config.omit?.has('click')) {
-    instrumentations.push(new ClicksInstrumentation(config['click']));
-  }
-
-  if (!config.omit?.has('rage-click')) {
-    instrumentations.push(new RageClickInstrumentation());
-  }
-
-  if (!config.omit?.has('max-scroll-depth')) {
-    instrumentations.push(new MaxScrollDepthInstrumentation());
-  }
-
-  if (!config.omit?.has('first-interaction')) {
-    instrumentations.push(new FirstInteractionInstrumentation());
-  }
-
-  if (!config.omit?.has('web-vital')) {
-    instrumentations.push(new WebVitalsInstrumentation(config['web-vital']));
-  }
-
-  if (!config.omit?.has('loaf')) {
-    instrumentations.push(new LoafInstrumentation());
-  }
-
-  if (!config.omit?.has('user-timing')) {
-    instrumentations.push(new UserTimingInstrumentation(config['user-timing']));
-  }
-
-  if (!config.omit?.has('element-timing')) {
-    instrumentations.push(new ElementTimingInstrumentation());
-  }
-
-  if (!config.omit?.has('soft-navigation-performance')) {
-    instrumentations.push(new SoftNavigationPerformanceInstrumentation());
-  }
-
-  if (!config.omit?.has('document-load')) {
-    instrumentations.push(
+): DefaultInstrumentation[] => {
+  // Built before filtering: an Embrace constructor only stores config, and
+  // fetch and XHR are constructed with enabled: false below, so one whose entry
+  // has enabled: false is built and left out without patching or listening.
+  const instrumentations: Array<
+    [DefaultInstrumentationEntry | undefined, DefaultInstrumentation]
+  > = [
+    [config.exception, new GlobalExceptionInstrumentation()],
+    [config['click'], new ClicksInstrumentation(config['click'])],
+    [config['rage-click'], new RageClickInstrumentation()],
+    [config['max-scroll-depth'], new MaxScrollDepthInstrumentation()],
+    [config['first-interaction'], new FirstInteractionInstrumentation()],
+    [config['web-vital'], new WebVitalsInstrumentation(config['web-vital'])],
+    [config.loaf, new LoafInstrumentation()],
+    [
+      config['user-timing'],
+      new UserTimingInstrumentation(config['user-timing']),
+    ],
+    [config['element-timing'], new ElementTimingInstrumentation()],
+    [
+      config['soft-navigation-performance'],
+      new SoftNavigationPerformanceInstrumentation(),
+    ],
+    [
+      config['document-load'],
       new DocumentLoadInstrumentation(config['document-load']),
-    );
-  }
-
-  if (!config.omit?.has('dom-state')) {
-    instrumentations.push(new DOMStateInstrumentation());
-  }
-
-  instrumentations.push(new NavigationInstrumentation(config['navigation']));
-
-  if (!config.omit?.has('server-timing')) {
-    instrumentations.push(new ServerTimingInstrumentation());
-  }
-
-  // Upstream patches fetch and XHR in the constructor unless enabled is false; initSDK enables them once the providers exist.
-  // Upstream enable() never sets config.enabled, so it reads false for their lifetime.
-  if (!config.omit?.has('@opentelemetry/instrumentation-fetch')) {
-    instrumentations.push(
+    ],
+    [config['dom-state'], new DOMStateInstrumentation()],
+    [config['navigation'], new NavigationInstrumentation(config['navigation'])],
+    [config['server-timing'], new ServerTimingInstrumentation()],
+    // Upstream patches fetch and XHR in the constructor unless enabled is false; initSDK enables them once the providers exist.
+    // Upstream enable() never sets config.enabled, so it reads false for their lifetime.
+    [
+      config['@opentelemetry/instrumentation-fetch'],
       new FetchInstrumentation({
         ...config['@opentelemetry/instrumentation-fetch'],
         enabled: false,
@@ -94,11 +70,9 @@ export const setupDefaultInstrumentations = (
           ...(config['@opentelemetry/instrumentation-fetch']?.ignoreUrls ?? []),
         ],
       }),
-    );
-  }
-
-  if (!config.omit?.has('@opentelemetry/instrumentation-xml-http-request')) {
-    instrumentations.push(
+    ],
+    [
+      config['@opentelemetry/instrumentation-xml-http-request'],
       new XMLHttpRequestInstrumentation({
         ...config['@opentelemetry/instrumentation-xml-http-request'],
         enabled: false,
@@ -108,14 +82,11 @@ export const setupDefaultInstrumentations = (
             ?.ignoreUrls ?? []),
         ],
       }),
-    );
-  }
+    ],
+    [config['empty-root'], new EmptyRootInstrumentation(config['empty-root'])],
+  ];
 
-  if (config['empty-root']) {
-    instrumentations.push(
-      new EmptyRootInstrumentation({ ...config['empty-root'] }),
-    );
-  }
-
-  return instrumentations;
+  return instrumentations
+    .filter(([entry]) => entry?.enabled !== false)
+    .map(([, instrumentation]) => instrumentation);
 };

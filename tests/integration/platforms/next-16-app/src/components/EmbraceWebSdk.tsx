@@ -15,7 +15,7 @@ export const sdkControl = initSDK({
   // Disabled until integration testing golden file generation is made more consistent across environments
   useDocumentTitleAsPageLabel: false,
   defaultInstrumentationConfig: {
-    omit: new Set(['loaf']),
+    loaf: { enabled: false },
     'user-timing': { allowedEntries: [] },
   },
 });

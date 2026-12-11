@@ -108,7 +108,7 @@ describe('nsfConfigValidation', () => {
     ]);
   });
 
-  it('should warn when the xhr and fetch instrumentations are omitted', () => {
+  it('should warn when the fetch and xhr instrumentations are turned off', () => {
     const featureManager = new EmbraceSDKFeaturesManager({
       dynamicConfigManager: TEST_DYNAMIC_CONFIG_MANAGER,
       deviceId: SAMPLED_UUID,
@@ -121,19 +121,17 @@ describe('nsfConfigValidation', () => {
         featureManager,
         registerGlobally: true,
         defaultInstrumentationConfig: {
-          omit: new Set([
-            '@opentelemetry/instrumentation-xml-http-request',
-            '@opentelemetry/instrumentation-fetch',
-          ]),
+          '@opentelemetry/instrumentation-xml-http-request': { enabled: false },
+          '@opentelemetry/instrumentation-fetch': { enabled: false },
         },
       }),
     ).to.equal(false);
     expect(diag.getWarnLogs()).to.deep.equal([
-      "Network span forwarding cannot be used when both '@opentelemetry/instrumentation-xml-http-request' and '@opentelemetry/instrumentation-fetch' are omitted. Turning off network span forwarding.",
+      "Network span forwarding cannot be used when both '@opentelemetry/instrumentation-xml-http-request' and '@opentelemetry/instrumentation-fetch' are turned off. Turning off network span forwarding.",
     ]);
   });
 
-  it('should consider the configuration valid when only one of the network instrumentations is omitted', () => {
+  it('should consider the configuration valid when only one of the network instrumentations is turned off', () => {
     const featureManager = new EmbraceSDKFeaturesManager({
       dynamicConfigManager: TEST_DYNAMIC_CONFIG_MANAGER,
       deviceId: SAMPLED_UUID,
@@ -146,7 +144,7 @@ describe('nsfConfigValidation', () => {
         featureManager,
         registerGlobally: true,
         defaultInstrumentationConfig: {
-          omit: new Set(['@opentelemetry/instrumentation-xml-http-request']),
+          '@opentelemetry/instrumentation-xml-http-request': { enabled: false },
         },
       }),
     ).to.equal(true);
