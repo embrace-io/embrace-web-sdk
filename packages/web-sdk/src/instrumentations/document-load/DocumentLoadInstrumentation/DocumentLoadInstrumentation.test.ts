@@ -515,6 +515,8 @@ describe('DocumentLoad Instrumentation', () => {
             'responseEnd',
           ],
         );
+        const loadSpan = exporter.getFinishedSpans()[1];
+        assert.strictEqual(loadSpan.events[0]?.name, 'fetchStart');
         done();
       });
     });

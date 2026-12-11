@@ -210,11 +210,13 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
 
       if (!this._ignoreNetworkEvents) {
         for (const name of ROOT_SPAN_TIMING_MARKS) {
+          // The navigation starts at time origin, so a coarsened fetchStart can be a real 0
           addSpanNetworkEvent(
             rootSpan,
             this.perf,
             name,
             navigationTiming[name],
+            name !== 'fetchStart',
           );
         }
       }
