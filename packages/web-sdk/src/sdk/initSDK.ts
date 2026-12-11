@@ -281,6 +281,11 @@ export const initSDK = (
           embraceDataURL,
           userID: enduserPseudoID,
         }),
+        // The built-in hide flush registers in this constructor, before the
+        // user session manager's listener, so it would run before the part
+        // ends and miss the logs its end listeners emit. initSDK adds its own
+        // flush once the instrumentations are enabled.
+        disableAutoFlushOnDocumentHide: true,
       });
     }
 
@@ -401,6 +406,21 @@ export const initSDK = (
           e,
         );
       }
+    }
+
+    // Replaces the Embrace log processor's disabled hide flush. Added after
+    // the document listeners that emit on hide: the user session manager's
+    // (added in setTracerProvider) ends the part, whose end listeners emit
+    // their logs, and any an instrumentation adds in enable. Those logs have
+    // to be buffered before this flush takes them.
+    if (embraceLogProcessor) {
+      window.document.addEventListener('visibilitychange', () => {
+        if (window.document.visibilityState === 'hidden') {
+          embraceLogProcessor.forceFlush().catch((error: unknown) => {
+            diagLogger.warn('failed to flush logs on visibilitychange', error);
+          });
+        }
+      });
     }
 
     diagLogger.info('successfully initialized the SDK');
