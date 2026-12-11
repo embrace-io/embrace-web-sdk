@@ -19,14 +19,10 @@ import {
   UserTimingInstrumentation,
   WebVitalsInstrumentation,
 } from '../instrumentations/index.ts';
-import type {
-  DefaultInstrumentationConfig,
-  SetupDefaultInstrumentationsArgs,
-} from './types.ts';
+import type { DefaultInstrumentationConfig } from './types.ts';
 
 export const setupDefaultInstrumentations = (
   config: DefaultInstrumentationConfig = {},
-  { signalBuffer }: SetupDefaultInstrumentationsArgs,
 ): Array<Instrumentation | OTelJSInstrumentation> => {
   const instrumentations: Array<Instrumentation | OTelJSInstrumentation> = [];
 
@@ -67,12 +63,7 @@ export const setupDefaultInstrumentations = (
   }
 
   if (!config.omit?.has('soft-navigation-performance')) {
-    instrumentations.push(
-      new SoftNavigationPerformanceInstrumentation({
-        signalBuffer,
-        ...config['soft-navigation-performance'],
-      }),
-    );
+    instrumentations.push(new SoftNavigationPerformanceInstrumentation());
   }
 
   if (!config.omit?.has('document-load')) {

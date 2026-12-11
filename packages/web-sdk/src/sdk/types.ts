@@ -28,9 +28,8 @@ import type {
   DocumentLoadInstrumentationArgs,
   EmptyRootInstrumentationArgs,
   NavigationInstrumentationArgs,
-  SoftNavigationPerformanceInstrumentationArgs,
   UserTimingInstrumentationArgs,
-  WebVitalsInstrumentationConfig,
+  WebVitalsInstrumentationArgs,
 } from '../instrumentations/index.ts';
 import type {
   LimitManagerInternal,
@@ -425,10 +424,6 @@ interface NetworkInstrumentationArgs {
   ignoreUrls?: Array<string | RegExp>;
 }
 
-export interface SetupDefaultInstrumentationsArgs {
-  signalBuffer?: SignalBuffer;
-}
-
 /**
  * Use `omit` to turn a default instrumentation off. No entry accepts `enabled`:
  * initSDK enables every included instrumentation.
@@ -436,9 +431,8 @@ export interface SetupDefaultInstrumentationsArgs {
 export interface DefaultInstrumentationConfig {
   omit?: Set<OptionalInstrumentations>;
   click?: ClicksInstrumentationArgs;
-  'web-vital'?: WebVitalsInstrumentationConfig;
+  'web-vital'?: WebVitalsInstrumentationArgs;
   'user-timing'?: UserTimingInstrumentationArgs;
-  'soft-navigation-performance'?: SoftNavigationPerformanceInstrumentationArgs;
   'document-load'?: DocumentLoadInstrumentationArgs;
   navigation?: NavigationInstrumentationArgs;
 

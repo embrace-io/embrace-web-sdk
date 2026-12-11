@@ -1,7 +1,6 @@
 /* eslint-disable baseline-js/use-baseline */
 import type { NavigationHost } from '../../../common/index.ts';
 import { KEY_BROWSER_URL_FULL } from '../../../constants/index.ts';
-import type { SignalBuffer } from '../../../processors/utils/SignalBuffer.ts';
 import {
   createPerformanceObserver,
   isEntryTypeSupported,
@@ -22,10 +21,7 @@ import {
   SOFT_NAVIGATION_SOURCES,
   SOFT_NAVIGATION_SPAN_NAME,
 } from './constants.ts';
-import type {
-  PerformanceSoftNavigationTiming,
-  SoftNavigationPerformanceInstrumentationArgs,
-} from './types.ts';
+import type { PerformanceSoftNavigationTiming } from './types.ts';
 
 /**
  * Returns the click entry whose processing window contains the given navigation
@@ -49,16 +45,21 @@ const PENDING_NAVIGATION_TTL_MS = 60_000;
 
 type PendingNavigation = { timestamp: number; url: string };
 
+/** Whether soft navigations can be observed natively or through the given Navigation API and event timing. */
+export const supportsSoftNavigation = (
+  navigation: Navigation | undefined,
+): boolean =>
+  isEntryTypeSupported('soft-navigation') ||
+  (Boolean(navigation) && isEntryTypeSupported('event'));
+
 export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumentationBase {
   private _observer: PerformanceObserver | null = null;
   private _eventObserver: PerformanceObserver | null = null;
   private _pendingNavigations: PendingNavigation[] = [];
   private _polyfillNavigation: Navigation | undefined = undefined;
-  private readonly _navigationHost: NavigationHost;
-  private readonly _signalBuffer: SignalBuffer | undefined;
 
   private readonly _handleCurrentEntryChange = (event: Event): void => {
-    const url = this._navigationHost.navigation?.currentEntry?.url;
+    const url = this.navigationApi?.currentEntry?.url;
     if (!url) {
       this._diag.debug('currententrychange fired with no URL, skipping');
       return;
@@ -67,35 +68,26 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
     this._pendingNavigations.push({ timestamp: event.timeStamp, url });
   };
 
-  public constructor({
-    navigationHost = window as NavigationHost,
-    signalBuffer,
-  }: SoftNavigationPerformanceInstrumentationArgs = {}) {
+  public constructor() {
     super({
       instrumentationName: 'SoftNavigationPerformanceInstrumentation',
       instrumentationVersion: '1.0.0',
     });
-
-    this._navigationHost = navigationHost;
-    this._signalBuffer = signalBuffer;
   }
 
   /** Whether this browser reports soft navigations, natively or through the Navigation API and event timing. */
-  public static isSupported(
-    navigationHost: NavigationHost = window as NavigationHost,
-  ): boolean {
-    return (
-      isEntryTypeSupported('soft-navigation') ||
-      (Boolean(navigationHost.navigation) && isEntryTypeSupported('event'))
-    );
+  public static isSupported(): boolean {
+    return supportsSoftNavigation((window as NavigationHost).navigation);
+  }
+
+  // lib.dom types window.navigation as always present; NavigationHost makes it
+  // optional for the browsers without the Navigation API. Tests override this.
+  protected get navigationApi(): Navigation | undefined {
+    return (window as NavigationHost).navigation;
   }
 
   protected override _init(): void {
-    if (
-      !SoftNavigationPerformanceInstrumentation.isSupported(
-        this._navigationHost,
-      )
-    ) {
+    if (!supportsSoftNavigation(this.navigationApi)) {
       throw new DOMException(
         'neither soft-navigation entries nor the Navigation API and event entries are supported',
         'NotSupportedError',
@@ -103,7 +95,7 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
     }
     this._polyfillNavigation = isEntryTypeSupported('soft-navigation')
       ? undefined
-      : this._navigationHost.navigation;
+      : this.navigationApi;
   }
 
   protected override _onEnable(): void {
@@ -158,7 +150,7 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
       this._eventObserver = null;
     }
 
-    this._navigationHost.navigation?.removeEventListener(
+    this.navigationApi?.removeEventListener(
       'currententrychange',
       this._handleCurrentEntryChange,
     );
@@ -172,15 +164,12 @@ export class SoftNavigationPerformanceInstrumentation extends EmbraceInstrumenta
     startTimeEpochMillis: number,
     endTimeEpochMillis: number,
   ): Record<string, string[]> {
-    if (!this._signalBuffer) {
+    if (!this.signalBuffer) {
       return {};
     }
 
     const { spanIds, spanTypes, logIds, logTypes } =
-      this._signalBuffer.collectWindow(
-        startTimeEpochMillis,
-        endTimeEpochMillis,
-      );
+      this.signalBuffer.collectWindow(startTimeEpochMillis, endTimeEpochMillis);
 
     return {
       [KEY_EMB_SOFT_NAVIGATION_SPAN_IDS]: spanIds,

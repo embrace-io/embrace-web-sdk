@@ -1,4 +1,1 @@
-export {
-  SoftNavigationPerformanceInstrumentation,
-  type SoftNavigationPerformanceInstrumentationArgs,
-} from './SoftNavigationPerformanceInstrumentation/index.ts';
+export { SoftNavigationPerformanceInstrumentation } from './SoftNavigationPerformanceInstrumentation/index.ts';

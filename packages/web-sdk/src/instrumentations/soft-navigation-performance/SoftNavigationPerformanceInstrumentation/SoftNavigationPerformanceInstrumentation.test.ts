@@ -16,10 +16,28 @@ import { SignalBuffer } from '../../../processors/utils/SignalBuffer.ts';
 import {
   getNavigationEventTrigger,
   SoftNavigationPerformanceInstrumentation,
+  supportsSoftNavigation,
 } from './SoftNavigationPerformanceInstrumentation.ts';
 import type { PerformanceSoftNavigationTiming } from './types.ts';
 
 const { expect } = chai;
+
+let navigationApiStub: sinon.SinonStub | undefined;
+const stubNavigationApi = (navigation: Navigation | undefined) => {
+  navigationApiStub?.restore();
+  navigationApiStub = sinon
+    .stub(
+      SoftNavigationPerformanceInstrumentation.prototype as unknown as {
+        navigationApi: Navigation | undefined;
+      },
+      'navigationApi',
+    )
+    .get(() => navigation);
+};
+const restoreNavigationApi = () => {
+  navigationApiStub?.restore();
+  navigationApiStub = undefined;
+};
 
 let spanExporter: InMemorySpanExporter;
 
@@ -168,6 +186,7 @@ describe('SoftNavigationPerformanceInstrumentation', () => {
   });
 
   afterEach(() => {
+    restoreNavigationApi();
     diag.disable();
     (globalThis as Record<string, unknown>)['PerformanceObserver'] =
       originalPerformanceObserver;
@@ -238,10 +257,8 @@ describe('SoftNavigationPerformanceInstrumentation', () => {
 
   it('stamps span_ids and log_ids collected from the signal buffer for its window', () => {
     const signalBuffer = new SignalBuffer();
-    const instrumentation = new SoftNavigationPerformanceInstrumentation({
-      signalBuffer,
-    });
-    instrumentation.enable({ perf, limitManager });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
+    instrumentation.enable({ perf, limitManager, signalBuffer });
 
     signalBuffer.record({
       kind: 'span',
@@ -282,10 +299,8 @@ describe('SoftNavigationPerformanceInstrumentation', () => {
 
   it('stamps an empty type when a correlated signal has no emb.type', () => {
     const signalBuffer = new SignalBuffer();
-    const instrumentation = new SoftNavigationPerformanceInstrumentation({
-      signalBuffer,
-    });
-    instrumentation.enable({ perf, limitManager });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
+    instrumentation.enable({ perf, limitManager, signalBuffer });
 
     signalBuffer.record({
       kind: 'span',
@@ -305,10 +320,8 @@ describe('SoftNavigationPerformanceInstrumentation', () => {
 
   it('stamps empty arrays when the signal buffer has no matches in the window', () => {
     const signalBuffer = new SignalBuffer();
-    const instrumentation = new SoftNavigationPerformanceInstrumentation({
-      signalBuffer,
-    });
-    instrumentation.enable({ perf, limitManager });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
+    instrumentation.enable({ perf, limitManager, signalBuffer });
 
     triggerEntries([makeEntry({ startTime: 200, duration: 50 })]);
 
@@ -494,6 +507,7 @@ describe('SoftNavigationPerformanceInstrumentation.isSupported', () => {
   });
 
   afterEach(() => {
+    restoreNavigationApi();
     (globalThis as Record<string, unknown>)['PerformanceObserver'] =
       originalPerformanceObserver;
   });
@@ -508,33 +522,21 @@ describe('SoftNavigationPerformanceInstrumentation.isSupported', () => {
   it('returns true when event entries and the Navigation API are supported', () => {
     stubSupportedEntryTypes(['event']);
 
-    void expect(
-      SoftNavigationPerformanceInstrumentation.isSupported({
-        navigation: mockNavigation as unknown as Navigation,
-        location: { href: 'https://example.com', pathname: '/' },
-      }),
-    ).to.be.true;
+    void expect(supportsSoftNavigation(mockNavigation as unknown as Navigation))
+      .to.be.true;
   });
 
   it('returns false when event entries are supported but the Navigation API is not', () => {
     stubSupportedEntryTypes(['event']);
 
-    void expect(
-      SoftNavigationPerformanceInstrumentation.isSupported({
-        location: { href: 'https://example.com', pathname: '/' },
-      }),
-    ).to.be.false;
+    void expect(supportsSoftNavigation(undefined)).to.be.false;
   });
 
   it('returns false when event entries are supported but the host navigation is null', () => {
     stubSupportedEntryTypes(['event']);
 
-    void expect(
-      SoftNavigationPerformanceInstrumentation.isSupported({
-        navigation: null as unknown as Navigation,
-        location: { href: 'https://example.com', pathname: '/' },
-      }),
-    ).to.be.false;
+    void expect(supportsSoftNavigation(null as unknown as Navigation)).to.be
+      .false;
   });
 
   it('returns false when neither entry type is supported', () => {
@@ -604,9 +606,11 @@ describe('SoftNavigationPerformanceInstrumentation — polyfill', () => {
 
     (globalThis as Record<string, unknown>)['PerformanceObserver'] =
       MockPolyfillPerformanceObserver;
+    stubNavigationApi(mockNavigation as unknown as Navigation);
   });
 
   afterEach(() => {
+    restoreNavigationApi();
     diag.disable();
     (globalThis as Record<string, unknown>)['PerformanceObserver'] =
       originalPerformanceObserver;
@@ -614,12 +618,7 @@ describe('SoftNavigationPerformanceInstrumentation — polyfill', () => {
   });
 
   it('enables the polyfill when soft-navigation is not supported but Navigation API and event type are available', () => {
-    const instrumentation = new SoftNavigationPerformanceInstrumentation({
-      navigationHost: {
-        navigation: mockNavigation as unknown as Navigation,
-        location: { href: 'https://example.com', pathname: '/' },
-      },
-    });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
     instrumentation.enable({ perf, limitManager });
 
     expect(eventObserveOptions).to.deep.include({
@@ -633,12 +632,7 @@ describe('SoftNavigationPerformanceInstrumentation — polyfill', () => {
   });
 
   it('emits a polyfill span when a click entry matches a pending navigation', () => {
-    const instrumentation = new SoftNavigationPerformanceInstrumentation({
-      navigationHost: {
-        navigation: mockNavigation as unknown as Navigation,
-        location: { href: 'https://example.com', pathname: '/' },
-      },
-    });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
     instrumentation.enable({ perf, limitManager });
 
     // Simulate: user clicks at t=100, navigation commits at t=150
@@ -666,14 +660,8 @@ describe('SoftNavigationPerformanceInstrumentation — polyfill', () => {
 
   it('stamps span_ids and log_ids collected from the signal buffer for its window', () => {
     const signalBuffer = new SignalBuffer();
-    const instrumentation = new SoftNavigationPerformanceInstrumentation({
-      signalBuffer,
-      navigationHost: {
-        navigation: mockNavigation as unknown as Navigation,
-        location: { href: 'https://example.com', pathname: '/' },
-      },
-    });
-    instrumentation.enable({ perf, limitManager });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
+    instrumentation.enable({ perf, limitManager, signalBuffer });
 
     // Click window is [100, 150] (navigation commits at t=150 below).
     signalBuffer.record({
@@ -717,12 +705,7 @@ describe('SoftNavigationPerformanceInstrumentation — polyfill', () => {
   });
 
   it('span start is at click startTime and end is at navigation commit', () => {
-    const instrumentation = new SoftNavigationPerformanceInstrumentation({
-      navigationHost: {
-        navigation: mockNavigation as unknown as Navigation,
-        location: { href: 'https://example.com', pathname: '/' },
-      },
-    });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
     instrumentation.enable({ perf, limitManager });
 
     clock.tick(150);
@@ -737,12 +720,7 @@ describe('SoftNavigationPerformanceInstrumentation — polyfill', () => {
   });
 
   it('does not emit a span when no click entry matches the navigation timestamp', () => {
-    const instrumentation = new SoftNavigationPerformanceInstrumentation({
-      navigationHost: {
-        navigation: mockNavigation as unknown as Navigation,
-        location: { href: 'https://example.com', pathname: '/' },
-      },
-    });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
     instrumentation.enable({ perf, limitManager });
 
     clock.tick(500);
@@ -760,12 +738,7 @@ describe('SoftNavigationPerformanceInstrumentation — polyfill', () => {
     const diagLogger = setupTestDiagLogger({
       namespace: 'SoftNavigationPerformanceInstrumentation',
     });
-    const instrumentation = new SoftNavigationPerformanceInstrumentation({
-      navigationHost: {
-        navigation: mockNavigation as unknown as Navigation,
-        location: { href: 'https://example.com', pathname: '/' },
-      },
-    });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
     instrumentation.enable({ perf, limitManager });
 
     mockNavigation.currentEntry = null;
@@ -783,12 +756,7 @@ describe('SoftNavigationPerformanceInstrumentation — polyfill', () => {
   });
 
   it('prunes pending navigations older than 60 s when a click entry arrives', () => {
-    const instrumentation = new SoftNavigationPerformanceInstrumentation({
-      navigationHost: {
-        navigation: mockNavigation as unknown as Navigation,
-        location: { href: 'https://example.com', pathname: '/' },
-      },
-    });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
     instrumentation.enable({ perf, limitManager });
 
     // Navigation at t=0 (will be older than 60 s by the time the click arrives).
@@ -819,12 +787,7 @@ describe('SoftNavigationPerformanceInstrumentation — polyfill', () => {
   });
 
   it('omits interaction_id when it is 0', () => {
-    const instrumentation = new SoftNavigationPerformanceInstrumentation({
-      navigationHost: {
-        navigation: mockNavigation as unknown as Navigation,
-        location: { href: 'https://example.com', pathname: '/' },
-      },
-    });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
     instrumentation.enable({ perf, limitManager });
 
     clock.tick(150);
@@ -843,12 +806,7 @@ describe('SoftNavigationPerformanceInstrumentation — polyfill', () => {
   });
 
   it('ignores non-click event entries', () => {
-    const instrumentation = new SoftNavigationPerformanceInstrumentation({
-      navigationHost: {
-        navigation: mockNavigation as unknown as Navigation,
-        location: { href: 'https://example.com', pathname: '/' },
-      },
-    });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
     instrumentation.enable({ perf, limitManager });
 
     clock.tick(150);
@@ -864,12 +822,7 @@ describe('SoftNavigationPerformanceInstrumentation — polyfill', () => {
   });
 
   it('does not emit polyfill spans after disable', () => {
-    const instrumentation = new SoftNavigationPerformanceInstrumentation({
-      navigationHost: {
-        navigation: mockNavigation as unknown as Navigation,
-        location: { href: 'https://example.com', pathname: '/' },
-      },
-    });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
     instrumentation.enable({ perf, limitManager });
 
     instrumentation.disable();
@@ -888,12 +841,7 @@ describe('SoftNavigationPerformanceInstrumentation — polyfill', () => {
       ...DEFAULT_LIMITS,
       maxAllowed: { ...DEFAULT_LIMITS.maxAllowed, soft_navigation: 1 },
     });
-    const instrumentation = new SoftNavigationPerformanceInstrumentation({
-      navigationHost: {
-        navigation: mockNavigation as unknown as Navigation,
-        location: { href: 'https://example.com', pathname: '/' },
-      },
-    });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
     instrumentation.enable({ perf, limitManager: customLimitManager });
 
     clock.tick(150);
@@ -920,12 +868,7 @@ describe('SoftNavigationPerformanceInstrumentation — polyfill', () => {
     const diagLogger = setupTestDiagLogger({
       namespace: 'SoftNavigationPerformanceInstrumentation',
     });
-    const instrumentation = new SoftNavigationPerformanceInstrumentation({
-      navigationHost: {
-        navigation: mockNavigation as unknown as Navigation,
-        location: { href: 'https://example.com', pathname: '/' },
-      },
-    });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
     instrumentation.enable({ perf, limitManager });
 
     expect(diagLogger.messages('error')).to.deep.equal([
@@ -938,12 +881,7 @@ describe('SoftNavigationPerformanceInstrumentation — polyfill', () => {
   });
 
   it('uses the destination URL from navigation.currentEntry at commit time', () => {
-    const instrumentation = new SoftNavigationPerformanceInstrumentation({
-      navigationHost: {
-        navigation: mockNavigation as unknown as Navigation,
-        location: { href: 'https://example.com', pathname: '/' },
-      },
-    });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
     instrumentation.enable({ perf, limitManager });
 
     mockNavigation.currentEntry = { url: 'https://example.com/first' };
@@ -970,12 +908,7 @@ describe('SoftNavigationPerformanceInstrumentation — polyfill', () => {
       ...DEFAULT_LIMITS,
       maxAllowed: { ...DEFAULT_LIMITS.maxAllowed, soft_navigation: 1 },
     });
-    const instrumentation = new SoftNavigationPerformanceInstrumentation({
-      navigationHost: {
-        navigation: mockNavigation as unknown as Navigation,
-        location: { href: 'https://example.com', pathname: '/' },
-      },
-    });
+    const instrumentation = new SoftNavigationPerformanceInstrumentation();
     instrumentation.enable({ perf, limitManager: customLimitManager });
 
     // Two navigations at distinct timestamps so each click entry matches one.

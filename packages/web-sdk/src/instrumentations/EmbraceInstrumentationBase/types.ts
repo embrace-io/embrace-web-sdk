@@ -5,6 +5,7 @@ import type {
   LimitManagerInternal,
   UserSessionManagerInternal,
 } from '../../managers/index.ts';
+import type { SignalBuffer } from '../../processors/utils/SignalBuffer.ts';
 import type { PerformanceManager } from '../../utils/index.ts';
 
 export interface EmbraceInstrumentationBaseArgs {
@@ -17,8 +18,9 @@ export interface EmbraceInstrumentationBaseArgs {
  * the SDK's own managers under `registerGlobally: false` too. The first
  * `enable()` locks them. A missing user session, log or page manager falls back
  * to the global proxy, whose listeners attach to the manager that is global at
- * that `enable()`. A missing `limitManager` means no limits, and a missing
- * `perf` a new `OTelPerformanceManager`.
+ * that `enable()`. A missing `limitManager` means no limits, a missing `perf`
+ * a new `OTelPerformanceManager`, and a missing `signalBuffer` no
+ * soft-navigation correlation.
  */
 export interface EmbraceInstrumentationDeps extends InstrumentationDeps {
   readonly userSessionManager?: UserSessionManagerInternal;
@@ -26,4 +28,5 @@ export interface EmbraceInstrumentationDeps extends InstrumentationDeps {
   readonly limitManager?: LimitManagerInternal;
   readonly perf?: PerformanceManager;
   readonly pageManager?: PageManager;
+  readonly signalBuffer?: SignalBuffer;
 }

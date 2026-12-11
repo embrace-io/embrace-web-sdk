@@ -4,10 +4,6 @@ import type {
   MetricWithAttribution,
   ReportOpts,
 } from 'web-vitals/attribution';
-import type { URLDocument } from '../../../common/index.ts';
-
-/** @deprecated All vitals metrics are tracked */
-export type TrackingLevel = 'core' | 'all';
 
 export type WebVitalOnReport = (metric: MetricWithAttribution) => void;
 
@@ -16,8 +12,8 @@ export type WebVitalListeners = Record<
   ((onReport: WebVitalOnReport, opts?: ReportOpts) => void) | undefined
 >;
 
-export interface WebVitalsInstrumentationConfig {
-  // OTel upstream options
+/** Options of the default web vitals instrumentation. */
+export interface WebVitalsInstrumentationArgs {
   /**
    * @experimental
    * When true, sets the log record body to the JSON-stringified
@@ -28,7 +24,6 @@ export interface WebVitalsInstrumentationConfig {
    */
   includeRawAttribution?: boolean;
   applyCustomLogRecordData?: (logRecord: LogRecord) => void;
-
   /**
    * When true, reports web vitals for each soft navigation in single-page apps
    * (SPAs), in addition to the initial hard navigation. Does not have any effect
@@ -37,12 +32,5 @@ export interface WebVitalsInstrumentationConfig {
    * Defaults to `true`.
    */
   reportSoftNavs?: boolean;
-
-  // Embrace-specific (testability + SPA page attribution)
-  listeners?: WebVitalListeners;
-  urlDocument?: URLDocument;
   urlAttribution?: boolean;
-
-  /** @deprecated All vitals metrics are tracked */
-  trackingLevel?: TrackingLevel;
 }
