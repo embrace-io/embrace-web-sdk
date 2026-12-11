@@ -399,7 +399,9 @@ describe('DocumentLoad Instrumentation', () => {
 
         assert.strictEqual(rootSpan.name, 'documentFetch');
         assert.ok(
-          (rootSpan.attributes['http.response.body.size'] as number) > 0,
+          (rootSpan.attributes[
+            'browser.resource_timing.encoded_body_size'
+          ] as number) > 0,
         );
         assert.strictEqual(fetchSpan.name, 'documentLoad');
         ensureNetworkEventsExists(rsEvents);
@@ -561,20 +563,23 @@ describe('DocumentLoad Instrumentation', () => {
           'ux.resource_fetch',
         );
         assert.strictEqual(
-          fetchSpan?.attributes['http.request.initiator_type'],
+          fetchSpan?.attributes['browser.resource_timing.initiator_type'],
           'navigation',
         );
         assert.strictEqual(
           fetchSpan?.attributes['http.response.status_code'],
           200,
         );
-        assert.strictEqual(fetchSpan?.attributes['http.response.size'], 655);
         assert.strictEqual(
-          fetchSpan?.attributes['http.response.body.size'],
+          fetchSpan?.attributes['browser.resource_timing.transfer_size'],
+          655,
+        );
+        assert.strictEqual(
+          fetchSpan?.attributes['browser.resource_timing.encoded_body_size'],
           362,
         );
         assert.strictEqual(
-          fetchSpan?.attributes['http.response.decoded_body_size'],
+          fetchSpan?.attributes['browser.resource_timing.decoded_body_size'],
           362,
         );
         assert.strictEqual(
@@ -709,7 +714,7 @@ describe('DocumentLoad Instrumentation', () => {
       });
     });
 
-    it('should add http.response.delivery_type to the documentFetch span when the navigation was served from cache', (done) => {
+    it('should add browser.resource_timing.delivery_type to the documentFetch span when the navigation was served from cache', (done) => {
       spyEntries.withArgs('navigation').returns([
         {
           ...entries,
@@ -725,14 +730,14 @@ describe('DocumentLoad Instrumentation', () => {
           .find((s) => s.name === 'documentFetch');
         assert.isOk(fetchSpan);
         assert.strictEqual(
-          fetchSpan?.attributes['http.response.delivery_type'],
+          fetchSpan?.attributes['browser.resource_timing.delivery_type'],
           'cache',
         );
         done();
       });
     });
 
-    it('should not add http.response.delivery_type to the documentFetch span when the navigation was served over the network', (done) => {
+    it('should not add browser.resource_timing.delivery_type to the documentFetch span when the navigation was served over the network', (done) => {
       spyEntries.withArgs('navigation').returns([
         {
           ...entries,
@@ -748,13 +753,13 @@ describe('DocumentLoad Instrumentation', () => {
           .find((s) => s.name === 'documentFetch');
         assert.isOk(fetchSpan);
         assert.isUndefined(
-          fetchSpan?.attributes['http.response.delivery_type'],
+          fetchSpan?.attributes['browser.resource_timing.delivery_type'],
         );
         done();
       });
     });
 
-    it('should not add http.response.delivery_type to the documentFetch span when the engine does not report it', (done) => {
+    it('should not add browser.resource_timing.delivery_type to the documentFetch span when the engine does not report it', (done) => {
       plugin.enable();
 
       setTimeout(() => {
@@ -763,13 +768,13 @@ describe('DocumentLoad Instrumentation', () => {
           .find((s) => s.name === 'documentFetch');
         assert.isOk(fetchSpan);
         assert.isUndefined(
-          fetchSpan?.attributes['http.response.delivery_type'],
+          fetchSpan?.attributes['browser.resource_timing.delivery_type'],
         );
         done();
       });
     });
 
-    it('should add http.request.render_blocking_status to the documentFetch span', (done) => {
+    it('should add browser.resource_timing.render_blocking_status to the documentFetch span', (done) => {
       spyEntries.withArgs('navigation').returns([
         {
           ...entries,
@@ -785,14 +790,16 @@ describe('DocumentLoad Instrumentation', () => {
           .find((s) => s.name === 'documentFetch');
         assert.isOk(fetchSpan);
         assert.strictEqual(
-          fetchSpan?.attributes['http.request.render_blocking_status'],
+          fetchSpan?.attributes[
+            'browser.resource_timing.render_blocking_status'
+          ],
           'non-blocking',
         );
         done();
       });
     });
 
-    it('should not add http.request.render_blocking_status to the documentFetch span when the engine does not report it', (done) => {
+    it('should not add browser.resource_timing.render_blocking_status to the documentFetch span when the engine does not report it', (done) => {
       plugin.enable();
 
       setTimeout(() => {
@@ -801,7 +808,9 @@ describe('DocumentLoad Instrumentation', () => {
           .find((s) => s.name === 'documentFetch');
         assert.isOk(fetchSpan);
         assert.isUndefined(
-          fetchSpan?.attributes['http.request.render_blocking_status'],
+          fetchSpan?.attributes[
+            'browser.resource_timing.render_blocking_status'
+          ],
         );
         done();
       });
@@ -845,10 +854,14 @@ describe('DocumentLoad Instrumentation', () => {
         assert.isOk(fetchSpan);
 
         // undefined (not reported) must not be conflated with a reported 0
-        assert.isUndefined(fetchSpan?.attributes['http.response.size']);
-        assert.isUndefined(fetchSpan?.attributes['http.response.body.size']);
         assert.isUndefined(
-          fetchSpan?.attributes['http.response.decoded_body_size'],
+          fetchSpan?.attributes['browser.resource_timing.transfer_size'],
+        );
+        assert.isUndefined(
+          fetchSpan?.attributes['browser.resource_timing.encoded_body_size'],
+        );
+        assert.isUndefined(
+          fetchSpan?.attributes['browser.resource_timing.decoded_body_size'],
         );
         done();
       });
@@ -872,10 +885,16 @@ describe('DocumentLoad Instrumentation', () => {
           .find((s) => s.name === 'documentFetch');
         assert.isOk(fetchSpan);
 
-        assert.strictEqual(fetchSpan?.attributes['http.response.size'], 0);
-        assert.strictEqual(fetchSpan?.attributes['http.response.body.size'], 0);
         assert.strictEqual(
-          fetchSpan?.attributes['http.response.decoded_body_size'],
+          fetchSpan?.attributes['browser.resource_timing.transfer_size'],
+          0,
+        );
+        assert.strictEqual(
+          fetchSpan?.attributes['browser.resource_timing.encoded_body_size'],
+          0,
+        );
+        assert.strictEqual(
+          fetchSpan?.attributes['browser.resource_timing.decoded_body_size'],
           0,
         );
         done();
@@ -1252,11 +1271,13 @@ describe('DocumentLoad Instrumentation', () => {
       setTimeout(() => {
         const resourceSpan = exporter.getFinishedSpans()[1];
         assert.strictEqual(
-          resourceSpan.attributes['http.response.delivery_type'],
+          resourceSpan.attributes['browser.resource_timing.delivery_type'],
           'cache',
         );
         assert.strictEqual(
-          resourceSpan.attributes['http.request.render_blocking_status'],
+          resourceSpan.attributes[
+            'browser.resource_timing.render_blocking_status'
+          ],
           'blocking',
         );
         assert.strictEqual(
@@ -1264,19 +1285,19 @@ describe('DocumentLoad Instrumentation', () => {
           200,
         );
         assert.strictEqual(
-          resourceSpan.attributes['http.request.initiator_type'],
+          resourceSpan.attributes['browser.resource_timing.initiator_type'],
           'script',
         );
         assert.strictEqual(
-          resourceSpan.attributes['http.response.body.size'],
+          resourceSpan.attributes['browser.resource_timing.encoded_body_size'],
           1446396,
         );
         assert.strictEqual(
-          resourceSpan.attributes['http.response.size'],
+          resourceSpan.attributes['browser.resource_timing.transfer_size'],
           1446645,
         );
         assert.strictEqual(
-          resourceSpan.attributes['http.response.decoded_body_size'],
+          resourceSpan.attributes['browser.resource_timing.decoded_body_size'],
           1446396,
         );
         done();
@@ -1577,7 +1598,7 @@ describe('DocumentLoad Instrumentation', () => {
       });
     });
 
-    it('should have http.response.body.size attribute even if ignoreNetworkEvents is true', (done) => {
+    it('should have browser.resource_timing.encoded_body_size attribute even if ignoreNetworkEvents is true', (done) => {
       plugin = new DocumentLoadInstrumentation({
         ignoreNetworkEvents: true,
       });
@@ -1590,13 +1611,13 @@ describe('DocumentLoad Instrumentation', () => {
         ) as ReadableSpan;
         assert.isOk(resourceSpan, 'resourceFetch span should exist');
         assert.exists(
-          resourceSpan.attributes['http.response.body.size'],
-          'http.response.body.size attribute should exist',
+          resourceSpan.attributes['browser.resource_timing.encoded_body_size'],
+          'browser.resource_timing.encoded_body_size attribute should exist',
         );
         const fetchSpan = spans.find((s) => s.name === 'documentFetch');
         assert.isOk(fetchSpan, 'documentFetch span should exist');
         assert.strictEqual(
-          fetchSpan?.attributes['http.response.body.size'],
+          fetchSpan?.attributes['browser.resource_timing.encoded_body_size'],
           362,
         );
         done();

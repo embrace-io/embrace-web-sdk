@@ -3,10 +3,10 @@
  * https://github.com/open-telemetry/opentelemetry-js-contrib/tree/cc7eff47e2e7bad7678241b766753d5bd6dbc85f/packages/instrumentation-document-load
  *
  * Additional PerformanceResourceTiming attributes collected:
- * - entry_type, initiator_type
- * - decoded_body_size, http.response.body.size, http.response.size
- * - delivery_type (Chromium only)
- * - render_blocking_status (Chromium only)
+ * - browser.resource_timing.initiator_type
+ * - browser.resource_timing.transfer_size, browser.resource_timing.encoded_body_size, browser.resource_timing.decoded_body_size
+ * - browser.resource_timing.delivery_type (newly available)
+ * - browser.resource_timing.render_blocking_status (no Safari support)
  * - http.response.status_code (no Safari support)
  *
  * Custom diagnostic attributes added to identify resource loading issues:
@@ -30,8 +30,6 @@ import {
 import { TRACE_PARENT_HEADER } from '@opentelemetry/core';
 import { ATTR_HTTP_RESPONSE_STATUS_CODE } from '@opentelemetry/semantic-conventions';
 import {
-  ATTR_HTTP_RESPONSE_BODY_SIZE,
-  ATTR_HTTP_RESPONSE_SIZE,
   ATTR_URL_FULL,
   ATTR_USER_AGENT_ORIGINAL,
 } from '@opentelemetry/semantic-conventions/incubating';
@@ -74,11 +72,19 @@ const ROOT_SPAN_TIMING_MARKS = [
 ] as const;
 
 // PerformanceResourceTiming attribute names
-const ATTR_HTTP_RESPONSE_DELIVERY_TYPE = 'http.response.delivery_type';
-const ATTR_HTTP_RESPONSE_DECODED_BODY_SIZE = 'http.response.decoded_body_size';
-const ATTR_HTTP_REQUEST_INITIATOR_TYPE = 'http.request.initiator_type';
-const ATTR_HTTP_REQUEST_RENDER_BLOCKING_STATUS =
-  'http.request.render_blocking_status';
+// https://github.com/open-telemetry/semantic-conventions-client-side/blob/main/model/browser/attributes.yaml
+const ATTR_BROWSER_RESOURCE_TIMING_TRANSFER_SIZE =
+  'browser.resource_timing.transfer_size';
+const ATTR_BROWSER_RESOURCE_TIMING_ENCODED_BODY_SIZE =
+  'browser.resource_timing.encoded_body_size';
+const ATTR_BROWSER_RESOURCE_TIMING_DECODED_BODY_SIZE =
+  'browser.resource_timing.decoded_body_size';
+const ATTR_BROWSER_RESOURCE_TIMING_INITIATOR_TYPE =
+  'browser.resource_timing.initiator_type';
+const ATTR_BROWSER_RESOURCE_TIMING_RENDER_BLOCKING_STATUS =
+  'browser.resource_timing.render_blocking_status';
+const ATTR_BROWSER_RESOURCE_TIMING_DELIVERY_TYPE =
+  'browser.resource_timing.delivery_type';
 
 // Diagnostic attribute names
 const ATTR_HTTP_RESPONSE_CORS_OPAQUE = 'http.response.cors_opaque'; // CORS-restricted resource (opaque response)
@@ -326,21 +332,21 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
     /* eslint-disable baseline-js/use-baseline -- not widely available (Safari lacks renderBlockingStatus and responseStatus; deliveryType is newly available); read optionally */
     if (resource.deliveryType) {
       span.setAttribute(
-        ATTR_HTTP_RESPONSE_DELIVERY_TYPE,
+        ATTR_BROWSER_RESOURCE_TIMING_DELIVERY_TYPE,
         resource.deliveryType,
       );
     }
 
     if (resource.initiatorType) {
       span.setAttribute(
-        ATTR_HTTP_REQUEST_INITIATOR_TYPE,
+        ATTR_BROWSER_RESOURCE_TIMING_INITIATOR_TYPE,
         resource.initiatorType,
       );
     }
 
     if (resource.renderBlockingStatus) {
       span.setAttribute(
-        ATTR_HTTP_REQUEST_RENDER_BLOCKING_STATUS,
+        ATTR_BROWSER_RESOURCE_TIMING_RENDER_BLOCKING_STATUS,
         resource.renderBlockingStatus,
       );
     }
@@ -354,9 +360,11 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
     /* eslint-enable baseline-js/use-baseline */
 
     span.setAttributes({
-      [ATTR_HTTP_RESPONSE_SIZE]: resource.transferSize,
-      [ATTR_HTTP_RESPONSE_BODY_SIZE]: resource.encodedBodySize,
-      [ATTR_HTTP_RESPONSE_DECODED_BODY_SIZE]: resource.decodedBodySize,
+      [ATTR_BROWSER_RESOURCE_TIMING_TRANSFER_SIZE]: resource.transferSize,
+      [ATTR_BROWSER_RESOURCE_TIMING_ENCODED_BODY_SIZE]:
+        resource.encodedBodySize,
+      [ATTR_BROWSER_RESOURCE_TIMING_DECODED_BODY_SIZE]:
+        resource.decodedBodySize,
     });
   }
 
@@ -426,7 +434,7 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
   private _isCacheValidated(
     resource: EmbracePerformanceResourceTiming,
   ): boolean {
-    // deliveryType is Chromium only, so an engine without it never reads 'cache'.
+    // An engine without deliveryType never reads 'cache'.
     // eslint-disable-next-line baseline-js/use-baseline -- deliveryType is newly available, not widely available; read optionally
     return resource.transferSize === 300 && resource.deliveryType !== 'cache';
   }

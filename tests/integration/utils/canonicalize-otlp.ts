@@ -93,9 +93,9 @@ const STACK = '<stack>';
 // byte sizes change with every SDK change.
 const HASHED_ASSET = /(\/assets\/[\w.-]+?)-[\w-]{8}\.(js|css)\b/g;
 const ASSET_SIZE_KEYS = new Set([
-  'http.response.size',
-  'http.response.body.size',
-  'http.response.decoded_body_size',
+  'browser.resource_timing.transfer_size',
+  'browser.resource_timing.encoded_body_size',
+  'browser.resource_timing.decoded_body_size',
   'http.response_content_length',
   'http.response_content_length_uncompressed',
 ]);
