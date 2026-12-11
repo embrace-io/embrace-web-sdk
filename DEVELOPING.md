@@ -33,8 +33,23 @@ shared with everyone else and with CI.
 Open a new shell and verify with `npm view npm version`.
 
 The e2e scripts forward both variables into the integration test container
-automatically. The image is only rebuilt when missing, so after changing either
-value run `bash scripts/e2e-reset-deps.sh`.
+automatically.
+
+If the network's TLS inspection re-signs traffic with its own root certificate,
+the container build fails with `self-signed certificate in certificate chain`.
+Point `E2E_EXTRA_CA_CERTS` at a PEM bundle that contains that root, for example
+the bundle your shell already trusts:
+
+```sh
+export E2E_EXTRA_CA_CERTS="$SSL_CERT_FILE"
+```
+
+The image build adds the bundle to the system trust store and to
+`NODE_EXTRA_CA_CERTS`, so apt, the Node.js download, npm and the Playwright
+browser download all accept it.
+
+The image is only rebuilt when missing, so after changing any of these values
+run `bash scripts/e2e-reset-deps.sh`.
 
 ## Development
 
