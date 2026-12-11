@@ -30,8 +30,8 @@ const setupSDK = (
         rootNode: document.getElementById('root'),
       },
       // To turn an instrumentation off, set `enabled: false` on its entry:
-      // '@opentelemetry/instrumentation-fetch': { enabled: false },
-      // '@opentelemetry/instrumentation-xml-http-request': { enabled: false },
+      // fetch: { enabled: false },
+      // xhr: { enabled: false },
       // 'document-load': { enabled: false },
     },
     ...(instrumentations ? { instrumentations } : {}),

@@ -10,10 +10,10 @@ import {
 } from '@opentelemetry/sdk-trace';
 
 interface DefaultInstrumentationConfig {
-  '@opentelemetry/instrumentation-fetch'?: {
+  fetch?: {
     omitIfAlreadyPatched?: boolean;
   };
-  '@opentelemetry/instrumentation-xml-http-request'?: {
+  xhr?: {
     omitIfAlreadyPatched?: boolean;
   };
 }
@@ -104,10 +104,10 @@ const initSDK = (
         }),
       ],
       defaultInstrumentationConfig: {
-        '@opentelemetry/instrumentation-fetch': {
+        fetch: {
           omitIfAlreadyPatched: omitNetworkIfAlreadyPatched,
         },
-        '@opentelemetry/instrumentation-xml-http-request': {
+        xhr: {
           omitIfAlreadyPatched: omitNetworkIfAlreadyPatched,
         },
       },
