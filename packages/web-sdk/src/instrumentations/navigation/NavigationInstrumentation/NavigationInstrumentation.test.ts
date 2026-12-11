@@ -1,5 +1,9 @@
 import { diag } from '@opentelemetry/api';
-import type { InMemorySpanExporter } from '@opentelemetry/sdk-trace';
+import {
+  InMemorySpanExporter,
+  SimpleSpanProcessor,
+  TracerProvider,
+} from '@opentelemetry/sdk-trace';
 import * as chai from 'chai';
 import * as sinon from 'sinon';
 import {
@@ -18,6 +22,10 @@ import {
   EmbracePageManager,
   EmbraceUserSessionManager,
 } from '../../../managers/index.ts';
+import {
+  BrowserSpanProcessor,
+  PageSpanProcessor,
+} from '../../../processors/index.ts';
 import { OTelPerformanceManager } from '../../../utils/index.ts';
 import { NavigationInstrumentation } from './NavigationInstrumentation.ts';
 
@@ -104,6 +112,7 @@ describe('NavigationInstrumentation', () => {
       'emb.type': 'ux.surface',
       'app.surface.name': '/test/:id',
       'app.surface.id': pageId,
+      'browser.url.full': window.location.href,
     });
 
     expect(diagLogger.messages('debug')).to.deep.equal([
@@ -281,6 +290,49 @@ describe('NavigationInstrumentation', () => {
     expect(finishedSpans).to.have.lengthOf(2);
     expect(finishedSpans[0].name).to.equal('/first');
     expect(finishedSpans[1].name).to.equal('/second');
+  });
+
+  it('should keep the URL and page keys of a path-less route span on its own page when the next route ends it', () => {
+    const location = {
+      href: 'https://example.com/orders/456',
+      pathname: '/orders/456',
+    };
+    const urlDocument = { URL: location.href };
+    const routePageManager = new EmbracePageManager({
+      navigationHost: { location },
+    });
+    const exporter = new InMemorySpanExporter();
+    const tracerProvider = new TracerProvider({
+      spanProcessors: [
+        new BrowserSpanProcessor({
+          urlDocument,
+          pageManager: routePageManager,
+        }),
+        new PageSpanProcessor({ pageManager: routePageManager }),
+        new SimpleSpanProcessor({ exporter }),
+      ],
+    });
+    navigationInstrumentation = new NavigationInstrumentation({ urlDocument });
+    navigationInstrumentation.enable({
+      tracerProvider,
+      pageManager: routePageManager,
+    });
+    const ordersPageID = routePageManager.getCurrentPageId();
+
+    location.href = 'https://example.com/cart';
+    location.pathname = '/cart';
+    urlDocument.URL = location.href;
+    routePageManager.setCurrentRoute({ url: '/cart' });
+    navigationInstrumentation.disable();
+
+    const ordersSpan = exporter
+      .getFinishedSpans()
+      .find((span) => span.name === '/orders/456');
+    expect(ordersSpan?.attributes).to.include({
+      'browser.url.full': 'https://example.com/orders/456',
+      'app.surface.id': ordersPageID,
+    });
+    expect(ordersSpan?.attributes).to.not.have.property('app.surface.name');
   });
 
   it('should clean up the path options from the route name if configured', () => {
