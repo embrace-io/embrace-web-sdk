@@ -9,6 +9,9 @@ const HOST_CREDENTIALS_REGEX = /\/\/(.+):(.+)@(.+)\//;
 
 // https://github.com/open-telemetry/semantic-conventions/blob/3b64cb31022feaacb410bfd6e571c1f19b5fbce0/docs/registry/attributes/url.md?plain=1#L41
 const DEFAULT_SENSITIVE_TOKENS = [
+  'X-Amz-Signature',
+  'X-Amz-Credential',
+  'X-Amz-Security-Token',
   'AWSAccessKeyId',
   'Signature',
   'sig',
