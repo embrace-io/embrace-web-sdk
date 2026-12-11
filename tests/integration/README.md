@@ -105,7 +105,9 @@ The comparison drops or normalizes only values that change from run to run:
 - Vite content hashes in asset URLs, and the byte sizes of hashed assets.
 - Numbers in the web-vital attribution body.
 - The favicon and the SDK's own export and config requests.
-- `documentLoad` paint events, which depend on whether paint happens before the load event ends.
+- `documentLoad` paint events, which depend on whether paint happens before the load event ends, and its unload events, which Firefox occasionally adds for the initial `about:blank`.
+- Stack traces (`emb.stacktrace.js`, `exception.stacktrace`): only whether one was captured is compared.
+- A log record's span is compared by name, or as `<external>` when the span is not in the compared payloads, or `<none>` without a span context.
 
 A missing golden file fails the test unless `UPDATE_GOLDEN=1` is set.
 
@@ -116,6 +118,25 @@ npm run test:integration:update-golden
 ```
 
 Golden files are still recorded with actual values so you can verify the changes are intentional.
+
+### Golden page
+
+`tests/e2e/vite-7-golden-*.spec.ts` drive a page of their own, `platforms/vite-7/golden.html`, instead of the shared runner's `index.html`. `vite.golden.config.ts` builds it into `dist/golden` as part of `build:es2015`, with no React and no Sonda report, so `index.html`, its bundle and its size report stay exactly as they are. The mock server serves it at `http://localhost:3001/platforms/vite-7/golden/golden.html`.
+
+- Its markup is static, with fixed-size, absolutely positioned targets, so click coordinates, selectors and bounding rects do not depend on fonts.
+- `src/golden/otel.ts` initializes the SDK with the options in `src/sdkConfig.ts`, which the shared runner's `src/otel.ts` also uses, plus a span processor that lists every ended span on `window.GOLDEN.endedSpans`, and lets user-timing entries named `golden-*` through.
+- Query flags turn on one configuration variant each: `keep-path-options` keeps path options in route names, `no-title-label` stops using the document title as the page label, and `click-options` skips clicks on `.rage` and replaces each clicked element's text with `golden <tag>`. `openGoldenPage(flags, { query })` appends any other query string, such as a sensitive parameter for the scrubbers.
+- `window.GOLDEN` also exposes the global `@opentelemetry/api` (`logs`, `trace`) and helpers that throw or reject in a task of the page's own bundle.
+
+`utils/golden-page.ts` provides the `testGolden` fixtures (`openGoldenPage`, `endUserSession`, `waitForSessionPart`, `waitForPartEndRecords`, ...) and `goldenFile(browserName, area, scenario)`, which names goldens `<browser>-vite-7-golden-<area>-<scenario>.json`.
+
+Each golden covers only the signals under test:
+
+- `toMatchGoldenFile(onlyScopes(request, scopeNames), file)` keeps the scopes under test, so a change in an unrelated instrumentation does not change the golden.
+- `toMatchGoldenLogRecord(record, file)` and `toMatchGoldenLogRecords(records, file)` compare records on their own. A list is compared in the order given, and its IDs are numbered across the whole list.
+- `toMatchGoldenSequence([spansRequest, logsRequest], file)` compares several payloads as one, with IDs numbered across the whole sequence, so an ID shared between a span and a record must stay shared. A record's span, and a span's parent or link target, resolves to its name when the sequence includes it.
+
+CI compares goldens in the Playwright container, so regenerate them there with `npm run test:integration:container:update-golden`.
 
 ## Platform Setup
 

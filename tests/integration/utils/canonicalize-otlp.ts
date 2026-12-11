@@ -33,7 +33,6 @@ const IGNORED_VALUE_KEYS = new Set([
   'user_agent.original',
   // navigator.deviceMemory reports the host's RAM, which differs between CI runners and dev machines
   'device_memory',
-  'emb.stacktrace.js',
   'emb.js_file_bundle_ids',
   'emb.web_vital.attribution.elementRenderDelay',
   // FCP is reported when the browser delivers the PerformanceObserver entry,
@@ -84,6 +83,12 @@ const ID_KEYS = new Set([
 ]);
 const ID_FORMAT = /^[0-9A-F]{32}$/;
 
+// Frame URLs carry line and column offsets into the minified bundle, which
+// move with every build, and Playwright's own frames appear in stacks of code
+// it evaluates. Only whether a stack was captured is compared.
+const STACK_KEYS = new Set(['emb.stacktrace.js', 'exception.stacktrace']);
+const STACK = '<stack>';
+
 // Vite fingerprints each bundle with a content hash, so the bundle's URL and
 // byte sizes change with every SDK change.
 const HASHED_ASSET = /(\/assets\/[\w.-]+?)-[\w-]{8}\.(js|css)\b/g;
@@ -110,11 +115,19 @@ const EXCLUDED_SPAN_URLS = [
 const BODY_SHAPE_ONLY_KEY = 'browser.web_vital.name';
 
 // documentLoad gets a paint event only when the paint entry exists by the
-// time the load event ends, which differs from run to run.
-const RACY_SPAN_EVENTS = new Set(['firstPaint', 'firstContentfulPaint']);
+// time the load event ends, which differs from run to run. Firefox
+// occasionally reports a non-zero unload time for the initial about:blank,
+// which adds the unload events.
+const RACY_SPAN_EVENTS = new Set([
+  'firstPaint',
+  'firstContentfulPaint',
+  'unloadEventStart',
+  'unloadEventEnd',
+]);
 
 const ROOT = '<root>';
 const EXTERNAL = '<external>';
+const NO_SPAN = '<none>';
 const ID_MARKER = '__id';
 
 const stringAttribute = (
@@ -204,6 +217,8 @@ const canonicalAttributes = (
       result[slot] = ID_FORMAT.test(value.stringValue)
         ? { string: { [ID_MARKER]: value.stringValue } }
         : { string: value.stringValue };
+    } else if (STACK_KEYS.has(key) && value.stringValue !== undefined) {
+      result[slot] = { string: value.stringValue === '' ? '' : STACK };
     } else if (
       IGNORED_VALUE_KEYS.has(key) ||
       (maskAssetSizes && ASSET_SIZE_KEYS.has(key))
@@ -340,7 +355,10 @@ const canonicalSpan = (
   };
 };
 
-const canonicalLogRecord = (record: ILogRecord): Canonical => ({
+const canonicalLogRecord = (
+  record: ILogRecord,
+  resolveName: (spanId: string | undefined) => string,
+): Canonical => ({
   eventName: record.eventName ?? '',
   severityNumber: record.severityNumber ?? 0,
   severityText: record.severityText ?? '',
@@ -348,9 +366,9 @@ const canonicalLogRecord = (record: ILogRecord): Canonical => ({
   attributes: canonicalAttributes(record.attributes),
   droppedAttributesCount: record.droppedAttributesCount,
   flags: record.flags ?? 0,
-  // The span a record belongs to is exported in a different request, so only
-  // whether the record carries a span context is comparable.
-  hasSpanContext: Boolean(record.traceId && record.spanId),
+  // The span a record belongs to is exported in a different request, so it
+  // resolves to a name only when a sequence includes that request.
+  span: record.traceId && record.spanId ? resolveName(record.spanId) : NO_SPAN,
 });
 
 const canonicalResource = (resource: IResource | undefined): Canonical =>
@@ -413,58 +431,113 @@ const withIdOrdinals = (value: Canonical): Canonical => {
   return visit(value);
 };
 
-const canonicalTraceRequest = (
-  request: IExportTraceServiceRequest,
-): Canonical => {
-  const allSpans = (request.resourceSpans ?? []).flatMap((resourceSpans) =>
+const spansOfTraceRequest = (request: IExportTraceServiceRequest): ISpan[] =>
+  (request.resourceSpans ?? []).flatMap((resourceSpans) =>
     resourceSpans.scopeSpans.flatMap((scopeSpans) => scopeSpans.spans ?? []),
   );
-  const resolveName = spanNameResolver(allSpans);
+
+// Returns the form before ID ordinals, so a sequence can number the IDs of
+// several requests with one map.
+const canonicalTraceRequest = (
+  request: IExportTraceServiceRequest,
+  resolveName: (spanId: string | undefined) => string,
+): Canonical =>
+  (request.resourceSpans ?? []).map((resourceSpans) => ({
+    resource: canonicalResource(resourceSpans.resource),
+    schemaUrl: resourceSpans.schemaUrl ?? '',
+    scopes: resourceSpans.scopeSpans
+      .map((scopeSpans) => ({
+        scope: scopeKey(scopeSpans.scope),
+        schemaUrl: scopeSpans.schemaUrl ?? '',
+        spans: sortedByContent(
+          (scopeSpans.spans ?? [])
+            .filter((span) => !isExcludedSpan(span))
+            .map((span) => canonicalSpan(span, resolveName)),
+        ),
+      }))
+      .filter((scope) => scope.spans.length > 0)
+      .sort((a, b) => a.scope.localeCompare(b.scope)),
+  }));
+
+const canonicalLogsRequest = (
+  request: IExportLogsServiceRequest,
+  resolveName: (spanId: string | undefined) => string,
+): Canonical =>
+  (request.resourceLogs ?? []).map((resourceLogs) => ({
+    resource: canonicalResource(resourceLogs.resource),
+    schemaUrl: resourceLogs.schemaUrl ?? '',
+    scopes: resourceLogs.scopeLogs
+      .map((scopeLogs) => ({
+        scope: scopeKey(scopeLogs.scope),
+        schemaUrl: scopeLogs.schemaUrl ?? '',
+        logRecords: sortedByContent(
+          (scopeLogs.logRecords ?? []).map((record) =>
+            canonicalLogRecord(record, resolveName),
+          ),
+        ),
+      }))
+      .sort((a, b) => a.scope.localeCompare(b.scope)),
+  }));
+
+const isTraceRequest = (
+  data: Record<string, unknown>,
+): data is IExportTraceServiceRequest => 'resourceSpans' in data;
+
+const canonicalPayload = (
+  data: Record<string, unknown>,
+  resolveName: (spanId: string | undefined) => string,
+): Canonical =>
+  isTraceRequest(data)
+    ? { traces: canonicalTraceRequest(data, resolveName) }
+    : {
+        logs: canonicalLogsRequest(
+          data as IExportLogsServiceRequest,
+          resolveName,
+        ),
+      };
+
+const canonicalExportRequest = (data: Record<string, unknown>): Canonical =>
+  withIdOrdinals(
+    canonicalPayload(
+      data,
+      spanNameResolver(isTraceRequest(data) ? spansOfTraceRequest(data) : []),
+    ),
+  );
+
+// One ordinal map across every payload, in the order given, so an ID shared
+// between requests (a user session continued by the next part, a part ID on a
+// later log record) must still be shared. A parent, link target or log
+// record's span exported in another payload of the sequence resolves to its
+// name, not to <external>.
+const canonicalExportSequence = (
+  payloads: Record<string, unknown>[],
+): Canonical => {
+  const resolveName = spanNameResolver(
+    payloads.flatMap((data) =>
+      isTraceRequest(data) ? spansOfTraceRequest(data) : [],
+    ),
+  );
 
   return withIdOrdinals(
-    (request.resourceSpans ?? []).map((resourceSpans) => ({
-      resource: canonicalResource(resourceSpans.resource),
-      schemaUrl: resourceSpans.schemaUrl ?? '',
-      scopes: resourceSpans.scopeSpans
-        .map((scopeSpans) => ({
-          scope: scopeKey(scopeSpans.scope),
-          schemaUrl: scopeSpans.schemaUrl ?? '',
-          spans: sortedByContent(
-            (scopeSpans.spans ?? [])
-              .filter((span) => !isExcludedSpan(span))
-              .map((span) => canonicalSpan(span, resolveName)),
-          ),
-        }))
-        .filter((scope) => scope.spans.length > 0)
-        .sort((a, b) => a.scope.localeCompare(b.scope)),
-    })),
+    payloads.map((data) => canonicalPayload(data, resolveName)),
   );
 };
 
-const canonicalLogsRequest = (request: IExportLogsServiceRequest): Canonical =>
-  withIdOrdinals(
-    (request.resourceLogs ?? []).map((resourceLogs) => ({
-      resource: canonicalResource(resourceLogs.resource),
-      schemaUrl: resourceLogs.schemaUrl ?? '',
-      scopes: resourceLogs.scopeLogs
-        .map((scopeLogs) => ({
-          scope: scopeKey(scopeLogs.scope),
-          schemaUrl: scopeLogs.schemaUrl ?? '',
-          logRecords: sortedByContent(
-            (scopeLogs.logRecords ?? []).map(canonicalLogRecord),
-          ),
-        }))
-        .sort((a, b) => a.scope.localeCompare(b.scope)),
-    })),
-  );
-
-const canonicalExportRequest = (data: Record<string, unknown>): Canonical =>
-  'resourceSpans' in data
-    ? { traces: canonicalTraceRequest(data as IExportTraceServiceRequest) }
-    : { logs: canonicalLogsRequest(data as IExportLogsServiceRequest) };
+const noSpans = spanNameResolver([]);
 
 const canonicalStandaloneLogRecord = (record: ILogRecord): Canonical =>
-  withIdOrdinals(canonicalLogRecord(record));
+  withIdOrdinals(canonicalLogRecord(record, noSpans));
+
+// Keeps the order the test gives, so the records are compared position by
+// position and their IDs are numbered across the whole list.
+const canonicalStandaloneLogRecords = (records: ILogRecord[]): Canonical =>
+  withIdOrdinals(records.map((record) => canonicalLogRecord(record, noSpans)));
 
 export type { Canonical };
-export { canonicalExportRequest, canonicalStandaloneLogRecord };
+export {
+  canonicalExportRequest,
+  canonicalExportSequence,
+  canonicalStandaloneLogRecord,
+  canonicalStandaloneLogRecords,
+  spansOfTraceRequest,
+};
