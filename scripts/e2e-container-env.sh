@@ -5,8 +5,20 @@
 
 PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579"
 WORKSPACE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SERVE_CONTAINER="embrace-integration-servers"
-IMAGE_TAG="embrace-web-sdk-integration"
+# The image bakes in a copy of the workspace, so each checkout gets its own image
+# and serve container, and the tag changes with the checked-out source.
+WORKSPACE_ID="$(printf '%s' "${WORKSPACE}" | shasum -a 256 | cut -c1-12)"
+SERVE_CONTAINER="embrace-integration-servers-${WORKSPACE_ID}"
+IMAGE_REPO="embrace-web-sdk-integration-${WORKSPACE_ID}"
+SOURCE_ID="$(
+  cd "${WORKSPACE}" &&
+    {
+      git rev-parse HEAD
+      git diff HEAD --binary
+      git ls-files --others --exclude-standard -z | xargs -0 shasum -a 256
+    } | shasum -a 256 | cut -c1-12
+)"
+IMAGE_TAG="${IMAGE_REPO}:${SOURCE_ID}"
 UPDATE_GOLDEN="${UPDATE_GOLDEN:-0}"
 
 # Auto-detect the host architecture to avoid QEMU emulation on Apple Silicon.
@@ -45,7 +57,7 @@ add_proxy_var PLAYWRIGHT_DOWNLOAD_HOST "${PLAYWRIGHT_DOWNLOAD_HOST:-}"
 
 build_integration_image() {
   if podman image exists "${IMAGE_TAG}" 2>/dev/null; then
-    echo "Image '${IMAGE_TAG}' already exists (use e2e-reset-deps.sh to force rebuild)"
+    echo "Image '${IMAGE_TAG}' matches the workspace source (use e2e-reset-deps.sh to force rebuild)"
     return 0
   fi
   # Podman/Buildah validates symlinks during build context preparation, before
@@ -91,6 +103,16 @@ DOCKERFILE
     echo "Error: failed to build integration image '${IMAGE_TAG}'" >&2
     return 1
   fi
+  remove_integration_images "${IMAGE_TAG}"
+}
+
+# Removes this workspace's integration images except the one named in $1.
+remove_integration_images() {
+  local keep="${1:-}" image
+  while read -r image; do
+    [[ "${image}" == "localhost/${keep}" ]] && continue
+    podman rmi "${image}" >/dev/null 2>&1 || echo "Could not remove '${image}'. Is a container still using it?"
+  done < <(podman images --filter "reference=${IMAGE_REPO}" --format '{{.Repository}}:{{.Tag}}')
 }
 
 run_with_golden_copy() {

@@ -11,6 +11,9 @@ if ! podman ps -q --filter "name=${SERVE_CONTAINER}" | grep -q .; then
   exit 1
 fi
 
+# Edits to the folders mounted below change IMAGE_TAG, so reuse the serve container's image.
+IMAGE_TAG="$(podman container inspect --format '{{.Image}}' "${SERVE_CONTAINER}")"
+
 # Mount test source directories from the host so changes are picked up without
 # rebuilding the image. The built artifacts (platforms/, node_modules/) are
 # intentionally left from the image, which is why we mount subdirs rather than

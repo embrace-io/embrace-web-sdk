@@ -6,11 +6,7 @@ set -euo pipefail
 # shellcheck source=e2e-container-env.sh
 source "$(dirname "${BASH_SOURCE[0]}")/e2e-container-env.sh"
 
-if ! podman image exists "${IMAGE_TAG}" 2>/dev/null; then
-  echo "Error: integration image '${IMAGE_TAG}' not found." >&2
-  echo "Build it first with: bash scripts/test-integration-podman.sh" >&2
-  exit 1
-fi
+build_integration_image
 
 podman rm -f "${SERVE_CONTAINER}" 2>/dev/null || true
 podman run -d \
