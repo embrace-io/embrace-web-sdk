@@ -1,9 +1,7 @@
 import type { ILogRecord } from '../types.ts';
-import type { EmbraceDataRequest } from './test-with-mock-api.ts';
 import testWithMockApi, {
   expect as extendedMockApiTestExpect,
-  logRecordsOf,
-  mergedLogsRequest,
+  logsThrough,
 } from './test-with-mock-api.ts';
 
 const EXPECTED_SPAN_ENDED_TEXT =
@@ -17,24 +15,6 @@ const MAX_SCROLL_DEPTH_EVENT_NAME = 'max-scroll-depth';
 const WEB_VITAL_NAME_ATTRIBUTE_KEY = 'browser.web_vital.name';
 const LCP_WEB_VITAL_NAME = 'lcp';
 const FIRST_INTERACTION_EVENT_NAME = 'first-interaction';
-
-// Records emitted after the awaited one can still be in flight, so the merge
-// stops at the request that carries it.
-const logsThrough = (
-  requests: EmbraceDataRequest[],
-  description: string,
-  predicate: (record: ILogRecord) => boolean,
-): EmbraceDataRequest => {
-  const lastIndex = requests.findIndex((request) =>
-    logRecordsOf(request).some(predicate),
-  );
-
-  if (lastIndex === -1) {
-    throw new Error(`No log request carried ${description}`);
-  }
-
-  return mergedLogsRequest(requests.slice(0, lastIndex + 1));
-};
 
 const isMaxScrollDepth = (record: ILogRecord) =>
   record.eventName === MAX_SCROLL_DEPTH_EVENT_NAME;
