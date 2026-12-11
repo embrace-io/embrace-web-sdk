@@ -91,21 +91,23 @@ Test results are compared against golden files stored in `tests/__golden__/`.
 
 Golden files verify that SDK output matches the expected structure. They're stored in `tests/__golden__/` and organized by browser and test scenario (e.g., `chromium-vite-7-es2015-session.json`).
 
-Each test creates spans and logs with dynamic data (timestamps, IDs). These fields are ignored during comparison:
+Golden files hold the raw OTLP payload. For the comparison, `utils/canonicalize-otlp.ts` reduces both the golden and the received payload to a canonical form and deep-compares the two, so every field the canonical form keeps must match:
 
-**Span fields (ignored):**
+- Resources, scopes (name and version) and their counts. Scopes are matched by name rather than position. Upstream `@opentelemetry/*` scope versions are not compared, so dependency updates do not require new goldens.
+- Every span, span event, link and log record, with attribute values compared together with their OTLP value type.
+- Span nesting: each span's parent and each link's target are compared by span name, or as `<root>` / `<external>`.
 
-- `traceId`
-- `spanId`
-- `startTimeUnixNano`
-- `endTimeUnixNano`
+The comparison drops or normalizes only values that change from run to run:
 
-**Log fields (ignored):**
+- Trace and span IDs, and all timestamps. A span must still end at or after its start.
+- ID attributes (`emb.session_part_id`, `emb.user_session_id`, `app.surface.id`, ...). Each one is replaced by its first-seen ordinal, so records that share an ID must still share it.
+- Attributes in `IGNORED_VALUE_KEYS`. Only their key and value type are compared.
+- Vite content hashes in asset URLs, and the byte sizes of hashed assets.
+- Numbers in the web-vital attribution body.
+- The favicon and the SDK's own export and config requests.
+- `documentLoad` paint events, which depend on whether paint happens before the load event ends.
 
-- `timeUnixNano`
-- `observedTimeUnixNano`
-
-**Attributes:** only the _values_ are ignored, for the keys listed in `IGNORED_ATTRIBUTES_LIST` (`utils/test-with-mock-api.ts`). Key presence and count are still compared, so an attribute the SDK stops emitting fails the comparison until the goldens are regenerated.
+A missing golden file fails the test unless `UPDATE_GOLDEN=1` is set.
 
 When SDK changes affect the test output, update golden files:
 

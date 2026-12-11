@@ -174,6 +174,7 @@ export type {
   IExportMetricsServiceRequest,
   IExportTraceServiceRequest,
   IKeyValue,
+  ILink,
   ILogRecord,
   IResource,
   IResourceLogs,
