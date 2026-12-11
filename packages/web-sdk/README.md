@@ -338,6 +338,8 @@ initSDK({
 We recommend you include our SDK as a regular npm dependency (see [Quick Start](#quick-start)). If you prefer to include
 the SDK as a code snippet from CDN, you can do so by adding the following script tag to your generated HTML file:
 
+Upgrading from 2.x? Start with the [TL;DR for CDN apps](./UPGRADING.md#tldr-for-cdn-apps) in the upgrade guide: without TypeScript, nothing reports a removed or renamed option.
+
 ```html
 <script src="https://cdn.jsdelivr.net/npm/@embrace-io/web-sdk" crossorigin="anonymous"></script>
 ```
