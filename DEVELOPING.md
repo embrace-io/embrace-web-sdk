@@ -48,8 +48,8 @@ The image build adds the bundle to the system trust store and to
 `NODE_EXTRA_CA_CERTS`, so apt, the Node.js download, npm and the Playwright
 browser download all accept it.
 
-The image is only rebuilt when missing, so after changing any of these values
-run `bash scripts/e2e-reset-deps.sh`.
+The image is rebuilt only when the workspace source changes, so after changing
+any of these values run `bash scripts/e2e-reset-deps.sh`.
 
 ## Development
 
@@ -175,19 +175,17 @@ npm run test:integration:container:update-golden
 
 ### Fast iteration (servers stay alive between runs)
 
-On the first run (or after SDK/platform changes), build everything:
-
-```bash
-npm run build
-```
-
-Then start the long-running server container (only needed once per session):
+Start the long-running server container. It first builds the image if the
+workspace source changed since the last build:
 
 ```bash
 npm run test:integration:container:serve
 ```
 
-Run tests against the already-running servers (fast, no rebuild):
+Run tests against the already-running servers (fast, no rebuild). The test run
+mounts `tests/integration/tests` and `tests/integration/utils` from the host, so
+edits there need no restart. After changing SDK or platform code, run serve
+again:
 
 ```bash
 npm run test:integration:container:test
@@ -207,7 +205,11 @@ npm run test:integration:container:stop
 
 ### Resetting the container image
 
-If you need a full rebuild (e.g. after changing `package.json` or dependencies):
+Each workspace and branch builds its own image, tagged with a hash of its
+source, and a build removes that branch's older images. Switching branches in a
+workspace needs a new serve container; `test:integration:container:stop` stops
+the workspace's serve containers for every branch. To force a full rebuild of
+every branch's image:
 
 ```bash
 bash scripts/e2e-reset-deps.sh
