@@ -205,8 +205,11 @@ npm run test:integration:container:stop
 
 ### Resetting the container image
 
-Each checkout builds its own image, tagged with a hash of its source, and a
-build removes that checkout's older images. To force a full rebuild:
+Each workspace and branch builds its own image, tagged with a hash of its
+source, and a build removes that branch's older images. Switching branches in a
+workspace needs a new serve container; `test:integration:container:stop` stops
+the workspace's serve containers for every branch. To force a full rebuild of
+every branch's image:
 
 ```bash
 bash scripts/e2e-reset-deps.sh

@@ -5,11 +5,14 @@
 
 PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579"
 WORKSPACE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# The image bakes in a copy of the workspace, so each checkout gets its own image
-# and serve container, and the tag changes with the checked-out source.
+# The image bakes in a copy of the workspace, so each workspace and branch gets
+# its own image and serve container, and the tag changes with the checked-out source.
 WORKSPACE_ID="$(printf '%s' "${WORKSPACE}" | shasum -a 256 | cut -c1-12)"
-SERVE_CONTAINER="embrace-integration-servers-${WORKSPACE_ID}"
-IMAGE_REPO="embrace-web-sdk-integration-${WORKSPACE_ID}"
+BRANCH_ID="$(git -C "${WORKSPACE}" branch --show-current | shasum -a 256 | cut -c1-8)"
+SERVE_CONTAINER_PREFIX="embrace-integration-servers-${WORKSPACE_ID}"
+SERVE_CONTAINER="${SERVE_CONTAINER_PREFIX}-${BRANCH_ID}"
+IMAGE_REPO_PREFIX="embrace-web-sdk-integration-${WORKSPACE_ID}"
+IMAGE_REPO="${IMAGE_REPO_PREFIX}-${BRANCH_ID}"
 SOURCE_ID="$(
   cd "${WORKSPACE}" &&
     {
@@ -103,16 +106,16 @@ DOCKERFILE
     echo "Error: failed to build integration image '${IMAGE_TAG}'" >&2
     return 1
   fi
-  remove_integration_images "${IMAGE_TAG}"
+  remove_integration_images "${IMAGE_REPO}" "${IMAGE_TAG}"
 }
 
-# Removes this workspace's integration images except the one named in $1.
+# Removes the integration images matching reference pattern $1, except image $2.
 remove_integration_images() {
-  local keep="${1:-}" image
+  local reference="$1" keep="${2:-}" image
   while read -r image; do
     [[ "${image}" == "localhost/${keep}" ]] && continue
     podman rmi "${image}" >/dev/null 2>&1 || echo "Could not remove '${image}'. Is a container still using it?"
-  done < <(podman images --filter "reference=${IMAGE_REPO}" --format '{{.Repository}}:{{.Tag}}')
+  done < <(podman images --filter "reference=${reference}" --format '{{.Repository}}:{{.Tag}}')
 }
 
 run_with_golden_copy() {
