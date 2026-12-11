@@ -47,8 +47,9 @@ import {
   fakeFetchRespondWith,
   fakeFetchRestore,
   fakeFetchWasCalled,
+  installTestWebVitalListeners,
+  restoreTestWebVitalListeners,
   setupTestDiagLogger,
-  setupTestWebVitalListeners,
 } from '../../tests/utils/index.ts';
 import { log, NoOpLogManager, ProxyLogManager } from '../api-logs/index.ts';
 import { page } from '../api-page/index.ts';
@@ -225,6 +226,7 @@ describe('initSDK', () => {
     propagation.disable();
     registry.clear();
     fakeFetchRestore();
+    restoreTestWebVitalListeners();
   });
 
   it('should require an appID when not setting custom exporters', () => {
@@ -459,15 +461,12 @@ describe('initSDK', () => {
   });
 
   it('should allow controlling default instrumentations', async () => {
-    const testWebVitalListeners = setupTestWebVitalListeners();
+    const testWebVitalListeners = installTestWebVitalListeners();
     const result = initSDK({
       logExporters: [logExporter],
       spanExporters: [spanExporter],
       logProcessors: [new FakeLogRecordProcessor()],
       spanProcessors: [new FakeSpanProcessor()],
-      defaultInstrumentationConfig: {
-        'web-vital': { listeners: testWebVitalListeners.listeners },
-      },
     });
     void expect(result).not.to.be.false;
     // Called twice: first for urlAttribution (reportAllChanges), second for emission
@@ -505,7 +504,7 @@ describe('initSDK', () => {
   });
 
   it('should allow omitting optional instrumentations', () => {
-    const testWebVitalListeners = setupTestWebVitalListeners();
+    const testWebVitalListeners = installTestWebVitalListeners();
     const result = initSDK({
       logExporters: [logExporter],
       spanExporters: [spanExporter],
@@ -513,7 +512,6 @@ describe('initSDK', () => {
       spanProcessors: [new FakeSpanProcessor()],
       defaultInstrumentationConfig: {
         omit: new Set(['web-vital']),
-        'web-vital': { listeners: testWebVitalListeners.listeners },
       },
     });
     void expect(result).not.to.be.false;
@@ -2153,7 +2151,7 @@ describe('initSDK', () => {
     });
 
     it('should not cause the SDK to be initialized multiple times', () => {
-      const testWebVitalListeners = setupTestWebVitalListeners();
+      const testWebVitalListeners = installTestWebVitalListeners();
 
       const result1 = initSDK({
         logExporters: [logExporter],
@@ -2161,7 +2159,6 @@ describe('initSDK', () => {
         logLevel: DiagLogLevel.WARN,
         defaultInstrumentationConfig: {
           omit: new Set(['web-vital']),
-          'web-vital': { listeners: testWebVitalListeners.listeners },
         },
       });
       void expect(result1).not.to.be.false;
@@ -2172,9 +2169,6 @@ describe('initSDK', () => {
       const result2 = initSDK({
         logExporters: [logExporter],
         spanExporters: [spanExporter],
-        defaultInstrumentationConfig: {
-          'web-vital': { listeners: testWebVitalListeners.listeners },
-        },
       });
       void expect(result2).not.to.be.false;
       void expect(testWebVitalListeners.clsStub.called).to.be.false;
@@ -2188,7 +2182,7 @@ describe('initSDK', () => {
     });
 
     it('should still initialize the SDK if previous init calls were not successful', () => {
-      const testWebVitalListeners = setupTestWebVitalListeners();
+      const testWebVitalListeners = installTestWebVitalListeners();
 
       const result1 = initSDK({
         appID: 'invalid',
@@ -2197,7 +2191,6 @@ describe('initSDK', () => {
         logLevel: DiagLogLevel.WARN,
         defaultInstrumentationConfig: {
           omit: new Set(['web-vital']),
-          'web-vital': { listeners: testWebVitalListeners.listeners },
         },
       });
       void expect(result1).to.be.false;
@@ -2214,9 +2207,6 @@ describe('initSDK', () => {
       const result2 = initSDK({
         logExporters: [logExporter],
         spanExporters: [spanExporter],
-        defaultInstrumentationConfig: {
-          'web-vital': { listeners: testWebVitalListeners.listeners },
-        },
       });
       void expect(result2).not.to.be.false;
       // Called twice, one for the actual reports and one for the urlAttribution

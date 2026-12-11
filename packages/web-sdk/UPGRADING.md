@@ -45,7 +45,9 @@ The `instrumentations` option of `initSDK` uses the `Instrumentation` interface 
   - `perf` is removed from the `click`, `document-load`, `empty-root`, `soft-navigation-performance`, `user-timing` and `web-vital` entries.
   - `limitManager` is removed from the `soft-navigation-performance` and `user-timing` entries.
   - `pageManager` is removed from the `navigation` and `web-vital` entries.
-- The `exception`, `rage-click`, `max-scroll-depth`, `first-interaction`, `loaf`, `element-timing`, `server-timing` and `dom-state` entries are removed, because these instrumentations have no options left. To turn one of them off, add its name to `defaultInstrumentationConfig.omit`.
+  - `listeners`, `urlDocument` and `trackingLevel` (which did nothing) are removed from the `web-vital` entry, and `WebVitalsInstrumentationConfig` is named `WebVitalsInstrumentationArgs`.
+  - `navigationHost` and `signalBuffer` are removed from the `soft-navigation-performance` entry, and `SoftNavigationPerformanceInstrumentationArgs` with them; the constructor takes no arguments.
+- The `exception`, `rage-click`, `max-scroll-depth`, `first-interaction`, `loaf`, `element-timing`, `soft-navigation-performance`, `server-timing` and `dom-state` entries are removed, because these instrumentations have no options left. To turn one of them off, add its name to `defaultInstrumentationConfig.omit`.
 
 ### Removed `createReactRouterNavigationInstrumentation`
 

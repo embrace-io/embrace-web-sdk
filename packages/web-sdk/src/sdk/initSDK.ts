@@ -356,10 +356,10 @@ export const initSDK = (
       limitManager,
       perf,
       pageManager,
+      signalBuffer,
     };
     const defaultInstrumentations = setupDefaultInstrumentations(
       defaultInstrumentationConfig,
-      { signalBuffer },
     );
     // Checked as unknown: JavaScript callers can pass anything.
     const userInstrumentations = instrumentations.filter(
