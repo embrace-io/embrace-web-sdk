@@ -561,7 +561,7 @@ describe('DocumentLoad Instrumentation', () => {
           'ux.resource_fetch',
         );
         assert.strictEqual(
-          fetchSpan?.attributes['http.request.initiator_type'],
+          fetchSpan?.attributes['browser.resource_timing.initiator_type'],
           'navigation',
         );
         assert.strictEqual(
@@ -574,7 +574,7 @@ describe('DocumentLoad Instrumentation', () => {
           362,
         );
         assert.strictEqual(
-          fetchSpan?.attributes['http.response.decoded_body_size'],
+          fetchSpan?.attributes['browser.resource_timing.decoded_body_size'],
           362,
         );
         assert.strictEqual(
@@ -769,7 +769,7 @@ describe('DocumentLoad Instrumentation', () => {
       });
     });
 
-    it('should add http.request.render_blocking_status to the documentFetch span', (done) => {
+    it('should add browser.resource_timing.render_blocking_status to the documentFetch span', (done) => {
       spyEntries.withArgs('navigation').returns([
         {
           ...entries,
@@ -785,14 +785,16 @@ describe('DocumentLoad Instrumentation', () => {
           .find((s) => s.name === 'documentFetch');
         assert.isOk(fetchSpan);
         assert.strictEqual(
-          fetchSpan?.attributes['http.request.render_blocking_status'],
+          fetchSpan?.attributes[
+            'browser.resource_timing.render_blocking_status'
+          ],
           'non-blocking',
         );
         done();
       });
     });
 
-    it('should not add http.request.render_blocking_status to the documentFetch span when the engine does not report it', (done) => {
+    it('should not add browser.resource_timing.render_blocking_status to the documentFetch span when the engine does not report it', (done) => {
       plugin.enable();
 
       setTimeout(() => {
@@ -801,7 +803,9 @@ describe('DocumentLoad Instrumentation', () => {
           .find((s) => s.name === 'documentFetch');
         assert.isOk(fetchSpan);
         assert.isUndefined(
-          fetchSpan?.attributes['http.request.render_blocking_status'],
+          fetchSpan?.attributes[
+            'browser.resource_timing.render_blocking_status'
+          ],
         );
         done();
       });
@@ -848,7 +852,7 @@ describe('DocumentLoad Instrumentation', () => {
         assert.isUndefined(fetchSpan?.attributes['http.response.size']);
         assert.isUndefined(fetchSpan?.attributes['http.response.body.size']);
         assert.isUndefined(
-          fetchSpan?.attributes['http.response.decoded_body_size'],
+          fetchSpan?.attributes['browser.resource_timing.decoded_body_size'],
         );
         done();
       });
@@ -875,7 +879,7 @@ describe('DocumentLoad Instrumentation', () => {
         assert.strictEqual(fetchSpan?.attributes['http.response.size'], 0);
         assert.strictEqual(fetchSpan?.attributes['http.response.body.size'], 0);
         assert.strictEqual(
-          fetchSpan?.attributes['http.response.decoded_body_size'],
+          fetchSpan?.attributes['browser.resource_timing.decoded_body_size'],
           0,
         );
         done();
@@ -1256,7 +1260,9 @@ describe('DocumentLoad Instrumentation', () => {
           'cache',
         );
         assert.strictEqual(
-          resourceSpan.attributes['http.request.render_blocking_status'],
+          resourceSpan.attributes[
+            'browser.resource_timing.render_blocking_status'
+          ],
           'blocking',
         );
         assert.strictEqual(
@@ -1264,7 +1270,7 @@ describe('DocumentLoad Instrumentation', () => {
           200,
         );
         assert.strictEqual(
-          resourceSpan.attributes['http.request.initiator_type'],
+          resourceSpan.attributes['browser.resource_timing.initiator_type'],
           'script',
         );
         assert.strictEqual(
@@ -1276,7 +1282,7 @@ describe('DocumentLoad Instrumentation', () => {
           1446645,
         );
         assert.strictEqual(
-          resourceSpan.attributes['http.response.decoded_body_size'],
+          resourceSpan.attributes['browser.resource_timing.decoded_body_size'],
           1446396,
         );
         done();

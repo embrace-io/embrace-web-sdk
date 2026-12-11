@@ -3,10 +3,10 @@
  * https://github.com/open-telemetry/opentelemetry-js-contrib/tree/cc7eff47e2e7bad7678241b766753d5bd6dbc85f/packages/instrumentation-document-load
  *
  * Additional PerformanceResourceTiming attributes collected:
- * - entry_type, initiator_type
- * - decoded_body_size, http.response.body.size, http.response.size
+ * - browser.resource_timing.initiator_type
+ * - browser.resource_timing.decoded_body_size, http.response.body.size, http.response.size
  * - delivery_type (Chromium only)
- * - render_blocking_status (Chromium only)
+ * - browser.resource_timing.render_blocking_status (Chromium only)
  * - http.response.status_code (no Safari support)
  *
  * Custom diagnostic attributes added to identify resource loading issues:
@@ -75,10 +75,13 @@ const ROOT_SPAN_TIMING_MARKS = [
 
 // PerformanceResourceTiming attribute names
 const ATTR_HTTP_RESPONSE_DELIVERY_TYPE = 'http.response.delivery_type';
-const ATTR_HTTP_RESPONSE_DECODED_BODY_SIZE = 'http.response.decoded_body_size';
-const ATTR_HTTP_REQUEST_INITIATOR_TYPE = 'http.request.initiator_type';
-const ATTR_HTTP_REQUEST_RENDER_BLOCKING_STATUS =
-  'http.request.render_blocking_status';
+// https://github.com/open-telemetry/semantic-conventions-client-side/blob/main/model/browser/attributes.yaml
+const ATTR_BROWSER_RESOURCE_TIMING_DECODED_BODY_SIZE =
+  'browser.resource_timing.decoded_body_size';
+const ATTR_BROWSER_RESOURCE_TIMING_INITIATOR_TYPE =
+  'browser.resource_timing.initiator_type';
+const ATTR_BROWSER_RESOURCE_TIMING_RENDER_BLOCKING_STATUS =
+  'browser.resource_timing.render_blocking_status';
 
 // Diagnostic attribute names
 const ATTR_HTTP_RESPONSE_CORS_OPAQUE = 'http.response.cors_opaque'; // CORS-restricted resource (opaque response)
@@ -333,14 +336,14 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
 
     if (resource.initiatorType) {
       span.setAttribute(
-        ATTR_HTTP_REQUEST_INITIATOR_TYPE,
+        ATTR_BROWSER_RESOURCE_TIMING_INITIATOR_TYPE,
         resource.initiatorType,
       );
     }
 
     if (resource.renderBlockingStatus) {
       span.setAttribute(
-        ATTR_HTTP_REQUEST_RENDER_BLOCKING_STATUS,
+        ATTR_BROWSER_RESOURCE_TIMING_RENDER_BLOCKING_STATUS,
         resource.renderBlockingStatus,
       );
     }
@@ -356,7 +359,8 @@ export class DocumentLoadInstrumentation extends EmbraceInstrumentationBase {
     span.setAttributes({
       [ATTR_HTTP_RESPONSE_SIZE]: resource.transferSize,
       [ATTR_HTTP_RESPONSE_BODY_SIZE]: resource.encodedBodySize,
-      [ATTR_HTTP_RESPONSE_DECODED_BODY_SIZE]: resource.decodedBodySize,
+      [ATTR_BROWSER_RESOURCE_TIMING_DECODED_BODY_SIZE]:
+        resource.decodedBodySize,
     });
   }
 

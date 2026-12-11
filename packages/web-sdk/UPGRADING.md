@@ -51,9 +51,17 @@ The `instrumentations` option of `initSDK` uses the `Instrumentation` interface 
 
 `createReactRouterNavigationInstrumentation()` is removed from `@embrace-io/web-sdk/react-instrumentation`. From 2.24.0 it was deprecated and did nothing, because the SDK captures soft navigations by default. Remove it from the `instrumentations` option of `initSDK`. If you passed it `shouldCleanupPathOptionsFromRouteName`, set that option in `defaultInstrumentationConfig.navigation` instead. For templated route names, use `withEmbraceRouting`, `withEmbraceRoutingLegacy` or `listenToRouterChanges`, as described in [REACT.md](./REACT.md).
 
-### Removed HTTP response size attributes
+### Renamed and removed resource fetch attributes
 
-The document fetch and resource fetch spans no longer set `http.response_content_length` and `http.response_content_length_uncompressed`. Read `http.response.body.size` and `http.response.decoded_body_size` instead, which carry the same values. 2.x set `http.response_content_length_uncompressed` only when it differed from `http.response_content_length`, while `http.response.decoded_body_size` is always set.
+The document fetch and resource fetch spans use the [client-side semantic conventions](https://github.com/open-telemetry/semantic-conventions-client-side/blob/main/docs/attributes/browser.md) names for three attributes. The values do not change.
+
+| Removed                               | Replacement                                      |
+| ------------------------------------- | ------------------------------------------------ |
+| `http.request.initiator_type`         | `browser.resource_timing.initiator_type`         |
+| `http.response.decoded_body_size`     | `browser.resource_timing.decoded_body_size`      |
+| `http.request.render_blocking_status` | `browser.resource_timing.render_blocking_status` |
+
+The spans no longer set `http.response_content_length` and `http.response_content_length_uncompressed`. Read `http.response.body.size` and `browser.resource_timing.decoded_body_size` instead, which carry the same values. 2.x set `http.response_content_length_uncompressed` only when it differed from `http.response_content_length`, while `browser.resource_timing.decoded_body_size` is always set.
 
 ### Removed `session` methods
 
