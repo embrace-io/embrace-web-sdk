@@ -255,6 +255,20 @@ describe('EmptyInstrumentation', () => {
     expect(sessionSpan.events).to.have.lengthOf(0);
   });
 
+  it('stays off at debug level without a rootNode', () => {
+    const diagLogger = setupTestDiagLogger({
+      namespace: 'EmptyRootInstrumentation',
+    });
+    instrumentation = new EmptyRootInstrumentation();
+    instrumentation.enable();
+
+    void expect(instrumentation.isEnabled()).to.be.false;
+    expect(diagLogger.messages('error')).to.deep.equal([]);
+    expect(diagLogger.messages('debug')).to.deep.equal([
+      'not supported, so this instrumentation stays off: no rootNode is configured',
+    ]);
+  });
+
   it('should handle supplied root node being null', async () => {
     const diagLogger = setupTestDiagLogger({
       namespace: 'EmptyRootInstrumentation',

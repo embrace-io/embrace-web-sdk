@@ -1,4 +1,4 @@
 export type EmptyRootInstrumentationArgs = {
-  rootNode: Node | null;
+  rootNode?: Node | null;
   emptyCheckDelayMs?: number;
 };

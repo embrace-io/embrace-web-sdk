@@ -292,10 +292,10 @@ export const initSDK = (
     });
 
     // The correlation buffer is only needed to back-fill soft-navigation
-    // spans, so skip creating it when that instrumentation is omitted.
-    const softNavigationEnabled = !defaultInstrumentationConfig?.omit?.has(
-      'soft-navigation-performance',
-    );
+    // spans, so skip creating it when that instrumentation is off.
+    const softNavigationEnabled =
+      defaultInstrumentationConfig?.['soft-navigation-performance']?.enabled !==
+      false;
     const signalBuffer = softNavigationEnabled ? new SignalBuffer() : undefined;
     const tracePropagator = nsfValid
       ? new EmbraceW3CTraceContextPropagator()
