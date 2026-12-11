@@ -27,6 +27,7 @@ import {
   EmbracePageManager,
   EmbraceUserSessionManager,
 } from '../../managers/index.ts';
+import { SignalBuffer } from '../../processors/utils/SignalBuffer.ts';
 import { OTelPerformanceManager } from '../../utils/index.ts';
 
 chai.use(sinonChai);
@@ -117,6 +118,7 @@ describe('EmbraceInstrumentationBase', () => {
       });
       const perf = new OTelPerformanceManager();
       const pageManager = new EmbracePageManager();
+      const signalBuffer = new SignalBuffer();
 
       instrumentation.enable({
         userSessionManager,
@@ -124,6 +126,7 @@ describe('EmbraceInstrumentationBase', () => {
         limitManager,
         perf,
         pageManager,
+        signalBuffer,
       });
 
       expect(instrumentation.managers.userSessionManager()).to.equal(
@@ -133,6 +136,7 @@ describe('EmbraceInstrumentationBase', () => {
       expect(instrumentation.managers.limitManager()).to.equal(limitManager);
       expect(instrumentation.managers.perf()).to.equal(perf);
       expect(instrumentation.managers.pageManager()).to.equal(pageManager);
+      expect(instrumentation.managers.signalBuffer()).to.equal(signalBuffer);
     });
 
     it('keeps the managers from the first enable() after a disable and a later enable()', () => {
@@ -165,6 +169,7 @@ describe('EmbraceInstrumentationBase', () => {
         page.getPageManager(),
       );
       expect(instrumentation.managers.limitManager()).to.equal(undefined);
+      expect(instrumentation.managers.signalBuffer()).to.equal(undefined);
       expect(instrumentation.managers.perf()).to.be.instanceOf(
         OTelPerformanceManager,
       );

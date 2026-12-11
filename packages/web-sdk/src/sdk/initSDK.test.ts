@@ -47,8 +47,9 @@ import {
   fakeFetchRespondWith,
   fakeFetchRestore,
   fakeFetchWasCalled,
+  installTestWebVitalListeners,
+  restoreTestWebVitalListeners,
   setupTestDiagLogger,
-  setupTestWebVitalListeners,
 } from '../../tests/utils/index.ts';
 import { log, NoOpLogManager, ProxyLogManager } from '../api-logs/index.ts';
 import { page } from '../api-page/index.ts';
@@ -76,6 +77,7 @@ import {
   EmbraceUserManager,
   EmbraceUserSessionManager,
 } from '../managers/index.ts';
+import { SignalBuffer } from '../processors/utils/SignalBuffer.ts';
 import { SDK_VERSION } from '../resources/index.ts';
 import { OTelPerformanceManager } from '../utils/index.ts';
 import { initSDK } from './initSDK.ts';
@@ -225,6 +227,7 @@ describe('initSDK', () => {
     propagation.disable();
     registry.clear();
     fakeFetchRestore();
+    restoreTestWebVitalListeners();
   });
 
   it('should require an appID when not setting custom exporters', () => {
@@ -459,14 +462,18 @@ describe('initSDK', () => {
   });
 
   it('should allow controlling default instrumentations', async () => {
-    const testWebVitalListeners = setupTestWebVitalListeners();
+    const testWebVitalListeners = installTestWebVitalListeners();
     const result = initSDK({
       logExporters: [logExporter],
       spanExporters: [spanExporter],
       logProcessors: [new FakeLogRecordProcessor()],
       spanProcessors: [new FakeSpanProcessor()],
       defaultInstrumentationConfig: {
-        'web-vital': { listeners: testWebVitalListeners.listeners },
+        'web-vital': {
+          applyCustomLogRecordData: (record) => {
+            record.attributes = { ...record.attributes, custom: 'from-config' };
+          },
+        },
       },
     });
     void expect(result).not.to.be.false;
@@ -502,10 +509,11 @@ describe('initSDK', () => {
     );
     void expect(clsRecord).not.to.be.undefined;
     void expect(clsRecord?.eventName).to.equal('browser.web_vital');
+    expect(clsRecord?.attributes['custom']).to.equal('from-config');
   });
 
   it('should allow omitting optional instrumentations', () => {
-    const testWebVitalListeners = setupTestWebVitalListeners();
+    const testWebVitalListeners = installTestWebVitalListeners();
     const result = initSDK({
       logExporters: [logExporter],
       spanExporters: [spanExporter],
@@ -513,7 +521,6 @@ describe('initSDK', () => {
       spanProcessors: [new FakeSpanProcessor()],
       defaultInstrumentationConfig: {
         omit: new Set(['web-vital']),
-        'web-vital': { listeners: testWebVitalListeners.listeners },
       },
     });
     void expect(result).not.to.be.false;
@@ -592,6 +599,15 @@ describe('initSDK', () => {
       const enabled = enableCalls.map(
         (call) => call.thisValue as { instrumentationName: string },
       );
+      const embraceCalls = enableCalls.filter(
+        (call) => call.thisValue instanceof EmbraceInstrumentationBase,
+      );
+      expect(embraceCalls).to.have.length.greaterThan(0);
+      for (const call of embraceCalls) {
+        expect(call.args[0])
+          .to.have.property('signalBuffer')
+          .that.is.instanceOf(SignalBuffer);
+      }
 
       expect(enabled.map((i) => i.instrumentationName)).to.deep.equal([
         'GlobalExceptionInstrumentation',
@@ -2153,7 +2169,7 @@ describe('initSDK', () => {
     });
 
     it('should not cause the SDK to be initialized multiple times', () => {
-      const testWebVitalListeners = setupTestWebVitalListeners();
+      const testWebVitalListeners = installTestWebVitalListeners();
 
       const result1 = initSDK({
         logExporters: [logExporter],
@@ -2161,7 +2177,6 @@ describe('initSDK', () => {
         logLevel: DiagLogLevel.WARN,
         defaultInstrumentationConfig: {
           omit: new Set(['web-vital']),
-          'web-vital': { listeners: testWebVitalListeners.listeners },
         },
       });
       void expect(result1).not.to.be.false;
@@ -2172,9 +2187,6 @@ describe('initSDK', () => {
       const result2 = initSDK({
         logExporters: [logExporter],
         spanExporters: [spanExporter],
-        defaultInstrumentationConfig: {
-          'web-vital': { listeners: testWebVitalListeners.listeners },
-        },
       });
       void expect(result2).not.to.be.false;
       void expect(testWebVitalListeners.clsStub.called).to.be.false;
@@ -2188,7 +2200,7 @@ describe('initSDK', () => {
     });
 
     it('should still initialize the SDK if previous init calls were not successful', () => {
-      const testWebVitalListeners = setupTestWebVitalListeners();
+      const testWebVitalListeners = installTestWebVitalListeners();
 
       const result1 = initSDK({
         appID: 'invalid',
@@ -2197,7 +2209,6 @@ describe('initSDK', () => {
         logLevel: DiagLogLevel.WARN,
         defaultInstrumentationConfig: {
           omit: new Set(['web-vital']),
-          'web-vital': { listeners: testWebVitalListeners.listeners },
         },
       });
       void expect(result1).to.be.false;
@@ -2214,9 +2225,6 @@ describe('initSDK', () => {
       const result2 = initSDK({
         logExporters: [logExporter],
         spanExporters: [spanExporter],
-        defaultInstrumentationConfig: {
-          'web-vital': { listeners: testWebVitalListeners.listeners },
-        },
       });
       void expect(result2).not.to.be.false;
       // Called twice, one for the actual reports and one for the urlAttribution
