@@ -57,6 +57,43 @@ const waitForPaint = async (page: Page, options: { imageOnly: boolean }) => {
   await paint.evaluate(({ delivered }) => delivered);
 };
 
+const waitForSoftNavigationEntry = (page: Page, url: string) =>
+  page.evaluate(
+    (expectedURL) =>
+      new Promise<void>((resolve) => {
+        new PerformanceObserver((list, observer) => {
+          if (list.getEntries().some((entry) => entry.name === expectedURL)) {
+            observer.disconnect();
+            resolve();
+          }
+        }).observe({ type: 'soft-navigation', buffered: true });
+      }),
+    url,
+  );
+
+// Only shifts without recent input count toward CLS.
+const waitForLayoutShift = (page: Page, since: number) =>
+  page.evaluate(
+    (since) =>
+      new Promise<void>((resolve) => {
+        new PerformanceObserver((list, observer) => {
+          const shifted = list
+            .getEntries()
+            .some(
+              (entry) =>
+                entry.startTime >= since &&
+                !(entry as PerformanceEntry & { hadRecentInput: boolean })
+                  .hadRecentInput,
+            );
+          if (shifted) {
+            observer.disconnect();
+            resolve();
+          }
+        }).observe({ type: 'layout-shift', buffered: true });
+      }),
+    since,
+  );
+
 const attributeValue = (record: ILogRecord, key: string) => {
   const value = record.attributes.find(
     (attribute) => attribute.key === key,
@@ -91,22 +128,6 @@ test.describe('Web Vitals measurement in soft navigations', () => {
         )[0] as PerformanceNavigationTiming,
     );
 
-    const waitForSoftNavigationEntry = (url: string) =>
-      page.evaluate(
-        (expectedURL) =>
-          new Promise<void>((resolve) => {
-            new PerformanceObserver((list, observer) => {
-              if (
-                list.getEntries().some((entry) => entry.name === expectedURL)
-              ) {
-                observer.disconnect();
-                resolve();
-              }
-            }).observe({ type: 'soft-navigation', buffered: true });
-          }),
-        url,
-      );
-
     // Trigger a soft navigation with a delayed LCP, recording timestamps so we can assert that
     // the LCP log contains sensible values.
     const beforeLcpNavigation = await page.evaluate(() => performance.now());
@@ -114,7 +135,7 @@ test.describe('Web Vitals measurement in soft navigations', () => {
     const delayedImagePaint = await observePaint(page, { imageOnly: true });
     await page.getByRole('button', { name: 'Delayed LCP' }).click();
     await expect(page.getByText('renders a large image')).toBeVisible();
-    await waitForSoftNavigationEntry(DELAYED_LCP_URL);
+    await waitForSoftNavigationEntry(page, DELAYED_LCP_URL);
     await expect(page.getByAltText('Large logo for delayed LCP')).toBeVisible({
       timeout: DEFAULT_LCP_DELAY_MS * 3,
     });
@@ -132,7 +153,7 @@ test.describe('Web Vitals measurement in soft navigations', () => {
     await page.getByRole('button', { name: 'Page A' }).click();
     await expect(page.getByText('You navigated to Page A')).toBeVisible();
     const afterPageARender = await page.evaluate(() => performance.now());
-    await waitForSoftNavigationEntry(PAGE_A_URL);
+    await waitForSoftNavigationEntry(page, PAGE_A_URL);
 
     // Block the main thread and trigger a layout shift
     await page.getByTestId('block-main-thread').click();
@@ -140,32 +161,13 @@ test.describe('Web Vitals measurement in soft navigations', () => {
     await page.getByTestId('trigger-layout-shift').click();
     await expect(page.getByText('Layout shift banner')).toBeVisible();
     // The next soft navigation finalises CLS, so the SDK must receive the
-    // banner's shift entry first. Only shifts without recent input count.
-    await page.evaluate(
-      (since) =>
-        new Promise<void>((resolve) => {
-          new PerformanceObserver((list, observer) => {
-            const shifted = list
-              .getEntries()
-              .some(
-                (entry) =>
-                  entry.startTime >= since &&
-                  !(entry as PerformanceEntry & { hadRecentInput: boolean })
-                    .hadRecentInput,
-              );
-            if (shifted) {
-              observer.disconnect();
-              resolve();
-            }
-          }).observe({ type: 'layout-shift', buffered: true });
-        }),
-      beforeLayoutShift,
-    );
+    // banner's shift entry first.
+    await waitForLayoutShift(page, beforeLayoutShift);
 
     // Trigger another soft navigation to finalise the previous soft navigation's metrics
     await page.getByRole('button', { name: 'Page B' }).click();
     await expect(page.getByText('You navigated to Page B')).toBeVisible();
-    await waitForSoftNavigationEntry(PAGE_B_URL);
+    await waitForSoftNavigationEntry(page, PAGE_B_URL);
 
     // Hide the page to ensure the logs are flushed.
     await setPageVisibility('hidden');
@@ -351,6 +353,74 @@ test.describe('Web Vitals measurement in soft navigations', () => {
       expect(ids.size).toBe(1);
       expect(ids).not.toEqual(navigationIds(DELAYED_LCP_URL));
     });
+  });
+
+  // No later navigation finalises the last soft navigation of a visit, so its
+  // CLS and INP are only reported when the page is hidden.
+  test('emits web vital logs for a visit that ends on a soft navigation', async ({
+    getLogRecords,
+    page,
+    setPageVisibility,
+    withRemoteConfig,
+  }) => {
+    await withRemoteConfig();
+    await page.goto(BASE_URL);
+    await expect(page.getByText('This is the landing page')).toBeVisible();
+    await waitForPaint(page, { imageOnly: false });
+
+    await page.getByRole('button', { name: 'Page B' }).click();
+    await expect(page.getByText('You navigated to Page B')).toBeVisible();
+    await waitForSoftNavigationEntry(page, PAGE_B_URL);
+
+    // web-vitals finalises LCP only on a trusted event, and setPageVisibility
+    // dispatches a synthetic one, so this click finalises Page B's LCP. CLS and
+    // INP finalise on the synthetic hide.
+    await page.getByTestId('block-main-thread').click();
+    const beforeLayoutShift = await page.evaluate(() => performance.now());
+    await page.getByTestId('trigger-layout-shift').click();
+    await expect(page.getByText('Layout shift banner')).toBeVisible();
+    await waitForLayoutShift(page, beforeLayoutShift);
+
+    await setPageVisibility('hidden');
+
+    const pageBRecords = () =>
+      getLogRecords().filter(
+        (record) =>
+          record.eventName === 'browser.web_vital' &&
+          attributeValue(record, 'browser.url.full') === PAGE_B_URL &&
+          attributeValue(record, 'browser.web_vital.navigation_type') ===
+            'soft-navigation',
+      );
+
+    await expect
+      .poll(
+        () =>
+          [
+            ...new Set(
+              pageBRecords().map((record) =>
+                attributeValue(record, 'browser.web_vital.name'),
+              ),
+            ),
+          ].sort((a, b) => String(a).localeCompare(String(b))),
+        { timeout: 15_000 },
+      )
+      .toEqual(['cls', 'fcp', 'inp', 'lcp']);
+
+    const metricValue = (name: string) =>
+      Number(
+        attributeValue(
+          pageBRecords().find(
+            (record) =>
+              attributeValue(record, 'browser.web_vital.name') === name,
+          ) as ILogRecord,
+          'browser.web_vital.value',
+        ),
+      );
+
+    expect(metricValue('inp')).toBeGreaterThanOrEqual(
+      MAIN_THREAD_BLOCK_MS - MAIN_THREAD_TOLERANCE,
+    );
+    expect(metricValue('cls')).toBeGreaterThan(0);
   });
 
   // A bootstrap redirect renders the LCP element on a different URL than the hard
