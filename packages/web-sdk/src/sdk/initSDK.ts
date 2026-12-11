@@ -356,6 +356,21 @@ export const initSDK = (
       pageManager,
       signalBuffer,
     };
+    // Typed never, so only a JavaScript caller gets here, and an ignored omit
+    // set leaves every instrumentation it names on.
+    for (const [key, replacement] of Object.entries(
+      IGNORED_DEFAULT_INSTRUMENTATION_KEYS,
+    )) {
+      if (
+        (defaultInstrumentationConfig as Record<string, unknown> | undefined)?.[
+          key
+        ] !== undefined
+      ) {
+        diagLogger.error(
+          `ignored defaultInstrumentationConfig['${key}']: ${replacement}`,
+        );
+      }
+    }
     const defaultInstrumentations = setupDefaultInstrumentations(
       defaultInstrumentationConfig,
     );
@@ -426,6 +441,12 @@ export const initSDK = (
     diagLogger.error(`failed to initialize the SDK: ${message}`);
     return false;
   }
+};
+
+const IGNORED_DEFAULT_INSTRUMENTATION_KEYS = {
+  omit: 'turn an instrumentation off with enabled: false on its entry',
+  '@opentelemetry/instrumentation-fetch': 'use the fetch entry',
+  '@opentelemetry/instrumentation-xml-http-request': 'use the xhr entry',
 };
 
 // The OTel JS Instrumentation interface requires setTracerProvider, and no browser-api instrumentation has it.

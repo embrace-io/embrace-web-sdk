@@ -4,6 +4,17 @@
 
 The sections before [Other behavior changes](#other-behavior-changes) list what an integration has to change.
 
+### TL;DR for CDN apps
+
+A TypeScript project gets a compile error for every removed or renamed option below. A CDN app (`window.EmbraceWebSdk`) gets none: `initSDK` ignores an option it does not know, and only the cases marked as logged report an error through `diag`, which reaches the console at the default `logLevel`.
+
+- `defaultInstrumentationConfig.omit`: logged and ignored, so every instrumentation the set names is on again. `omit: new Set(['web-vital', '@opentelemetry/instrumentation-fetch'])` becomes `'web-vital': { enabled: false }, fetch: { enabled: false }`.
+- The `'@opentelemetry/instrumentation-fetch'` and `'@opentelemetry/instrumentation-xml-http-request'` entries: logged and ignored. Fetch and XHR spans are still recorded with defaults plus `network.ignoreUrls`; the entry's `ignoreUrls`, `propagateTraceHeaderCorsUrls`, `applyCustomAttributesOnSpan`, `requestHook` and `enabled: false` do not apply. Move the options to the `fetch` and `xhr` entries.
+- `diag`, `perf`, `limitManager`, `pageManager`, `listeners`, `urlDocument`, `trackingLevel`, `navigationHost` and `signalBuffer` on any entry, and `clearTimingResources` and `ignoreNetworkEvents` on `fetch` and `xhr`: ignored silently. The instrumentations log through the global `diag`, get the SDK's managers from `initSDK`, record no span events and do not clear the resource timing buffer.
+- An instrumentation from `@opentelemetry/instrumentation` in `instrumentations`: logged and skipped, left as it is. One that patched `fetch` or `XMLHttpRequest` records network spans next to the SDK's own, so remove it.
+- `session.getSessionId()`, `getSessionStartTime()`, `endSessionSpan()`, `getSessionSpan()`, `getPreviousSessionId()`, `startSessionSpan()`, `currentSessionAsReadableSpan()`, `addSessionStartedListener()` and `addSessionEndedListener()`: a call throws `TypeError: ... is not a function`. Use the replacements in [Removed `session` methods](#removed-session-methods); the last four have none.
+- Browsers below the floor in [Requirements](#requirements) (Chrome and Edge 93, Firefox 92, Safari 15.4, Samsung Internet 17): the CDN bundle has no build step to lower it. Below Chrome 85, Firefox 79 or Safari 14.1 the script does not parse and `window.EmbraceWebSdk` is undefined; on Chrome and Edge 85 to 92, `initSDK` returns normally and every attribute write throws `TypeError: Object.hasOwn is not a function` into your code.
+
 ### Requirements
 
 - The package is ESM only. Load it with `import` or a bundler; from a CommonJS file, use dynamic `import()`. `require('@embrace-io/web-sdk')` fails with `ERR_REQUIRE_ESM` on Node versions that cannot `require()` ES modules, and is unsupported where it loads. TypeScript projects need `moduleResolution` set to `bundler`, `node16` or `nodenext` to resolve the package's types.
@@ -61,7 +72,7 @@ The `instrumentations` option of `initSDK` uses the `Instrumentation` interface 
   - `pageManager` is removed from the `navigation` and `web-vital` entries.
 - `listeners`, `urlDocument` and `trackingLevel` (which did nothing) are removed from the `web-vital` entry.
 - `navigationHost` and `signalBuffer` are removed from the `soft-navigation-performance` entry. The instrumentation reads the Navigation API from `window` and gets the SDK's correlation buffer from `initSDK`.
-- `omit` is removed. Every instrumentation entry accepts `enabled: false` instead, so `omit: new Set(['web-vital', '@opentelemetry/instrumentation-fetch'])` becomes `'web-vital': { enabled: false }, fetch: { enabled: false }`. `omit` and the `'@opentelemetry/instrumentation-fetch'` and `'@opentelemetry/instrumentation-xml-http-request'` keys are typed `never`, so TypeScript reports them. The `exception`, `rage-click`, `max-scroll-depth`, `first-interaction`, `loaf`, `element-timing`, `soft-navigation-performance`, `server-timing` and `dom-state` entries accept only `enabled`, because these instrumentations have no other options left.
+- `omit` is removed. Every instrumentation entry accepts `enabled: false` instead, so `omit: new Set(['web-vital', '@opentelemetry/instrumentation-fetch'])` becomes `'web-vital': { enabled: false }, fetch: { enabled: false }`. `omit` and the `'@opentelemetry/instrumentation-fetch'` and `'@opentelemetry/instrumentation-xml-http-request'` keys are typed `never`, so TypeScript reports them, and `initSDK` logs an error through `diag` for each one it finds and ignores it. The `exception`, `rage-click`, `max-scroll-depth`, `first-interaction`, `loaf`, `element-timing`, `soft-navigation-performance`, `server-timing` and `dom-state` entries accept only `enabled`, because these instrumentations have no other options left.
 - `navigation` accepts `enabled: false` too; with 2.x it could not be turned off. `empty-root` is set up like every other default instrumentation: without `rootNode` it stays off and says so at debug level, instead of needing its entry to exist.
 
 ### Removed `createReactRouterNavigationInstrumentation`
@@ -100,6 +111,7 @@ The deprecated `session` methods from 2.21.0 are removed. Methods with a replace
 - On a browser that does not support navigation entries, the document load instrumentation stays off and logs a debug message through `diag`. When the browser supports them but the instrumentation cannot create its observer, it logs an error and stays off. With 2.x, both cases logged a warning.
 - When the `rootNode` of `defaultInstrumentationConfig['empty-root']` is null, the SDK logs an error through `diag` instead of a warning.
 - When the SDK cannot register its global `TracerProvider` or `LoggerProvider`, such as when another provider is already registered, it logs a warning through `diag`.
+- `initSDK` logs an error through `diag` for `defaultInstrumentationConfig.omit` and the `'@opentelemetry/instrumentation-fetch'` and `'@opentelemetry/instrumentation-xml-http-request'` entries, which it ignores.
 
 #### Instrumentations
 

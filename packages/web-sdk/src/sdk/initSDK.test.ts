@@ -263,6 +263,30 @@ describe('initSDK', () => {
     );
   });
 
+  it('should log an error for each defaultInstrumentationConfig key that is typed never and ignore it', () => {
+    const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
+    const result = initSDK({
+      appID: 'abc12',
+      diagLogger,
+      defaultInstrumentationConfig: {
+        ...WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
+        // @ts-expect-error: typed never
+        omit: new Set(['click']),
+        // @ts-expect-error: typed never
+        '@opentelemetry/instrumentation-fetch': { enabled: false },
+        // @ts-expect-error: typed never
+        '@opentelemetry/instrumentation-xml-http-request': { enabled: false },
+      },
+    });
+    void expect(result).not.to.be.false;
+
+    expect(diagLogger.messages('error')).to.deep.equal([
+      "ignored defaultInstrumentationConfig['omit']: turn an instrumentation off with enabled: false on its entry",
+      "ignored defaultInstrumentationConfig['@opentelemetry/instrumentation-fetch']: use the fetch entry",
+      "ignored defaultInstrumentationConfig['@opentelemetry/instrumentation-xml-http-request']: use the xhr entry",
+    ]);
+  });
+
   describe('appVersion validation', () => {
     it('should reject empty string', () => {
       const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
