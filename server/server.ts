@@ -40,6 +40,9 @@ const sdkDistDir = join(__dirname, '..', 'packages', 'web-sdk', 'dist');
 const platformsDir = join(__dirname, '..', 'tests', 'integration', 'platforms');
 
 const PORT = 3001;
+// The redirect target is this server under another host name, so a redirect
+// changes the request's server address but never leaves the server.
+const REDIRECT_ORIGIN = `http://127.0.0.1:${PORT}`;
 
 // Opt-in mode for reproducing the keepalive quota leak: a no-store response
 // holds keepalive budget until the body is read. Off by default so the normal
@@ -309,15 +312,19 @@ const server = createServer((req, res) => {
   }
 
   // Playwright cannot fulfill a route with a redirect status, so integration
-  // tests that need a redirect request this path.
+  // tests that need a redirect request this path. Only a path is accepted, so
+  // the redirect cannot point at another origin.
   if (req.method === 'GET' && pathname === '/redirect') {
-    const location = new URL(
-      req.url ?? '/',
-      'http://localhost',
-    ).searchParams.get('location');
+    const path = new URL(req.url ?? '/', 'http://localhost').searchParams.get(
+      'path',
+    );
 
-    if (location) {
-      res.writeHead(302, { Location: location });
+    if (
+      path?.startsWith('/') &&
+      !path.startsWith('//') &&
+      !path.includes('\\')
+    ) {
+      res.writeHead(302, { Location: `${REDIRECT_ORIGIN}${path}` });
       res.end();
       return;
     }

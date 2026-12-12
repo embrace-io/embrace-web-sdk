@@ -201,8 +201,8 @@ const navigationReportsTtfb = (): boolean => {
   );
 };
 
-const redirectURL = (location: string): string =>
-  `http://localhost:3001/redirect?location=${encodeURIComponent(location)}`;
+const redirectURL = (path: string): string =>
+  `http://localhost:3001/redirect?path=${encodeURIComponent(path)}`;
 
 const delayed =
   (handler: (route: Route) => Promise<void>, delayMs = ROUTE_DELAY_MS) =>
