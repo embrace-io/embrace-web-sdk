@@ -1,5 +1,5 @@
 import type { logs, trace } from '@opentelemetry/api';
-import type { Page } from 'playwright';
+import type { Page, Route } from 'playwright';
 import type { IAnyValue, ILogRecord, ISpan } from '../types.ts';
 import type { EmbraceDataRequest } from './test-with-mock-api.ts';
 import testWithMockApi, {
@@ -11,6 +11,16 @@ import testWithMockApi, {
 
 const GOLDEN_PAGE_URL =
   'http://localhost:3001/platforms/vite-7/golden/golden.html';
+const GOLDEN_HELPERS_URL =
+  'http://localhost:3001/platforms/vite-7/golden/golden-helpers.js';
+// No server route answers these paths, so a test routes every URL it requests
+// under them. 127.0.0.1 and localhost are different origins on one server.
+const GOLDEN_NETWORK_URL = 'http://localhost:3001/golden-network';
+const GOLDEN_CROSS_ORIGIN_NETWORK_URL = 'http://127.0.0.1:3001/golden-network';
+// Long enough that every request span lasts well over a millisecond. Upstream
+// ends network spans with Date.now() while the start comes from the
+// performance clock, and the two drift by up to a millisecond.
+const ROUTE_DELAY_MS = 20;
 const SESSION_PARTS_SCOPE = 'embrace-web-sdk-session-parts';
 const WAIT_TIMEOUT_MS = 5_000;
 const APPLIED_LIMIT_PREFIX = 'emb.app.applied_limit.';
@@ -28,16 +38,60 @@ declare global {
       rejectWithError: (message: string) => Promise<void>;
       rejectWithValue: (value: unknown) => Promise<void>;
     };
+    // Defined by platforms/vite-7/golden-public/golden-helpers.js once a test
+    // has called loadHelpers.
+    goldenLongFrames: (count: number, ms: number) => Promise<void>;
+    goldenAddButton: (options: {
+      id: string;
+      label: string;
+      busyMs?: number;
+      softNavigateTo?: string;
+    }) => void;
+    goldenAddShiftBox: () => Promise<void>;
+    goldenShiftBox: (frames: number, px: number) => Promise<void>;
   }
 }
 
 // Each flag turns on one configuration variant of the golden page.
-type GoldenFlag = 'click-options' | 'keep-path-options' | 'no-title-label';
+type GoldenFlag =
+  | 'click-options'
+  | 'empty-root'
+  | 'keep-path-options'
+  | 'loaf'
+  | 'no-title-label';
 
 type EndedSpan = {
   name: string;
   scope: string;
   type: string | undefined;
+  url: string | undefined;
+};
+
+// Matches when at least count ended spans have every given field.
+type EndedSpanMatcher = {
+  name?: string;
+  scope?: string;
+  url?: string;
+  count?: number;
+};
+
+// Matches PerformanceObserver entries of one type, optionally by name, by
+// the URL of a script a long animation frame ran, or by a non-zero
+// interactionId.
+type EntryBarrier = {
+  type: string;
+  name?: string;
+  scriptURLIncludes?: string;
+  hasInteractionId?: boolean;
+  count?: number;
+  buffered?: boolean;
+  durationThreshold?: number;
+};
+
+type HeldRoute = {
+  // Resolves once the request has reached the route, so it is in flight.
+  hit: Promise<void>;
+  release: () => Promise<void>;
 };
 
 type PrimitiveAttributes = Record<string, string | number | boolean>;
@@ -63,6 +117,13 @@ type GoldenPageFixtures = {
   waitForPartEndRecords: (partId: string) => Promise<ILogRecord[]>;
   addSpacer: (height: number) => Promise<void>;
   scrollToAndWait: (y: number) => Promise<void>;
+  loadHelpers: (query?: string) => Promise<void>;
+  waitForEndedSpans: (matchers: readonly EndedSpanMatcher[]) => Promise<void>;
+  armEntryBarrier: (
+    barrier: EntryBarrier,
+  ) => Promise<{ reached: () => Promise<void> }>;
+  drainIdleCallbacks: () => Promise<void>;
+  holdRoute: (url: string) => Promise<HeldRoute>;
 };
 
 const primitiveOf = (value: IAnyValue): string | number | boolean | undefined =>
@@ -93,10 +154,22 @@ const recordAttribute = (
   return value ? primitiveOf(value) : undefined;
 };
 
+const isEndedBy =
+  (reason: string) =>
+  (attributes: PrimitiveAttributes): boolean =>
+    attributes['emb.session_part_end_reason'] === reason;
+
 // A part the test ended itself, rather than one the SDK ended on a timeout or
 // a visibility change.
-const isEndedByTest = (attributes: PrimitiveAttributes): boolean =>
-  attributes['emb.session_part_end_reason'] === 'user_session_ended';
+const isEndedByTest = isEndedBy('user_session_ended');
+
+const isEvent = (eventName: string) => (record: ILogRecord) =>
+  record.eventName === eventName;
+
+const SENTINEL = 'golden sentinel';
+
+const isSentinel = (record: ILogRecord) =>
+  record.body?.stringValue === SENTINEL;
 
 const appliedLimitsOf = (
   attributes: PrimitiveAttributes,
@@ -127,6 +200,16 @@ const navigationReportsTtfb = (): boolean => {
     entry.responseStart < performance.now()
   );
 };
+
+const redirectURL = (location: string): string =>
+  `http://localhost:3001/redirect?location=${encodeURIComponent(location)}`;
+
+const delayed =
+  (handler: (route: Route) => Promise<void>, delayMs = ROUTE_DELAY_MS) =>
+  async (route: Route) => {
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    await handler(route);
+  };
 
 const goldenFile = (
   browserName: string,
@@ -266,15 +349,179 @@ const testGolden = testWithMockApi.extend<GoldenPageFixtures>({
       );
     });
   },
+  // A query string gives the script a different URL, such as one longer than
+  // the SDK keeps for a long animation frame script.
+  loadHelpers: async ({ page }, use) => {
+    await use(async (query = '') => {
+      await page.addScriptTag({ url: `${GOLDEN_HELPERS_URL}${query}` });
+    });
+  },
+  // Polls with requestAnimationFrame, so it must not run after
+  // page.clock.install.
+  waitForEndedSpans: async ({ page }, use) => {
+    await use(async (matchers) => {
+      await page.waitForFunction(
+        (expected) =>
+          expected.every(
+            ({ count = 1, ...fields }) =>
+              window.GOLDEN.endedSpans.filter(
+                (span) =>
+                  (fields.name === undefined || span.name === fields.name) &&
+                  (fields.scope === undefined || span.scope === fields.scope) &&
+                  (fields.url === undefined || span.url === fields.url),
+              ).length >= count,
+          ),
+        matchers,
+        { timeout: WAIT_TIMEOUT_MS },
+      );
+    });
+  },
+  // Observers are notified in the order they were registered, so once this
+  // later one has seen the entries, the SDK's observers have processed them.
+  // Event Timing entries under 104ms are not buffered, so arm it before the
+  // input.
+  armEntryBarrier: async ({ page }, use) => {
+    await use(async (barrier) => {
+      const handle = await page.evaluateHandle(
+        ({
+          type,
+          name,
+          scriptURLIncludes,
+          hasInteractionId = false,
+          count = 1,
+          buffered = false,
+          durationThreshold,
+        }) => {
+          // Firefox and WebKit define no PerformanceLongAnimationFrameTiming.
+          const scriptsOf = (entry: PerformanceEntry) =>
+            'scripts' in entry
+              ? (entry as PerformanceLongAnimationFrameTiming).scripts
+              : [];
+          const matches = (entry: PerformanceEntry): boolean =>
+            (name === undefined || entry.name === name) &&
+            (scriptURLIncludes === undefined ||
+              scriptsOf(entry).some((script) =>
+                script.sourceURL.includes(scriptURLIncludes),
+              )) &&
+            (!hasInteractionId ||
+              (entry instanceof PerformanceEventTiming &&
+                entry.interactionId > 0));
+
+          return {
+            done: new Promise<void>((resolve) => {
+              let seen = 0;
+              new PerformanceObserver((list, observer) => {
+                seen += list.getEntries().filter(matches).length;
+
+                if (seen >= count) {
+                  observer.disconnect();
+                  resolve();
+                }
+              }).observe({
+                type,
+                buffered,
+                ...(durationThreshold === undefined
+                  ? {}
+                  : { durationThreshold }),
+              });
+            }),
+          };
+        },
+        barrier,
+      );
+
+      return {
+        reached: () =>
+          handle.evaluate(
+            ({ done }, { description, timeoutMs }) =>
+              Promise.race([
+                done,
+                new Promise<never>((_resolve, reject) =>
+                  setTimeout(
+                    () => reject(new Error(`No ${description} entries`)),
+                    timeoutMs,
+                  ),
+                ),
+              ]),
+            {
+              description: JSON.stringify(barrier),
+              timeoutMs: WAIT_TIMEOUT_MS,
+            },
+          ),
+      };
+    });
+  },
+  // web-vitals processes Event Timing entries in an idle callback with a 1s
+  // timeout, or in a 0ms timer without requestIdleCallback, and a hidden page
+  // forces a report only of what it has processed. Headless Chromium ran no
+  // idle callback within 60s in a probe, so the INP report would otherwise
+  // depend on whether the page is hidden more than 1s after the input. An
+  // idle callback queued later with the same timeout runs after it.
+  drainIdleCallbacks: async ({ page }, use) => {
+    await use(async () => {
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            if ('requestIdleCallback' in window) {
+              requestIdleCallback(() => resolve(), { timeout: 1000 });
+            } else {
+              setTimeout(resolve, 0);
+            }
+          }),
+      );
+    });
+  },
+  // Holds the first request to the URL unanswered, so the test can abort or
+  // time it out while it is in flight. Later requests to the URL go to the
+  // next matching route.
+  holdRoute: async ({ page }, use) => {
+    await use(async (url) => {
+      let held: Route | undefined;
+      let markHit: () => void = () => undefined;
+      const hit = new Promise<void>((resolve) => {
+        markHit = resolve;
+      });
+      const handler = async (route: Route) => {
+        if (held) {
+          await route.fallback();
+          return;
+        }
+
+        held = route;
+        markHit();
+        await page.unroute(url, handler);
+      };
+      await page.route(url, handler);
+
+      return {
+        hit,
+        release: async () => {
+          // By now the page has usually aborted or timed out the request
+          // itself, and aborting a settled route throws.
+          await held?.abort().catch(() => undefined);
+        },
+      };
+    });
+  },
 });
 
 export {
   appliedLimitsOf,
+  delayed,
+  GOLDEN_CROSS_ORIGIN_NETWORK_URL,
+  GOLDEN_NETWORK_URL,
   GOLDEN_PAGE_URL,
   goldenFile,
+  isEndedBy,
   isEndedByTest,
+  isEvent,
+  isSentinel,
   isWebVital,
+  navigationReportsTtfb,
   recordAttribute,
+  redirectURL,
+  SENTINEL,
   SESSION_PARTS_SCOPE,
   testGolden,
+  waitForDocumentLoad,
 };

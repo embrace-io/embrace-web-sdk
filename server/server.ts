@@ -308,6 +308,38 @@ const server = createServer((req, res) => {
     return;
   }
 
+  // Playwright cannot fulfill a route with a redirect status, so integration
+  // tests that need a redirect request this path.
+  if (req.method === 'GET' && pathname === '/redirect') {
+    const location = new URL(
+      req.url ?? '/',
+      'http://localhost',
+    ).searchParams.get('location');
+
+    if (location) {
+      res.writeHead(302, { Location: location });
+      res.end();
+      return;
+    }
+  }
+
+  // WebKit fires no XMLHttpRequest timeout for a request Playwright holds, so
+  // integration tests time requests out against this path.
+  if (req.method === 'GET' && pathname === '/delay') {
+    const delayMs = Number(
+      new URL(req.url ?? '/', 'http://localhost').searchParams.get('ms'),
+    );
+
+    if (Number.isFinite(delayMs) && delayMs >= 0 && delayMs <= 10_000) {
+      const timer = setTimeout(() => {
+        res.writeHead(204);
+        res.end();
+      }, delayMs);
+      res.on('close', () => clearTimeout(timer));
+      return;
+    }
+  }
+
   // Production answers unknown paths with 404 "1"; with no reply the request hangs.
   res.writeHead(404, { 'Content-Type': 'text/html' });
   res.end('1\n');

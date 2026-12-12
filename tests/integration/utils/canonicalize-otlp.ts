@@ -68,6 +68,36 @@ const IGNORED_VALUE_KEYS = new Set([
   'first_interaction.time',
   'dom_state.images_above_fold.timestamp',
   'dom_state.images_above_fold.capture_time',
+  // Sums and counts over every long animation frame of the part, which
+  // include load-time frames that pass the 50ms threshold on some runs only.
+  'emb.tbd.loaf_total_duration',
+  'emb.tbd.loaf_work_duration',
+  'emb.tbd.loaf_style_and_layout_duration',
+  'emb.tbd.loaf_count',
+  'emb.tbd.loaf_longest_duration',
+  'emb.tbd.loaf_longest_duration_excluding_first',
+  // Paint and decode times of the element, as offsets from zero time.
+  'emb.element_timing.render_time',
+  'emb.element_timing.load_time',
+  'emb.element_timing.start_time',
+  // navigation_id is the browser's own ID for the navigation, and
+  // interaction_id is an Event Timing interactionId, which the spec starts at
+  // a random offset.
+  'emb.soft_navigation.navigation_id',
+  'emb.soft_navigation.interaction_id',
+  'browser.web_vital.interaction_id',
+  // Timings of the navigation and its paint.
+  'emb.soft_navigation.start_time',
+  'emb.soft_navigation.duration',
+  'emb.soft_navigation.paint_time',
+  'emb.soft_navigation.presentation_time',
+  // The IDs of the spans and logs that started within the navigation's
+  // window, a few milliseconds wide, so both which signals fall inside it and
+  // their random IDs change between runs.
+  'emb.soft_navigation.span_ids',
+  'emb.soft_navigation.log_ids',
+  'emb.soft_navigation.span_id_types',
+  'emb.soft_navigation.log_id_types',
 ]);
 
 // Random per run, but which records share a value is part of the contract
@@ -114,13 +144,17 @@ const EXCLUDED_SPAN_URLS = [
 // and non-numeric values are compared.
 const BODY_SHAPE_ONLY_KEY = 'browser.web_vital.name';
 
+// JSON summaries of long animation frame scripts, keyed by script URL.
+const LOAF_SCRIPTS_KEY = 'emb.web_vital.attribution.loaf_scripts';
+const LOAF_SCRIPTS_EVENT_NAME = 'emb-loaf-scripts';
+
 // documentLoad gets a paint event only when the paint entry exists by the
 // time the load event ends, which differs from run to run. Firefox
 // occasionally reports a non-zero unload time for the initial about:blank,
 // which adds the unload events.
+const PAINT_EVENTS = new Set(['firstPaint', 'firstContentfulPaint']);
 const RACY_SPAN_EVENTS = new Set([
-  'firstPaint',
-  'firstContentfulPaint',
+  ...PAINT_EVENTS,
   'unloadEventStart',
   'unloadEventEnd',
 ]);
@@ -219,6 +253,8 @@ const canonicalAttributes = (
         : { string: value.stringValue };
     } else if (STACK_KEYS.has(key) && value.stringValue !== undefined) {
       result[slot] = { string: value.stringValue === '' ? '' : STACK };
+    } else if (key === LOAF_SCRIPTS_KEY && value.stringValue !== undefined) {
+      result[slot] = canonicalLoafScripts(value.stringValue);
     } else if (
       IGNORED_VALUE_KEYS.has(key) ||
       (maskAssetSizes && ASSET_SIZE_KEYS.has(key))
@@ -261,8 +297,46 @@ const numbersMasked = (value: unknown): Canonical => {
   return value as Canonical;
 };
 
+// Every value is a duration or a count. A load-time frame attributes work to
+// the hashed bundle on some runs only, so its key is dropped, and the keys
+// left pin which scripts were attributed, including the URL truncation.
+const canonicalLoafScripts = (json: string): Canonical => {
+  let scripts: unknown;
+
+  try {
+    scripts = JSON.parse(json);
+  } catch {
+    return { string: '<unparseable JSON>' };
+  }
+
+  if (
+    scripts === null ||
+    typeof scripts !== 'object' ||
+    Array.isArray(scripts)
+  ) {
+    return { string: '<not a script summary>' };
+  }
+
+  return {
+    json: Object.fromEntries(
+      Object.entries(scripts)
+        .filter(([url]) => !isHashedAsset(url))
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([url, summary]) => [url, numbersMasked(summary)]),
+    ),
+  };
+};
+
 const canonicalBody = (record: ILogRecord): Canonical => {
   const body = record.body;
+
+  if (
+    record.eventName === LOAF_SCRIPTS_EVENT_NAME &&
+    body?.stringValue !== undefined
+  ) {
+    return canonicalLoafScripts(body.stringValue);
+  }
+
   const shapeOnly = record.attributes.some(
     (attribute) => attribute.key === BODY_SHAPE_ONLY_KEY,
   );
@@ -322,11 +396,21 @@ const canonicalLink = (
   flags: link.flags ?? 0,
 });
 
+type CanonicalOptions = {
+  // For a test that holds the load event until both paint entries exist, so
+  // the documentLoad paint events no longer race the load event.
+  keepPaintEvents?: boolean;
+};
+
 const canonicalSpan = (
   span: ISpan,
   resolveName: (spanId: string | undefined) => string,
+  { keepPaintEvents = false }: CanonicalOptions,
 ): Canonical => {
   const maskAssetSizes = isHashedAsset(urlOf(span.attributes));
+  const isRacyEvent = (event: IEvent) =>
+    RACY_SPAN_EVENTS.has(event.name) &&
+    !(keepPaintEvents && PAINT_EVENTS.has(event.name));
 
   return {
     name: span.name,
@@ -342,7 +426,7 @@ const canonicalSpan = (
     droppedAttributesCount: span.droppedAttributesCount,
     events: sortedByContent(
       span.events
-        .filter((event) => !RACY_SPAN_EVENTS.has(event.name))
+        .filter((event) => !isRacyEvent(event))
         .map((event) => canonicalEvent(event, maskAssetSizes)),
     ),
     droppedEventsCount: span.droppedEventsCount,
@@ -441,6 +525,7 @@ const spansOfTraceRequest = (request: IExportTraceServiceRequest): ISpan[] =>
 const canonicalTraceRequest = (
   request: IExportTraceServiceRequest,
   resolveName: (spanId: string | undefined) => string,
+  options: CanonicalOptions,
 ): Canonical =>
   (request.resourceSpans ?? []).map((resourceSpans) => ({
     resource: canonicalResource(resourceSpans.resource),
@@ -452,7 +537,7 @@ const canonicalTraceRequest = (
         spans: sortedByContent(
           (scopeSpans.spans ?? [])
             .filter((span) => !isExcludedSpan(span))
-            .map((span) => canonicalSpan(span, resolveName)),
+            .map((span) => canonicalSpan(span, resolveName, options)),
         ),
       }))
       .filter((scope) => scope.spans.length > 0)
@@ -486,9 +571,10 @@ const isTraceRequest = (
 const canonicalPayload = (
   data: Record<string, unknown>,
   resolveName: (spanId: string | undefined) => string,
+  options: CanonicalOptions = {},
 ): Canonical =>
   isTraceRequest(data)
-    ? { traces: canonicalTraceRequest(data, resolveName) }
+    ? { traces: canonicalTraceRequest(data, resolveName, options) }
     : {
         logs: canonicalLogsRequest(
           data as IExportLogsServiceRequest,
@@ -496,11 +582,15 @@ const canonicalPayload = (
         ),
       };
 
-const canonicalExportRequest = (data: Record<string, unknown>): Canonical =>
+const canonicalExportRequest = (
+  data: Record<string, unknown>,
+  options: CanonicalOptions = {},
+): Canonical =>
   withIdOrdinals(
     canonicalPayload(
       data,
       spanNameResolver(isTraceRequest(data) ? spansOfTraceRequest(data) : []),
+      options,
     ),
   );
 
@@ -533,7 +623,7 @@ const canonicalStandaloneLogRecord = (record: ILogRecord): Canonical =>
 const canonicalStandaloneLogRecords = (records: ILogRecord[]): Canonical =>
   withIdOrdinals(records.map((record) => canonicalLogRecord(record, noSpans)));
 
-export type { Canonical };
+export type { Canonical, CanonicalOptions };
 export {
   canonicalExportRequest,
   canonicalExportSequence,
