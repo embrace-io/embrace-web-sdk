@@ -40,6 +40,9 @@ const sdkDistDir = join(__dirname, '..', 'packages', 'web-sdk', 'dist');
 const platformsDir = join(__dirname, '..', 'tests', 'integration', 'platforms');
 
 const PORT = 3001;
+// The redirect target is this server under another host name, so a redirect
+// changes the request's server address but never leaves the server.
+const REDIRECT_ORIGIN = `http://127.0.0.1:${PORT}`;
 
 // Opt-in mode for reproducing the keepalive quota leak: a no-store response
 // holds keepalive budget until the body is read. Off by default so the normal
@@ -306,6 +309,42 @@ const server = createServer((req, res) => {
   if (pathname?.startsWith('/public/')) {
     serveFile(res, join(__dirname, pathname));
     return;
+  }
+
+  // Playwright cannot fulfill a route with a redirect status, so integration
+  // tests that need a redirect request this path. Only a path is accepted, so
+  // the redirect cannot point at another origin.
+  if (req.method === 'GET' && pathname === '/redirect') {
+    const path = new URL(req.url ?? '/', 'http://localhost').searchParams.get(
+      'path',
+    );
+
+    if (
+      path?.startsWith('/') &&
+      !path.startsWith('//') &&
+      !path.includes('\\')
+    ) {
+      res.writeHead(302, { Location: `${REDIRECT_ORIGIN}${path}` });
+      res.end();
+      return;
+    }
+  }
+
+  // WebKit fires no XMLHttpRequest timeout for a request Playwright holds, so
+  // integration tests time requests out against this path.
+  if (req.method === 'GET' && pathname === '/delay') {
+    const delayMs = Number(
+      new URL(req.url ?? '/', 'http://localhost').searchParams.get('ms'),
+    );
+
+    if (Number.isFinite(delayMs) && delayMs >= 0 && delayMs <= 10_000) {
+      const timer = setTimeout(() => {
+        res.writeHead(204);
+        res.end();
+      }, delayMs);
+      res.on('close', () => clearTimeout(timer));
+      return;
+    }
   }
 
   // Production answers unknown paths with 404 "1"; with no reply the request hangs.

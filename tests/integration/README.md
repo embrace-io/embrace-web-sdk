@@ -107,6 +107,7 @@ The comparison drops or normalizes only values that change from run to run:
 - The favicon and the SDK's own export and config requests.
 - `documentLoad` paint events, which depend on whether paint happens before the load event ends, and its unload events, which Firefox occasionally adds for the initial `about:blank`.
 - Stack traces (`emb.stacktrace.js`, `exception.stacktrace`): only whether one was captured is compared.
+- Long animation frame script summaries (the `emb-loaf-scripts` body and `emb.web_vital.attribution.loaf_scripts`): only their script URLs are compared, without the hashed bundle's, which load-time frames add on some runs only.
 - A log record's span is compared by name, or as `<external>` when the span is not in the compared payloads, or `<none>` without a span context.
 
 A missing golden file fails the test unless `UPDATE_GOLDEN=1` is set.
@@ -125,14 +126,26 @@ Golden files are still recorded with actual values so you can verify the changes
 
 - Its markup is static, with fixed-size, absolutely positioned targets, so click coordinates, selectors and bounding rects do not depend on fonts.
 - `src/golden/otel.ts` initializes the SDK with the options in `src/sdkConfig.ts`, which the shared runner's `src/otel.ts` also uses, plus a span processor that lists every ended span on `window.GOLDEN.endedSpans`, and lets user-timing entries named `golden-*` through.
-- Query flags turn on one configuration variant each: `keep-path-options` keeps path options in route names, `no-title-label` stops using the document title as the page label, and `click-options` skips clicks on `.rage` and replaces each clicked element's text with `golden <tag>`. `openGoldenPage(flags, { query })` appends any other query string, such as a sensitive parameter for the scrubbers.
+- Query flags turn on one configuration variant each: `keep-path-options` keeps path options in route names, `no-title-label` stops using the document title as the page label, `click-options` skips clicks on `.rage` and replaces each clicked element's text with `golden <tag>`, `loaf` turns on the long animation frame instrumentation, which the page otherwise omits because load-time frames pass its threshold on some runs only, and `empty-root` watches `#root` with the empty-root instrumentation. `openGoldenPage(flags, { query })` appends any other query string, such as a sensitive parameter for the scrubbers.
 - `window.GOLDEN` also exposes the global `@opentelemetry/api` (`logs`, `trace`) and helpers that throw or reject in a task of the page's own bundle.
+- `golden-public/` is served next to the page at fixed, unhashed URLs. `golden-helpers.js` is a classic script that `loadHelpers()` adds to the page, so long animation frames attribute its work to its own URL rather than to the hashed bundle. It defines long frames, a button whose handler blocks or makes a soft navigation, and a box to shift for CLS. `golden-element.svg` is a 40x30 image for element timing, and `golden-resource.css` is a stylesheet that requests it as a background image, for resource fetch spans.
 
-`utils/golden-page.ts` provides the `testGolden` fixtures (`openGoldenPage`, `endUserSession`, `waitForSessionPart`, `waitForPartEndRecords`, ...) and `goldenFile(browserName, area, scenario)`, which names goldens `<browser>-vite-7-golden-<area>-<scenario>.json`.
+`utils/golden-page.ts` provides the `testGolden` fixtures (`openGoldenPage`, `endUserSession`, `waitForSessionPart`, `waitForPartEndRecords`, ...) and `goldenFile(browserName, area, scenario)`, which names goldens `<browser>-vite-7-golden-<area>-<scenario>.json`. For network and performance tests it also provides:
+
+- `waitForEndedSpans(matchers)`, which waits until spans with a given name, scope or `url.full` have ended.
+- `armEntryBarrier(barrier)`, a PerformanceObserver registered after the SDK's, so once it has seen the entries the SDK has processed them. `drainIdleCallbacks()` then waits for the idle callback in which web-vitals processes Event Timing entries.
+- `holdRoute(url)`, which leaves the first request to the URL unanswered so the page can abort it or time it out, and `delayed(handler)`, which answers a route after 20ms so each network span lasts well over a millisecond.
+- `GOLDEN_NETWORK_URL` and `GOLDEN_CROSS_ORIGIN_NETWORK_URL`, same-origin and cross-origin paths no server route answers, for URLs a test routes itself. Playwright cannot fulfill a route with a redirect status and does not route the requests a redirect leads to, so `redirectURL(path)` points at the mock server's `/redirect`, which redirects to that path on `127.0.0.1:3001`; the path must be one the server answers. WebKit fires no `XMLHttpRequest` timeout for a request Playwright holds, so a timeout test requests the mock server's `/delay?ms=<n>`, which answers after the delay.
+
+Performance tests (`vite-7-golden-perf.spec.ts`) also depend on these browser behaviours:
+
+- Long animation frames, element timing and layout shifts exist only in Chromium, so those tests skip Firefox and WebKit and name the missing entry type in the reason. Chromium reports a native soft navigation, and the other two browsers get the SDK's polyfill, so the soft navigation test runs in all three.
+- web-vitals reports LCP only after a trusted input or `visibilitychange`, and the event `setPageVisibility` dispatches is not trusted, so a test presses a key to get LCP.
+- Playwright's browsers do not restore pages from the back-forward cache and cannot discard or prerender a page. The back-forward cache test dispatches a `pageshow` event with `persisted: true`, and the restore and prerender tests override `document.wasDiscarded` and `activationStart` before the page loads.
 
 Each golden covers only the signals under test:
 
-- `toMatchGoldenFile(onlyScopes(request, scopeNames), file)` keeps the scopes under test, so a change in an unrelated instrumentation does not change the golden.
+- `toMatchGoldenFile(onlyScopes(request, scopeNames), file)` keeps the scopes under test, so a change in an unrelated instrumentation does not change the golden. `{ keepPaintEvents: true }` compares the `documentLoad` paint events, for a test that holds the load event until both paint entries exist.
 - `toMatchGoldenLogRecord(record, file)` and `toMatchGoldenLogRecords(records, file)` compare records on their own. A list is compared in the order given, and its IDs are numbered across the whole list.
 - `toMatchGoldenSequence([spansRequest, logsRequest], file)` compares several payloads as one, with IDs numbered across the whole sequence, so an ID shared between a span and a record must stay shared. A record's span, and a span's parent or link target, resolves to its name when the sequence includes it.
 

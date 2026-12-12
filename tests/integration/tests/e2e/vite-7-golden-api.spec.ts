@@ -7,9 +7,11 @@ import {
   GOLDEN_PAGE_URL,
   goldenFile,
   isEndedByTest,
+  isSentinel,
   logRecordsOf,
   logsThrough,
   onlyScopes,
+  SENTINEL,
   SESSION_PARTS_SCOPE,
   spanRequests,
   spansOf,
@@ -21,14 +23,10 @@ const LOGS_SCOPE = 'embrace-web-sdk-logs';
 const NAVIGATION_SCOPE = 'NavigationInstrumentation';
 const OTEL_TRACER = 'golden-otel-tracer';
 const OTEL_LOGGER = 'golden-otel-logger';
-const SENTINEL = 'golden sentinel';
 const PAGE_URL_SECRET = 'golden-secret';
 // A timestamp read as performance.now() would fall within the first hours of
 // 1970.
 const EPOCH_MS_2020 = 1_577_836_800_000;
-
-const isSentinel = (record: ILogRecord) =>
-  record.body?.stringValue === SENTINEL;
 
 const bodyOf = (record: ILogRecord): string => record.body?.stringValue ?? '';
 

@@ -45,4 +45,4 @@ Requests carrying the Embrace SDK's `X-EM-AID` or `X-EM-DID` header must declare
 
 ## Integration tests
 
-This server is also used in the integration tests to verify that logs and traces are being sent correctly.
+This server is also used in the integration tests to verify that logs and traces are being sent correctly. `GET /redirect?path=<path>` answers `302` to that path on `http://127.0.0.1:3001`, the same server under another host name, since Playwright cannot fulfill a route with a redirect status. Only a path is accepted, so the redirect cannot point at another origin. `GET /delay?ms=<n>` answers `204` after `n` milliseconds (at most 10000), since WebKit fires no `XMLHttpRequest` timeout for a request Playwright holds.
