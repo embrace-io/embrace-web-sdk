@@ -20,6 +20,7 @@ import {
   logRecordsOf,
   logsThrough,
   onlyScopes,
+  RESOURCE_TIMING_EVENTS,
   recordAttribute,
   redirectURL,
   SENTINEL,
@@ -45,17 +46,6 @@ const XHR_TIMEOUT_MS = 50;
 const SERVER_TIMING_LIMIT = 50;
 const USER_TIMING_MARK_LIMIT = 200;
 const USER_TIMING_MEASURE_LIMIT = 100;
-const RESOURCE_TIMING_EVENTS = new Set([
-  'fetchStart',
-  'domainLookupStart',
-  'domainLookupEnd',
-  'connectStart',
-  'secureConnectionStart',
-  'connectEnd',
-  'requestStart',
-  'responseStart',
-  'responseEnd',
-]);
 const GATE_IMAGE_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30"/></svg>';
 
@@ -75,6 +65,15 @@ const isMark = (name: string) => (record: ILogRecord) =>
 
 const networkFile = (browserName: string, scenario: string) =>
   goldenFile(browserName, 'network', scenario);
+
+// WebKit coarsens both clocks to 1ms, and on a loaded machine it can stamp a
+// response's responseEnd a millisecond after the instrumentation reads the
+// clock at the end of the response. web-common then rejects the entry and the
+// span gets no resource timing events, so WebKit compares fetch and XHR spans
+// without them.
+const fetchAndXhrOptions = (browserName: string) => ({
+  ignoreResourceTimingEvents: browserName === 'webkit',
+});
 
 // Chromium adds resource timing events to a timed-out or aborted request on
 // some runs only, so those spans keep just the events the instrumentation
@@ -210,7 +209,10 @@ test.describe('Vite 7 golden page: network requests', () => {
         XHR_TIMEOUT_URL,
         abortURL,
       ]),
-    ).toMatchGoldenFile(networkFile(browserName, 'xhr-spans'));
+    ).toMatchGoldenFile(
+      networkFile(browserName, 'xhr-spans'),
+      fetchAndXhrOptions(browserName),
+    );
   });
 
   test('exports fetch spans for failed, aborted, opaque and cross-origin requests', async ({
@@ -307,7 +309,10 @@ test.describe('Vite 7 golden page: network requests', () => {
       withoutResourceTimingEvents(onlyScopes(part.request, [FETCH_SCOPE]), [
         abortURL,
       ]),
-    ).toMatchGoldenFile(networkFile(browserName, 'fetch-spans'));
+    ).toMatchGoldenFile(
+      networkFile(browserName, 'fetch-spans'),
+      fetchAndXhrOptions(browserName),
+    );
   });
 
   test('normalizes request methods, redacts URLs and takes the server address after a redirect', async ({
@@ -406,7 +411,10 @@ test.describe('Vite 7 golden page: network requests', () => {
     expect(spanRequests(requests)).toHaveLength(1);
     expect(
       onlyScopes(part.request, [FETCH_SCOPE, XHR_SCOPE]),
-    ).toMatchGoldenFile(networkFile(browserName, 'request-attributes-spans'));
+    ).toMatchGoldenFile(
+      networkFile(browserName, 'request-attributes-spans'),
+      fetchAndXhrOptions(browserName),
+    );
   });
 
   test("flags the SDK's own export requests", async ({

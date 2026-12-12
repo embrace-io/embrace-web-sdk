@@ -1,3 +1,4 @@
+import { RESOURCE_TIMING_EVENTS } from './canonicalize-otlp.ts';
 import {
   appliedLimitsOf,
   delayed,
@@ -54,6 +55,7 @@ export {
   navigationReportsTtfb,
   onlyScopes,
   processSondaReport,
+  RESOURCE_TIMING_EVENTS,
   recordAttribute,
   redirectURL,
   runE2ETests,

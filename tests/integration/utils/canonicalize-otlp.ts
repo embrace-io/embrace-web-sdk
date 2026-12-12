@@ -159,6 +159,20 @@ const RACY_SPAN_EVENTS = new Set([
   'unloadEventEnd',
 ]);
 
+// The events web-common adds to a fetch or XHR span from the request's
+// PerformanceResourceTiming entry.
+const RESOURCE_TIMING_EVENTS = new Set([
+  'fetchStart',
+  'domainLookupStart',
+  'domainLookupEnd',
+  'connectStart',
+  'secureConnectionStart',
+  'connectEnd',
+  'requestStart',
+  'responseStart',
+  'responseEnd',
+]);
+
 const ROOT = '<root>';
 const EXTERNAL = '<external>';
 const NO_SPAN = '<none>';
@@ -400,17 +414,24 @@ type CanonicalOptions = {
   // For a test that holds the load event until both paint entries exist, so
   // the documentLoad paint events no longer race the load event.
   keepPaintEvents?: boolean;
+  // For fetch and XHR spans in a browser that attaches their resource timing
+  // events on some runs only.
+  ignoreResourceTimingEvents?: boolean;
 };
 
 const canonicalSpan = (
   span: ISpan,
   resolveName: (spanId: string | undefined) => string,
-  { keepPaintEvents = false }: CanonicalOptions,
+  {
+    keepPaintEvents = false,
+    ignoreResourceTimingEvents = false,
+  }: CanonicalOptions,
 ): Canonical => {
   const maskAssetSizes = isHashedAsset(urlOf(span.attributes));
   const isRacyEvent = (event: IEvent) =>
-    RACY_SPAN_EVENTS.has(event.name) &&
-    !(keepPaintEvents && PAINT_EVENTS.has(event.name));
+    (RACY_SPAN_EVENTS.has(event.name) &&
+      !(keepPaintEvents && PAINT_EVENTS.has(event.name))) ||
+    (ignoreResourceTimingEvents && RESOURCE_TIMING_EVENTS.has(event.name));
 
   return {
     name: span.name,
@@ -629,5 +650,6 @@ export {
   canonicalExportSequence,
   canonicalStandaloneLogRecord,
   canonicalStandaloneLogRecords,
+  RESOURCE_TIMING_EVENTS,
   spansOfTraceRequest,
 };
