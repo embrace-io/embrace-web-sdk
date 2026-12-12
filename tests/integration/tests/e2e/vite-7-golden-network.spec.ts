@@ -66,11 +66,10 @@ const isMark = (name: string) => (record: ILogRecord) =>
 const networkFile = (browserName: string, scenario: string) =>
   goldenFile(browserName, 'network', scenario);
 
-// WebKit coarsens both clocks to 1ms, and on a loaded machine it can stamp a
-// response's responseEnd a millisecond after the instrumentation reads the
-// clock at the end of the response. web-common then rejects the entry and the
-// span gets no resource timing events, so WebKit compares fetch and XHR spans
-// without them.
+// On a loaded machine, WebKit sometimes exports a fetch or XHR span with none
+// of its resource timing events, because the instrumentation found no
+// matching entry for it. WebKit therefore compares fetch and XHR spans
+// without those events.
 const fetchAndXhrOptions = (browserName: string) => ({
   ignoreResourceTimingEvents: browserName === 'webkit',
 });

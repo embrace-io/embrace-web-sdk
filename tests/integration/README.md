@@ -145,7 +145,7 @@ Performance tests (`vite-7-golden-perf.spec.ts`) also depend on these browser be
 
 Each golden covers only the signals under test:
 
-- `toMatchGoldenFile(onlyScopes(request, scopeNames), file)` keeps the scopes under test, so a change in an unrelated instrumentation does not change the golden. `{ keepPaintEvents: true }` compares the `documentLoad` paint events, for a test that holds the load event until both paint entries exist. `{ ignoreResourceTimingEvents: true }` leaves out the resource timing events of fetch and XHR spans, which WebKit on a loaded machine attaches on some runs only, since it can stamp `responseEnd` a millisecond after the instrumentation reads the clock at the end of the response.
+- `toMatchGoldenFile(onlyScopes(request, scopeNames), file)` keeps the scopes under test, so a change in an unrelated instrumentation does not change the golden. `{ keepPaintEvents: true }` compares the `documentLoad` paint events, for a test that holds the load event until both paint entries exist. `{ ignoreResourceTimingEvents: true }` leaves out the resource timing events of fetch and XHR spans, which WebKit on a loaded machine attaches on some runs only.
 - `toMatchGoldenLogRecord(record, file)` and `toMatchGoldenLogRecords(records, file)` compare records on their own. A list is compared in the order given, and its IDs are numbered across the whole list.
 - `toMatchGoldenSequence([spansRequest, logsRequest], file)` compares several payloads as one, with IDs numbered across the whole sequence, so an ID shared between a span and a record must stay shared. A record's span, and a span's parent or link target, resolves to its name when the sequence includes it.
 
