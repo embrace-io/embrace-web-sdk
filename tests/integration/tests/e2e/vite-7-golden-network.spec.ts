@@ -348,8 +348,8 @@ test.describe('Vite 7 golden page: network requests', () => {
 
     // The mock server answers the redirect target, since Playwright does not
     // route the requests a redirect leads to.
-    const fetchRedirectURL = redirectURL('/health-check?fetch');
-    const xhrRedirectURL = redirectURL('/health-check?xhr');
+    const fetchRedirectURL = redirectURL('fetch');
+    const xhrRedirectURL = redirectURL('xhr');
     expect(requests).toHaveLength(0);
     await openGoldenPage();
 
