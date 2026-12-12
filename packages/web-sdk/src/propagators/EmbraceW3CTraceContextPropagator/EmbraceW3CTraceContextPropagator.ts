@@ -11,17 +11,19 @@ export class EmbraceW3CTraceContextPropagator extends W3CTraceContextPropagator 
   ) {
     super.inject(context, carrier, setter);
 
-    // Add the injected Traceparent header as an attribute to the span in the current
-    // context if both are available
-    const span = trace.getSpan(context);
-    if (span) {
-      const traceparent =
-        carrier instanceof Headers
-          ? carrier.get('traceparent')
-          : defaultTextMapGetter.get(carrier, 'traceparent');
-      if (traceparent) {
-        span.setAttribute(KEY_EMB_W3C_TRACEPARENT, traceparent);
-      }
+    // A Request built with mode no-cors drops traceparent from its Headers
+    // silently, so the carrier is read back and only a header it kept is
+    // recorded. For fetch(url, init) the stock FetchInstrumentation injects
+    // into a fresh Headers before the browser builds the no-cors Request, so
+    // that case still records a header the browser drops.
+    const traceparent =
+      carrier instanceof Headers
+        ? carrier.get('traceparent')
+        : defaultTextMapGetter.get(carrier, 'traceparent');
+    if (traceparent) {
+      trace
+        .getSpan(context)
+        ?.setAttribute(KEY_EMB_W3C_TRACEPARENT, traceparent);
     }
   }
 }

@@ -9,13 +9,13 @@ import type { EmptyRootInstrumentationArgs } from './types.ts';
 export class EmptyRootInstrumentation extends EmbraceInstrumentationBase {
   private _observer: MutationObserver | null = null;
   private readonly _emptyCheckDelayMs: number;
-  private readonly _rootNode: Node | null;
+  private readonly _rootNode: Node | null | undefined;
   private readonly _pendingEmptyChecks = new Set<TimeoutRef>();
 
   public constructor({
     rootNode,
     emptyCheckDelayMs = 500,
-  }: EmptyRootInstrumentationArgs) {
+  }: EmptyRootInstrumentationArgs = {}) {
     super({
       instrumentationName: 'EmptyRootInstrumentation',
       instrumentationVersion: '1.0.0',
@@ -26,7 +26,13 @@ export class EmptyRootInstrumentation extends EmbraceInstrumentationBase {
   }
 
   protected override _init(): void {
-    if (!this._rootNode) {
+    // Reported like an unsupported API so it stays off at debug level: without a
+    // configured rootNode there is nothing to observe. A configured null one is
+    // a missing element, which is an error.
+    if (this._rootNode === undefined) {
+      throw new DOMException('no rootNode is configured', 'NotSupportedError');
+    }
+    if (this._rootNode === null) {
       throw new Error('rootNode is null');
     }
   }

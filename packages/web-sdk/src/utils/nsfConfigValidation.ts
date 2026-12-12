@@ -36,16 +36,11 @@ export const nsfConfigValidation = ({
   }
 
   if (
-    defaultInstrumentationConfig?.omit?.has(
-      '@opentelemetry/instrumentation-xml-http-request',
-    ) &&
-    defaultInstrumentationConfig.omit.has(
-      '@opentelemetry/instrumentation-fetch',
-    )
+    defaultInstrumentationConfig?.fetch?.enabled === false &&
+    defaultInstrumentationConfig.xhr?.enabled === false
   ) {
     warnings.push(
-      "Network span forwarding cannot be used when both '@opentelemetry/instrumentation-xml-http-request' and " +
-        "'@opentelemetry/instrumentation-fetch' are omitted. Turning off network span forwarding.",
+      'Network span forwarding cannot be used when both the fetch and xhr instrumentations are turned off. Turning off network span forwarding.',
     );
   }
 

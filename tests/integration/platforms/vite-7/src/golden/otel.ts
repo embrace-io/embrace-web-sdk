@@ -39,7 +39,7 @@ const sdkControl = initSDK({
   useDocumentTitleAsPageLabel: !flags.has('no-title-label'),
   defaultInstrumentationConfig: {
     // Load-time frames exceed the LoAF threshold only on some runs.
-    omit: new Set(['loaf']),
+    loaf: { enabled: false },
     'user-timing': {
       allowedEntries: (entry) => entry.name.startsWith('golden-'),
     },

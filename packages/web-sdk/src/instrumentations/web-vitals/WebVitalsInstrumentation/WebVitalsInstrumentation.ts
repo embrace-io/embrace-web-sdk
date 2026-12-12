@@ -47,7 +47,7 @@ import {
 } from './constants.ts';
 import type {
   WebVitalListeners,
-  WebVitalsInstrumentationConfig,
+  WebVitalsInstrumentationArgs,
 } from './types.ts';
 
 type AttributedPage = {
@@ -292,8 +292,6 @@ const lcpElementAttribution = (
 };
 
 export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
-  private readonly _listeners: WebVitalListeners;
-  private readonly _urlDocument: URLDocument;
   private readonly _urlAttribution: boolean;
   private readonly _includeRawAttribution: boolean;
   private readonly _reportSoftNavs: boolean;
@@ -316,23 +314,28 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
   private _listenersRegistered: boolean = false;
 
   public constructor({
-    listeners = WEB_VITALS_ID_TO_LISTENER,
-    urlDocument,
     urlAttribution = true,
     includeRawAttribution = true,
     reportSoftNavs = true,
     applyCustomLogRecordData,
-  }: WebVitalsInstrumentationConfig = {}) {
+  }: WebVitalsInstrumentationArgs = {}) {
     super({
       instrumentationName: 'WebVitalsInstrumentation',
       instrumentationVersion: '1.0.0',
     });
-    this._listeners = listeners;
-    this._urlDocument = urlDocument ?? window.document;
     this._urlAttribution = urlAttribution;
     this._includeRawAttribution = includeRawAttribution;
     this._reportSoftNavs = reportSoftNavs;
     this._applyCustomLogRecordData = applyCustomLogRecordData;
+  }
+
+  // The environment reads, overridable by tests.
+  protected get listeners(): WebVitalListeners {
+    return WEB_VITALS_ID_TO_LISTENER;
+  }
+
+  protected get urlDocument(): URLDocument {
+    return window.document;
   }
 
   protected override _init(): void {
@@ -363,7 +366,7 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
       const reportSoftNavs = name !== 'TTFB' && this._softNavsActive;
 
       if (this._urlAttribution) {
-        this._listeners[name]?.(
+        this.listeners[name]?.(
           (metric) => {
             if (!this.isEnabled()) {
               return;
@@ -391,7 +394,7 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
         );
       }
 
-      this._listeners[name]?.(
+      this.listeners[name]?.(
         (metric) => {
           if (!this.isEnabled()) {
             return;
@@ -425,7 +428,7 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
 
   private _currentAttributedPage(): AttributedPage {
     return {
-      fullURL: this._urlDocument.URL,
+      fullURL: this.urlDocument.URL,
       path: this.pageManager.getCurrentRoute()?.path,
       pageID: this.pageManager.getCurrentPageId() ?? undefined,
       label: this.pageManager.getPageLabel() ?? undefined,

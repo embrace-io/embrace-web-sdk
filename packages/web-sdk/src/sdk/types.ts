@@ -5,8 +5,8 @@ import type {
   TextMapPropagator,
 } from '@opentelemetry/api';
 import type { Instrumentation } from '@opentelemetry/browser-api';
-import type { FetchInstrumentationConfig } from '@opentelemetry/instrumentation-fetch';
-import type { XMLHttpRequestInstrumentationConfig } from '@opentelemetry/instrumentation-xml-http-request';
+import type { FetchInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/fetch';
+import type { XhrInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/xhr';
 import type { Resource } from '@opentelemetry/resources';
 import type {
   BatchLogRecordProcessor,
@@ -28,9 +28,8 @@ import type {
   DocumentLoadInstrumentationArgs,
   EmptyRootInstrumentationArgs,
   NavigationInstrumentationArgs,
-  SoftNavigationPerformanceInstrumentationArgs,
   UserTimingInstrumentationArgs,
-  WebVitalsInstrumentationConfig,
+  WebVitalsInstrumentationArgs,
 } from '../instrumentations/index.ts';
 import type {
   LimitManagerInternal,
@@ -103,8 +102,8 @@ type BaseSDKInitConfig = {
   appVersion?: string;
 
   /**
-   * defaultInstrumentationConfig passes options to the default instrumentations by Embrace, or turns some of them off.
-   * Only some default instrumentations support configuration.
+   * defaultInstrumentationConfig passes options to the instrumentations `initSDK` sets up, and turns any of them off
+   * with `enabled: false`.
    *
    * **default**: undefined
    */
@@ -118,8 +117,8 @@ type BaseSDKInitConfig = {
    * instrumentations are supported here, built on any copy of `@opentelemetry/browser-api`. `initSDK` skips an
    * `@opentelemetry/instrumentation` instrumentation, which it recognizes by its `setTracerProvider()` method, without
    * changing it, and logs an error. The option type rejects one too. It skips an entry without an `enable()` method the
-   * same way. The default fetch and XHR instrumentations are `@opentelemetry/instrumentation` ones that the SDK builds
-   * and enables itself, so this does not apply to them; configure them through `defaultInstrumentationConfig`.
+   * same way. The SDK builds and enables the default fetch and XHR instrumentations itself; configure them through
+   * `defaultInstrumentationConfig`.
    *
    * **default**: []
    */
@@ -129,8 +128,8 @@ type BaseSDKInitConfig = {
 
   /**
    * propagator defines a custom context propagator, registered globally when `registerGlobally` is true and passed to
-   * `enable()` of every OpenTelemetry Browser instrumentation, including `instrumentations`, in both modes. The default
-   * fetch and XHR instrumentations use the global propagator. Setting it turns network span forwarding off
+   * `enable()` of every OpenTelemetry Browser instrumentation, including the default fetch and XHR ones and
+   * `instrumentations`, in both modes. Setting it turns network span forwarding off
    *
    * **default**: null
    */
@@ -404,59 +403,58 @@ export interface SetupPageArgs {
   perf: PerformanceManager;
 }
 
-type OptionalInstrumentations =
-  | 'exception'
-  | 'click'
-  | 'rage-click'
-  | 'max-scroll-depth'
-  | 'first-interaction'
-  | 'web-vital'
-  | 'loaf'
-  | 'user-timing'
-  | 'element-timing'
-  | 'server-timing'
-  | 'soft-navigation-performance'
-  | 'document-load'
-  | 'dom-state'
-  | '@opentelemetry/instrumentation-fetch'
-  | '@opentelemetry/instrumentation-xml-http-request';
-
 interface NetworkInstrumentationArgs {
   ignoreUrls?: Array<string | RegExp>;
 }
 
-export interface SetupDefaultInstrumentationsArgs {
-  signalBuffer?: SignalBuffer;
+/** The `fetch` or `xhr` entry: the instrumentation's options from `@opentelemetry/browser-instrumentation` plus `enabled`. */
+export type NetworkInstrumentationConfig<
+  Config extends FetchInstrumentationConfig | XhrInstrumentationConfig,
+> = Config & DefaultInstrumentationEntry;
+
+/** The option every instrumentation entry of `defaultInstrumentationConfig` accepts. */
+export interface DefaultInstrumentationEntry {
+  /** `false` leaves the instrumentation out. */
+  enabled?: boolean;
 }
 
 /**
- * Use `omit` to turn a default instrumentation off. No entry accepts `enabled`:
- * initSDK enables every included instrumentation.
+ * Options of the instrumentations `initSDK` sets up, by name. Every instrumentation entry accepts `enabled: false`.
+ * `empty-root` observes only when its `rootNode` is set, and `network` holds options shared by the fetch and XHR
+ * entries.
  */
 export interface DefaultInstrumentationConfig {
-  omit?: Set<OptionalInstrumentations>;
-  click?: ClicksInstrumentationArgs;
-  'web-vital'?: WebVitalsInstrumentationConfig;
-  'user-timing'?: UserTimingInstrumentationArgs;
-  'soft-navigation-performance'?: SoftNavigationPerformanceInstrumentationArgs;
-  'document-load'?: DocumentLoadInstrumentationArgs;
-  navigation?: NavigationInstrumentationArgs;
+  click?: ClicksInstrumentationArgs & DefaultInstrumentationEntry;
+  'web-vital'?: WebVitalsInstrumentationArgs & DefaultInstrumentationEntry;
+  'user-timing'?: UserTimingInstrumentationArgs & DefaultInstrumentationEntry;
+  'document-load'?: DocumentLoadInstrumentationArgs &
+    DefaultInstrumentationEntry;
+  navigation?: NavigationInstrumentationArgs & DefaultInstrumentationEntry;
 
-  // Convenience to allow common config arguments for '@opentelemetry/instrumentation-fetch' and
-  // '@opentelemetry/instrumentation-xml-http-request' to be specified once
+  exception?: DefaultInstrumentationEntry;
+  'rage-click'?: DefaultInstrumentationEntry;
+  'max-scroll-depth'?: DefaultInstrumentationEntry;
+  'first-interaction'?: DefaultInstrumentationEntry;
+  loaf?: DefaultInstrumentationEntry;
+  'element-timing'?: DefaultInstrumentationEntry;
+  'soft-navigation-performance'?: DefaultInstrumentationEntry;
+  'server-timing'?: DefaultInstrumentationEntry;
+  'dom-state'?: DefaultInstrumentationEntry;
+
+  // Convenience to allow common config arguments for fetch and xhr to be specified once
   network?: NetworkInstrumentationArgs;
 
-  '@opentelemetry/instrumentation-fetch'?: Omit<
-    FetchInstrumentationConfig,
-    'enabled'
-  >;
-  '@opentelemetry/instrumentation-xml-http-request'?: Omit<
-    XMLHttpRequestInstrumentationConfig,
-    'enabled'
-  >;
+  fetch?: NetworkInstrumentationConfig<FetchInstrumentationConfig>;
+  xhr?: NetworkInstrumentationConfig<XhrInstrumentationConfig>;
 
-  // Optional instrumentations that only run if they have been explicitly configured
-  'empty-root'?: EmptyRootInstrumentationArgs;
+  'empty-root'?: EmptyRootInstrumentationArgs & DefaultInstrumentationEntry;
+
+  /** Set `enabled: false` on the entry of the instrumentation to leave out. */
+  omit?: never;
+  /** Use the `fetch` entry. */
+  '@opentelemetry/instrumentation-fetch'?: never;
+  /** Use the `xhr` entry. */
+  '@opentelemetry/instrumentation-xml-http-request'?: never;
 }
 
 export interface SDKRegistryManager {

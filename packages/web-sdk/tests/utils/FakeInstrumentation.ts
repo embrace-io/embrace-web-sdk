@@ -12,6 +12,7 @@ export class FakeInstrumentation extends EmbraceInstrumentationBase {
     limitManager: () => this.limitManager,
     perf: () => this.perf,
     pageManager: () => this.pageManager,
+    signalBuffer: () => this.signalBuffer,
   };
 
   public constructor() {

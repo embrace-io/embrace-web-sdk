@@ -8,8 +8,6 @@ import {
   trace,
 } from '@opentelemetry/api';
 import type { InstrumentationDeps } from '@opentelemetry/browser-api';
-import type { Instrumentation as OTelJSInstrumentation } from '@opentelemetry/instrumentation';
-import { registerInstrumentations } from '@opentelemetry/instrumentation';
 import { emptyResource } from '@opentelemetry/resources';
 import type { LogRecordProcessor } from '@opentelemetry/sdk-logs';
 import { BatchLogRecordProcessor } from '@opentelemetry/sdk-logs';
@@ -292,10 +290,10 @@ export const initSDK = (
     });
 
     // The correlation buffer is only needed to back-fill soft-navigation
-    // spans, so skip creating it when that instrumentation is omitted.
-    const softNavigationEnabled = !defaultInstrumentationConfig?.omit?.has(
-      'soft-navigation-performance',
-    );
+    // spans, so skip creating it when that instrumentation is off.
+    const softNavigationEnabled =
+      defaultInstrumentationConfig?.['soft-navigation-performance']?.enabled !==
+      false;
     const signalBuffer = softNavigationEnabled ? new SignalBuffer() : undefined;
     const tracePropagator = nsfValid
       ? new EmbraceW3CTraceContextPropagator()
@@ -341,7 +339,7 @@ export const initSDK = (
       diagLogger,
     });
 
-    // Enabled last: enable(deps) and registerInstrumentations need the providers set up above.
+    // Enabled last: enable(deps) needs the providers set up above.
     const instrumentationDeps: InstrumentationDeps = {
       tracerProvider,
       loggerProvider,
@@ -356,17 +354,32 @@ export const initSDK = (
       limitManager,
       perf,
       pageManager,
+      signalBuffer,
     };
+    // Typed never, so only a JavaScript caller gets here, and an ignored omit
+    // set leaves every instrumentation it names on.
+    for (const [key, replacement] of Object.entries(
+      IGNORED_DEFAULT_INSTRUMENTATION_KEYS,
+    )) {
+      if (
+        (defaultInstrumentationConfig as Record<string, unknown> | undefined)?.[
+          key
+        ] !== undefined
+      ) {
+        diagLogger.error(
+          `ignored defaultInstrumentationConfig['${key}']: ${replacement}`,
+        );
+      }
+    }
     const defaultInstrumentations = setupDefaultInstrumentations(
       defaultInstrumentationConfig,
-      { signalBuffer },
     );
     // Checked as unknown: JavaScript callers can pass anything.
     const userInstrumentations = instrumentations.filter(
       (instrumentation: unknown, index) => {
         const reason = skipReason(instrumentation);
         if (reason) {
-          // Left as it is: the caller may register an OTel JS one with registerInstrumentations.
+          // Left as it is: an OTel JS one enables itself when constructed.
           diagLogger.error(
             `skipped ${instrumentationLabel(instrumentation, index)}: ${reason}`,
           );
@@ -374,26 +387,18 @@ export const initSDK = (
         return !reason;
       },
     );
-    // Per item so both kinds still enable in array order, and a throwing enable()
-    // neither stops the rest nor fails initSDK after the globals are set.
+    // Per item, so a throwing enable() neither stops the rest nor fails initSDK
+    // after the globals are set.
     for (const instrumentation of [
       ...defaultInstrumentations,
       ...userInstrumentations,
     ]) {
       try {
-        if (isOTelJSInstrumentation(instrumentation)) {
-          registerInstrumentations({
-            tracerProvider,
-            loggerProvider,
-            instrumentations: [instrumentation],
-          });
-        } else {
-          instrumentation.enable(
-            instrumentation instanceof EmbraceInstrumentationBase
-              ? embraceInstrumentationDeps
-              : instrumentationDeps,
-          );
-        }
+        instrumentation.enable(
+          instrumentation instanceof EmbraceInstrumentationBase
+            ? embraceInstrumentationDeps
+            : instrumentationDeps,
+        );
       } catch (e) {
         const message = e instanceof Error ? e.message : 'Unknown error.';
         diagLogger.error(
@@ -438,11 +443,15 @@ export const initSDK = (
   }
 };
 
+const IGNORED_DEFAULT_INSTRUMENTATION_KEYS = {
+  omit: 'turn an instrumentation off with enabled: false on its entry',
+  '@opentelemetry/instrumentation-fetch': 'use the fetch entry',
+  '@opentelemetry/instrumentation-xml-http-request': 'use the xhr entry',
+};
+
 // The OTel JS Instrumentation interface requires setTracerProvider, and no browser-api instrumentation has it.
 // isEnabled() is on both from @opentelemetry/instrumentation 0.300, and instanceof misses other copies of either.
-const isOTelJSInstrumentation = (
-  value: object,
-): value is Pick<OTelJSInstrumentation, 'setTracerProvider'> =>
+const isOTelJSInstrumentation = (value: object): boolean =>
   'setTracerProvider' in value && typeof value.setTracerProvider === 'function';
 
 const skipReason = (value: unknown): string | undefined => {

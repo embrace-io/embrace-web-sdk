@@ -264,4 +264,25 @@ describe('EmbraceNetworkSpanProcessor', () => {
       'url.full': 'https://example.com',
     });
   });
+
+  it('should add emb.type for a network request without a response status code', () => {
+    tracer
+      .startSpan('network-request', {
+        attributes: {
+          'http.request.method': 'GET',
+          'url.full': 'https://example.com',
+          'error.type': 'TypeError',
+        },
+      })
+      .end();
+
+    const finishedSpans = memoryExporter.getFinishedSpans();
+    expect(finishedSpans).to.have.lengthOf(1);
+    expect(finishedSpans[0].attributes).to.be.deep.equal({
+      'emb.type': 'perf.network_request',
+      'http.request.method': 'GET',
+      'url.full': 'https://example.com',
+      'error.type': 'TypeError',
+    });
+  });
 });

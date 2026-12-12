@@ -165,9 +165,9 @@ which handles both:
 - **Epoch numbers, `Date`s and `HrTime`s** are kept as given.
 
 Spans default to `Date.now()` rather than `getNow()` because their other end is
-usually `Date.now()`: OTel's default end once a start is given, and the explicit
-end of the fetch and XHR instrumentations. A `getNow()` start would put the
-drift between the two clocks into the duration.
+usually `Date.now()`: OTel's default end once a start is given, which is how the
+fetch and XHR spans end. A `getNow()` start would put the drift between the two
+clocks into the duration.
 
 ### Logs
 
@@ -452,6 +452,7 @@ part's recorded end.
 | MaxScrollDepthInstrumentation | log timestamp`getNow()`; otherwise pixels, percent, booleans                                                  |
 | EmptyRootInstrumentation      | none — span event uses OTel's default "now"                                                                   |
 | NavigationInstrumentation     | route spans start/end at `getNow()`, which is genuinely when the route change occurs                          |
+| Fetch and XHR                 | none — no explicit start or end: the SDK's `Date.now()` default start, then OTel's default end                |
 
 ## Managers and internals
 
