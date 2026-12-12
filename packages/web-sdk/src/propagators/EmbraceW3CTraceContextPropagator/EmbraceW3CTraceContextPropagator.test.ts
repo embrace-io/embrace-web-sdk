@@ -8,7 +8,6 @@ import { TraceState } from '@opentelemetry/core';
 import type { InMemorySpanExporter } from '@opentelemetry/sdk-trace';
 import { StackContextManager } from '@opentelemetry/sdk-trace';
 import * as chai from 'chai';
-import * as sinon from 'sinon';
 import { setupTestTraceExporter } from '../../../tests/utils/index.ts';
 import { EmbraceW3CTraceContextPropagator } from './EmbraceW3CTraceContextPropagator.ts';
 
@@ -50,32 +49,6 @@ describe('EmbraceW3CTraceContextPropagator', () => {
     expect(finishedSpans).to.have.lengthOf(1);
     const injectedSpan = finishedSpans[0];
     expect(injectedSpan.attributes).to.deep.equal({
-      'emb.w3c_traceparent': expectedTraceparent,
-    });
-  });
-
-  it('should set the traceparent attribute from the setter when the carrier cannot be read back', () => {
-    const propagator = new EmbraceW3CTraceContextPropagator();
-    const setRequestHeader = sinon.spy();
-    const carrier = { setRequestHeader };
-    const span = trace.getTracer('test').startSpan('span');
-
-    context.with(trace.setSpan(context.active(), span), () => {
-      propagator.inject(context.active(), carrier, {
-        set: (xhr, key, value) => xhr.setRequestHeader(key, value),
-      });
-    });
-
-    const expectedTraceparent = `00-${span.spanContext().traceId}-${span.spanContext().spanId}-01`;
-    void expect(
-      setRequestHeader.calledOnceWithExactly(
-        'traceparent',
-        expectedTraceparent,
-      ),
-    ).to.be.true;
-
-    span.end();
-    expect(memoryExporter.getFinishedSpans()[0].attributes).to.deep.equal({
       'emb.w3c_traceparent': expectedTraceparent,
     });
   });

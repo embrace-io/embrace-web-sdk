@@ -1,4 +1,3 @@
-import type { TextMapPropagator } from '@opentelemetry/api';
 import { diag } from '@opentelemetry/api';
 import type { FetchInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/fetch';
 import { FetchInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/fetch';
@@ -193,44 +192,6 @@ describe('setupDefaultInstrumentations', () => {
       expect(configured.map((i) => i.constructor)).to.deep.equal(
         all.map((i) => i.constructor),
       );
-    });
-  });
-
-  describe('xhr carrier', () => {
-    // Pins the upstream behavior the setter fallback in
-    // EmbraceW3CTraceContextPropagator exists for. It fails on the
-    // @opentelemetry/browser-instrumentation release that includes
-    // https://github.com/open-telemetry/opentelemetry-browser/pull/609, which
-    // passes a Headers instead: bump the dependency, read the traceparent back
-    // from the carrier in the propagator and delete this test.
-    it('is still the XMLHttpRequest itself, so the propagator cannot read headers back', () => {
-      const carriers: unknown[] = [];
-      const propagator: TextMapPropagator = {
-        inject: (_context, carrier) => {
-          carriers.push(carrier);
-        },
-        extract: (context) => context,
-        fields: () => [],
-      };
-      const send = sinon.stub(XMLHttpRequest.prototype, 'send');
-      const instrumentation = new XhrInstrumentation();
-      instrumentation.enable({ propagator });
-      try {
-        const request = new XMLHttpRequest();
-        request.open('GET', '/xhr-carrier');
-        request.send();
-      } finally {
-        instrumentation.disable();
-        send.restore();
-      }
-
-      expect(carriers).to.have.lengthOf(1);
-      // A boolean, not instanceOf: a failure message that inspects the carrier
-      // stalls the test reporter.
-      expect(
-        carriers[0] instanceof XMLHttpRequest,
-        'XhrInstrumentation now passes another carrier: opentelemetry-browser#609 has shipped',
-      ).to.equal(true);
     });
   });
 
