@@ -40,6 +40,8 @@ import {
 } from '../../../constants/index.ts';
 import type { EmbracePerformanceNavigationTiming } from '../../../utils/index.ts';
 import {
+  addSpanNetworkEvent,
+  addSpanNetworkEvents,
   createPerformanceObserver,
   getBfcacheNotRestoredReasons,
   getNonBaselineNavigationTiming,
@@ -53,11 +55,7 @@ import type {
   ResourceFetchCustomAttributeFunction,
 } from './types.ts';
 import type { EmbracePerformanceResourceTiming } from './utils.ts';
-import {
-  addSpanNetworkEvent,
-  addSpanNetworkEvents,
-  addSpanPerformancePaintEvents,
-} from './utils.ts';
+import { addSpanPerformancePaintEvents } from './utils.ts';
 
 const ROOT_SPAN_TIMING_MARKS = [
   'fetchStart',

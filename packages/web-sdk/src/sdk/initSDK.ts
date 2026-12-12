@@ -527,7 +527,7 @@ const setupTraces = ({
   const finalSpanProcessors: SpanProcessor[] = [
     ...spanProcessors,
     new BrowserSpanProcessor({ pageManager }),
-    new EmbraceNetworkSpanProcessor({ embraceExporterEndpoints }),
+    new EmbraceNetworkSpanProcessor({ embraceExporterEndpoints, perf }),
     new UserSpanProcessor({ userManager }),
     new PageSpanProcessor({ pageManager }),
     new PerfClockLagSpanProcessor({ perf }),
