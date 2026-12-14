@@ -156,21 +156,29 @@ npm run test:watch
 ## Integration Testing
 
 Integration tests run against real Next.js apps using Playwright and compare
-output against golden files. Tests must be run in a container to match the CI
-environment and avoid golden file diffs caused by OS differences.
+output against golden files. They run only in a podman container: the suite
+installs packages, builds platforms and starts servers, and the container
+matches CI, so goldens show no OS differences. The suite exits when run
+outside a container.
 
 ### Full run (CI-equivalent)
 
 Builds everything from scratch and runs all tests:
 
 ```bash
-npm run test:integration:container
+npm run test:integration
 ```
 
 To update golden files:
 
 ```bash
-npm run test:integration:container:update-golden
+npm run test:integration:update-golden
+```
+
+To run the headed suite (`tests/e2e-headed`, on Chromium under `xvfb-run`):
+
+```bash
+npm run test:integration:headed
 ```
 
 ### Fast iteration (servers stay alive between runs)
@@ -179,7 +187,7 @@ Start the long-running server container. It first builds the image if the
 workspace source changed since the last build:
 
 ```bash
-npm run test:integration:container:serve
+npm run test:integration:serve
 ```
 
 Run tests against the already-running servers (fast, no rebuild). The test run
@@ -188,27 +196,36 @@ edits there need no restart. After changing SDK or platform code, run serve
 again:
 
 ```bash
-npm run test:integration:container:test
+npm run test:integration:test
 ```
 
 To update golden files in fast mode:
 
 ```bash
-npm run test:integration:container:test:update-golden
+npm run test:integration:test:update-golden
 ```
 
 When done, stop the server container:
 
 ```bash
-npm run test:integration:container:stop
+npm run test:integration:stop
+```
+
+### Performance tests
+
+`tests/performance` runs in the same container image and exits outside a
+container. The run copies `tests/performance/test-results` back to the host:
+
+```bash
+npm run test:performance
 ```
 
 ### Resetting the container image
 
 Each workspace and branch builds its own image, tagged with a hash of its
 source, and a build removes that branch's older images. Switching branches in a
-workspace needs a new serve container; `test:integration:container:stop` stops
-the workspace's serve containers for every branch. To force a full rebuild of
+workspace needs a new serve container; `test:integration:stop` stops the
+workspace's serve containers for every branch. To force a full rebuild of
 every branch's image:
 
 ```bash

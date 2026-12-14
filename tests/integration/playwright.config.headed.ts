@@ -1,11 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 import { GRACEFUL_SHUTDOWN } from './constants/test.ts';
+import '../utils/require-container.ts';
 
-// Headed-only config for manual verification of features that require real
-// browser interaction (e.g. the soft navigation polyfill, which depends on
-// PerformanceEventTiming entries that headless Chromium does not generate for
-// synthetic clicks). Run with:
-//   npx playwright test --config playwright.config.headed.ts
+// Headed-only config for features that require real browser interaction (e.g.
+// the soft navigation polyfill, which depends on PerformanceEventTiming entries
+// that headless Chromium does not generate for synthetic clicks). Run with:
+//   npm run test:integration:headed
 export default defineConfig({
   timeout: 6 * 60 * 1000,
   // Concurrent headed windows occlude each other, which makes Chrome mark
@@ -14,7 +14,8 @@ export default defineConfig({
   webServer: [
     {
       name: 'vite-react-router',
-      command: 'cd platforms/vite-react-router && npx vite preview --port 3016',
+      command:
+        'cd platforms/vite-react-router && npm run build && npx vite preview --port 3016',
       url: 'http://localhost:3016',
       reuseExistingServer: true,
       gracefulShutdown: GRACEFUL_SHUTDOWN,
@@ -29,7 +30,7 @@ export default defineConfig({
     {
       name: 'vite-test-harness',
       command:
-        'cd platforms/vite-test-harness && npm install --silent && npm run build && npx vite preview --port 3017',
+        'cd platforms/vite-test-harness && npm run build && npx vite preview --port 3017',
       url: 'http://localhost:3017',
       reuseExistingServer: true,
     },
@@ -43,7 +44,6 @@ export default defineConfig({
       testMatch: '**/e2e-headed/soft-navigation-polyfill.spec.ts',
       use: {
         ...devices['Desktop Chrome'],
-        channel: 'chrome',
         headless: false,
         launchOptions: {
           args: ['--disable-features=SoftNavigationHeuristics'],
@@ -60,7 +60,6 @@ export default defineConfig({
       ],
       use: {
         ...devices['Desktop Chrome'],
-        channel: 'chrome',
         headless: false,
       },
     },

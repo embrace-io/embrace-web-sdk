@@ -3,8 +3,9 @@
 # This ensures golden file comparisons are consistent between local and CI.
 #
 # Usage:
-#   ./scripts/test-integration-podman.sh                  # Run tests
-#   UPDATE_GOLDEN=1 ./scripts/test-integration-podman.sh  # Regenerate golden files
+#   npm run test:integration                 # Run tests
+#   npm run test:integration:update-golden   # Regenerate golden files
+#   npm run test:integration:headed          # Run the headed suite (playwright.config.headed.ts)
 #
 # On Apple Silicon the script defaults to linux/arm64 (native, no QEMU).
 # On Intel Macs it defaults to linux/amd64 to match CI.
@@ -31,5 +32,11 @@ fi
 
 build_integration_image
 
-run_with_golden_copy "npm run test:integration" \
-  -w /workspace
+if [[ "${1:-}" == "headed" ]]; then
+  # Headed Chromium needs a display, which xvfb-run provides.
+  run_with_golden_copy "xvfb-run --auto-servernum npm run test:headed" \
+    -w /workspace/tests/integration
+else
+  run_with_golden_copy "npx turbo run e2e --filter=tests-integration" \
+    -w /workspace
+fi

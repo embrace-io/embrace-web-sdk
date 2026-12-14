@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "check": "tsc",
-    "test": "npm run build --prefix ../.. && npm install && npx playwright install && npx playwright test"
+    "test": "node ../utils/require-container.ts && npm run build --prefix ../.. && npm install && npx playwright install && npx playwright test"
   },
   "dependencies": {
     "@embrace-io/web-cli": "file:../../packages/web-cli",

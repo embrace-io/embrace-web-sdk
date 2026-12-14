@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { FIREFOX_PROJECT, GRACEFUL_SHUTDOWN } from './constants/test.ts';
+import '../utils/require-container.ts';
 
 // Adds OS Native trust certificates.
 // Required for next to download fonts from Google.

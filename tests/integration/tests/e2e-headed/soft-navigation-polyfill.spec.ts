@@ -1,5 +1,5 @@
 // Headed-only test for the soft navigation polyfill. Run with:
-//   npx playwright test --config playwright.config.headed.ts
+//   npm run test:integration:headed
 //
 // The polyfill is active when the browser does not support the native
 // soft-navigation PerformanceObserver entry type. Chrome requires the
