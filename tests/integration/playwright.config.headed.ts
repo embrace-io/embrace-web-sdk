@@ -37,17 +37,14 @@ export default defineConfig({
   ],
   projects: [
     // Only Chromium generates PerformanceEventTiming for synthetic
-    // clicks; Firefox and WebKit do not. Explicitly disable
-    // SoftNavigationHeuristics to exercise the polyfill path like Chrome <151
+    // clicks; Firefox and WebKit do not. The spec hides native soft
+    // navigation support to exercise the polyfill path.
     {
       name: 'chromium-soft-nav-polyfill',
       testMatch: '**/e2e-headed/soft-navigation-polyfill.spec.ts',
       use: {
         ...devices['Desktop Chrome'],
         headless: false,
-        launchOptions: {
-          args: ['--disable-features=SoftNavigationHeuristics'],
-        },
       },
     },
     // Chrome with SoftNavigationHeuristics enabled: exercises the native
