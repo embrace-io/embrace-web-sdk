@@ -717,6 +717,24 @@ describe('EmbraceNetworkSpanProcessor', () => {
         expect(eventCounts).to.deep.equal([0, 9]);
       });
 
+      it('should give a late entry that fits two waiting spans to the one that started closer to it', async () => {
+        const url = nextUrl();
+        const earlier = startFetchSpan(url);
+        // Both spans start within the entry's 100 ms window, the later one
+        // where the entry starts.
+        perf.shift = 50;
+        const later = startFetchSpan(url);
+        const entry = fakeEntry(url, perf.getOffsetFromOrigin());
+        perf.shift = 60;
+        earlier.end();
+        later.end();
+        perf.shift = 0;
+        deliver(entry);
+
+        const spans = await endedSpans(2);
+        expect(spans.map(({ events }) => events.length)).to.deep.equal([0, 9]);
+      });
+
       it('should drop the oldest of more than 100 entries waiting for a span', async () => {
         const open = Array.from({ length: 101 }, () => {
           const url = nextUrl();
