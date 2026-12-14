@@ -1,10 +1,13 @@
 import type { logs, trace } from '@opentelemetry/api';
-import type { Page, Route } from 'playwright';
-import type { IAnyValue, ILogRecord, ISpan } from '../types.ts';
+import type { ConsoleMessage, Page, Route } from 'playwright';
+import type { IAnyValue, IKeyValue, ILogRecord, ISpan } from '../types.ts';
 import type { EmbraceDataRequest } from './test-with-mock-api.ts';
 import testWithMockApi, {
   attributeOf,
+  decodedExportRequest,
   expect,
+  mergedLogsRequest,
+  onlyScopes,
   sessionPartSpansOf,
   spanRequests,
 } from './test-with-mock-api.ts';
@@ -21,6 +24,19 @@ const GOLDEN_CROSS_ORIGIN_NETWORK_URL = 'http://127.0.0.1:3001/golden-network';
 // ends network spans with Date.now() while the start comes from the
 // performance clock, and the two drift by up to a millisecond.
 const ROUTE_DELAY_MS = 20;
+const HOLD_LOAD_IMAGE_URL =
+  'http://localhost:3001/platforms/vite-7/golden/golden-hold-load.png';
+const ONE_PIXEL_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64',
+);
+const SPANS_EXPORT_URL = 'http://localhost:3001/v2/spans';
+// The SDK's diag line once a spans export has failed and it has counted the
+// failure for the active and the next part.
+const SPANS_EXPORT_FAILED_TEXT = 'spans failed to export';
+// The SDK namespaces its storage keys with the appID that
+// platforms/vite-7/src/sdkConfig.ts passes to initSDK.
+const REMOTE_CONFIG_STORAGE_KEY = '11111__embrace_remote_config';
 const SESSION_PARTS_SCOPE = 'embrace-web-sdk-session-parts';
 const WAIT_TIMEOUT_MS = 5_000;
 const APPLIED_LIMIT_PREFIX = 'emb.app.applied_limit.';
@@ -103,18 +119,37 @@ type SessionPart = {
   attributes: PrimitiveAttributes;
 };
 
+type FailedExport = {
+  // Resolves with the part of the payload that failed once the SDK has
+  // counted the failure.
+  counted: () => Promise<SessionPart>;
+};
+
 type GoldenPageFixtures = {
   openGoldenPage: (
     flags?: readonly GoldenFlag[],
     options?: { query?: string },
   ) => Promise<void>;
+  openGoldenPageBeforeLoad: () => Promise<{
+    releaseLoad: () => Promise<void>;
+  }>;
+  reloadGoldenPage: () => Promise<void>;
+  seedRemoteConfig: (config: Record<string, unknown>) => Promise<void>;
+  installClock: () => Promise<void>;
+  rearmForegroundInactivityTimer: () => Promise<void>;
+  dispatchActivity: () => Promise<void>;
+  holdLoad: (release: () => Promise<void>) => Promise<void>;
+  failNextSpanExport: (status?: number) => Promise<FailedExport>;
   endUserSession: (options?: { flush?: boolean }) => Promise<void>;
   waitUntilSettled: (navigationType?: string) => Promise<void>;
   waitForSessionPart: (
     description: string,
     predicate: (attributes: PrimitiveAttributes) => boolean,
   ) => Promise<SessionPart>;
-  waitForPartEndRecords: (partId: string) => Promise<ILogRecord[]>;
+  waitForPartEndRecords: (
+    partId: string,
+    options?: { vitals?: readonly string[] },
+  ) => Promise<ILogRecord[]>;
   addSpacer: (height: number) => Promise<void>;
   scrollToAndWait: (y: number) => Promise<void>;
   loadHelpers: (query?: string) => Promise<void>;
@@ -145,6 +180,20 @@ const primitiveAttributesOf = (span: ISpan): PrimitiveAttributes => {
   return result;
 };
 
+const sessionPartOf = (
+  request: EmbraceDataRequest,
+  span: ISpan,
+): SessionPart => {
+  const attributes = primitiveAttributesOf(span);
+
+  return {
+    request,
+    span,
+    attributes,
+    partId: String(attributes['emb.session_part_id']),
+  };
+};
+
 const recordAttribute = (
   record: ILogRecord,
   key: string,
@@ -153,6 +202,11 @@ const recordAttribute = (
 
   return value ? primitiveOf(value) : undefined;
 };
+
+const isStartedBy =
+  (reason: string) =>
+  (attributes: PrimitiveAttributes): boolean =>
+    attributes['emb.session_part_start_reason'] === reason;
 
 const isEndedBy =
   (reason: string) =>
@@ -166,10 +220,17 @@ const isEndedByTest = isEndedBy('user_session_ended');
 const isEvent = (eventName: string) => (record: ILogRecord) =>
   record.eventName === eventName;
 
+const hasBody = (body: string) => (record: ILogRecord) =>
+  record.body?.stringValue === body;
+
 const SENTINEL = 'golden sentinel';
 
-const isSentinel = (record: ILogRecord) =>
-  record.body?.stringValue === SENTINEL;
+const isSentinel = hasBody(SENTINEL);
+
+const isFirstInteraction = (interactionType: string) => (record: ILogRecord) =>
+  record.eventName === 'first-interaction' &&
+  recordAttribute(record, 'first_interaction.interaction_type') ===
+    interactionType;
 
 const appliedLimitsOf = (
   attributes: PrimitiveAttributes,
@@ -211,11 +272,94 @@ const delayed =
     await handler(route);
   };
 
+const sessionPartIdOf = (attributes: IKeyValue[]): string =>
+  attributeOf(attributes, 'emb.session_part_id')?.stringValue ?? '';
+
+// Orders a test's exports as its part timeline, whatever order the batches
+// arrived in: each part's spans request by emb.session_part_number, each
+// followed by the records of that part, and last the records of no exported
+// part (emitted between parts, or in a part whose spans export failed).
+// Grouping records by part keeps records that differ only in their part ID
+// out of one sort, where their order, and with it the ID ordinals, could
+// change between runs. Every request keeps only the given scopes, and with
+// keep only the records it accepts.
+const partTimeline = (
+  requests: EmbraceDataRequest[],
+  scopeNames: readonly string[],
+  keep: (record: ILogRecord) => boolean = () => true,
+): EmbraceDataRequest[] => {
+  const parts = spanRequests(requests)
+    .map((request) => {
+      const partSpans = sessionPartSpansOf(request);
+
+      if (partSpans.length !== 1) {
+        throw new Error(
+          `Expected one session part span in each spans request, found ${partSpans.length.toString()}`,
+        );
+      }
+
+      const [{ attributes }] = partSpans;
+      const partNumber = Number(
+        attributeOf(attributes, 'emb.session_part_number')?.intValue,
+      );
+
+      if (!Number.isInteger(partNumber)) {
+        throw new Error('A session part span has no emb.session_part_number');
+      }
+
+      return { request, partNumber, partId: sessionPartIdOf(attributes) };
+    })
+    .sort((a, b) => a.partNumber - b.partNumber);
+  const exportedPartIds = new Set(parts.map(({ partId }) => partId));
+  const logRequests = requests
+    .filter((request) => request.url.endsWith('/logs'))
+    .map((request) => onlyScopes(request, scopeNames));
+  const logsWhere = (keepPart: (partId: string) => boolean) =>
+    mergedLogsRequest(
+      logRequests,
+      (record) => keepPart(sessionPartIdOf(record.attributes)) && keep(record),
+    );
+
+  return [
+    ...parts.flatMap(({ request, partId }) => [
+      onlyScopes(request, scopeNames),
+      logsWhere((recordPartId) => recordPartId === partId),
+    ]),
+    logsWhere((recordPartId) => !exportedPartIds.has(recordPartId)),
+  ];
+};
+
 const goldenFile = (
   browserName: string,
   area: string,
   scenario: string,
 ): string => `${browserName}-vite-7-golden-${area}-${scenario}.json`;
+
+const pagesWithClock = new WeakSet<Page>();
+
+const assertRealClock = (page: Page, helper: string) => {
+  if (pagesWithClock.has(page)) {
+    throw new Error(
+      `${helper} polls with requestAnimationFrame, so it must not run after installClock`,
+    );
+  }
+};
+
+const withTimeout = <T>(promise: Promise<T>, description: string) =>
+  Promise.race([
+    promise,
+    new Promise<never>((_resolve, reject) =>
+      setTimeout(
+        () =>
+          reject(
+            new Error(
+              `Expected ${description} within ${WAIT_TIMEOUT_MS.toString()}ms`,
+            ),
+          ),
+        WAIT_TIMEOUT_MS,
+      ),
+    ),
+  ]);
 
 // The documentLoad span ends after every other page-load span of its
 // instrumentation, so once it has ended the page has loaded. Polls with
@@ -236,8 +380,161 @@ const testGolden = testWithMockApi.extend<GoldenPageFixtures>({
     await use(async (flags = [], { query } = {}) => {
       const parameters = query === undefined ? [...flags] : [...flags, query];
       const search = parameters.length > 0 ? `?${parameters.join('&')}` : '';
+      assertRealClock(page, 'openGoldenPage');
       await page.goto(`${GOLDEN_PAGE_URL}${search}`);
       await waitForDocumentLoad(page);
+    });
+  },
+  // An image added once the document is parsed holds the load event until
+  // release resolves, so the page paints and the SDK runs before the load.
+  // Call it before the page loads.
+  holdLoad: async ({ page }, use) => {
+    await use(async (release) => {
+      await page.addInitScript((src) => {
+        document.addEventListener('DOMContentLoaded', () => {
+          const image = new Image(1, 1);
+          image.src = src;
+          image.alt = '';
+          document.body.append(image);
+        });
+      }, HOLD_LOAD_IMAGE_URL);
+      await page.route(HOLD_LOAD_IMAGE_URL, async (route) => {
+        await release();
+        await route.fulfill({
+          status: 200,
+          contentType: 'image/png',
+          body: ONE_PIXEL_PNG,
+        });
+      });
+    });
+  },
+  openGoldenPageBeforeLoad: async ({ page, holdLoad }, use) => {
+    await use(async () => {
+      let release: () => void = () => undefined;
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await holdLoad(() => released);
+      assertRealClock(page, 'openGoldenPageBeforeLoad');
+      // The bundle is a module script, so it has run by DOMContentLoaded.
+      await page.goto(GOLDEN_PAGE_URL, { waitUntil: 'domcontentloaded' });
+
+      return {
+        releaseLoad: async () => {
+          release();
+          assertRealClock(page, 'releaseLoad');
+          await waitForDocumentLoad(page);
+        },
+      };
+    });
+  },
+  // Export routes stay installed across the reload, so the requests of both
+  // documents are recorded.
+  reloadGoldenPage: async ({ page }, use) => {
+    await use(async () => {
+      assertRealClock(page, 'reloadGoldenPage');
+      await page.reload();
+      await waitForDocumentLoad(page);
+    });
+  },
+  // initSDK reads the cached config synchronously and fixes the first user
+  // session's durations from it before its own refresh resolves, so a config
+  // only the route served would apply from the second user session on. The
+  // route answers every refresh with the same config, so later user sessions
+  // use it too. Call it before the page loads.
+  seedRemoteConfig: async ({ page, withRemoteConfig }, use) => {
+    await use(async (config) => {
+      await page.addInitScript(
+        ({ key, value }) => {
+          localStorage.setItem(key, value);
+        },
+        {
+          key: REMOTE_CONFIG_STORAGE_KEY,
+          value: JSON.stringify({ config, etag: null }),
+        },
+      );
+      await withRemoteConfig(config);
+    });
+  },
+  // Installed once the page has loaded and settled. The fake performance
+  // returns no entries, which would empty documentLoad and the web vitals,
+  // and AbortSignal.timeout is faked too, so a fastForward times out any
+  // export started after install that is still pending. Timers armed before
+  // install stay native and do not fire within a test.
+  installClock: async ({ page }, use) => {
+    await use(async () => {
+      await page.clock.install();
+      pagesWithClock.add(page);
+    });
+  },
+  // The foreground inactivity timer armed before installClock is native. A
+  // focus event while a part is active re-arms it on the fake clock without
+  // passing through the 30s activity throttle, and no other SDK listener
+  // handles focus. With no active part it would start one instead.
+  rearmForegroundInactivityTimer: async ({ page }, use) => {
+    await use(async () => {
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event('focus'));
+      });
+    });
+  },
+  // Only the user session manager listens to mousemove, so this counts as
+  // activity without recording a first interaction. The manager handles one
+  // activity event per 30s and ignores the rest.
+  dispatchActivity: async ({ page }, use) => {
+    await use(async () => {
+      await page.evaluate(() => {
+        window.dispatchEvent(new MouseEvent('mousemove'));
+      });
+    });
+  },
+  // Registered after the recorder's route, so Playwright runs it first and the
+  // failed export never reaches requests, as it never reaches the server. The
+  // SDK counts a failure on the part active when the export settles and on
+  // the part after it.
+  failNextSpanExport: async ({ page }, use) => {
+    await use(async (status = 400) => {
+      let markServed: (request: EmbraceDataRequest) => void = () => undefined;
+      const served = new Promise<EmbraceDataRequest>((resolve) => {
+        markServed = resolve;
+      });
+      const logged = new Promise<void>((resolve) => {
+        const onConsole = (message: ConsoleMessage) => {
+          if (message.text().includes(SPANS_EXPORT_FAILED_TEXT)) {
+            page.off('console', onConsole);
+            resolve();
+          }
+        };
+        page.on('console', onConsole);
+      });
+      await page.route(
+        SPANS_EXPORT_URL,
+        async (route) => {
+          const body = route.request().postDataBuffer();
+
+          if (body) {
+            markServed(decodedExportRequest(route.request(), body));
+          }
+
+          await route.fulfill({ status, body: '' });
+        },
+        { times: 1 },
+      );
+
+      return {
+        counted: async () => {
+          const [request] = await withTimeout(
+            Promise.all([served, logged]),
+            'a failed spans export',
+          );
+          const parts = sessionPartSpansOf(request);
+          expect(parts, 'session part spans in the failed export').toHaveLength(
+            1,
+          );
+
+          return sessionPartOf(request, parts[0]);
+        },
+      };
     });
   },
   // No control on the golden page ends the user session, so ending it from a
@@ -277,11 +574,7 @@ const testGolden = testWithMockApi.extend<GoldenPageFixtures>({
       const matchesOf = () =>
         spanRequests(requests).flatMap((request) =>
           sessionPartSpansOf(request)
-            .map((span) => ({
-              request,
-              span,
-              attributes: primitiveAttributesOf(span),
-            }))
+            .map((span) => sessionPartOf(request, span))
             .filter(({ attributes }) => predicate(attributes)),
         );
 
@@ -294,18 +587,16 @@ const testGolden = testWithMockApi.extend<GoldenPageFixtures>({
 
       const matches = matchesOf();
       expect(matches, `session parts matching ${description}`).toHaveLength(1);
-      const [match] = matches;
 
-      return {
-        ...match,
-        partId: String(match.attributes['emb.session_part_id']),
-      };
+      return matches[0];
     });
   },
   // Every part-end record is emitted in one task and exported in one batch,
   // so once these have arrived the batch that carried them has too.
+  // vitals names the web vitals the part end reports for the part, such as
+  // CLS on a hidden page.
   waitForPartEndRecords: async ({ waitForLogRecordMatching }, use) => {
-    await use(async (partId) => {
+    await use(async (partId, { vitals = [] } = {}) => {
       const ofPart = (record: ILogRecord) =>
         recordAttribute(record, 'emb.session_part_id') === partId;
       const records: ILogRecord[] = [];
@@ -315,6 +606,15 @@ const testGolden = testWithMockApi.extend<GoldenPageFixtures>({
           await waitForLogRecordMatching(
             `the ${eventName} record of part ${partId}`,
             (record) => record.eventName === eventName && ofPart(record),
+          ),
+        );
+      }
+
+      for (const name of vitals) {
+        records.push(
+          await waitForLogRecordMatching(
+            `the ${name} web vital of part ${partId}`,
+            (record) => isWebVital(name)(record) && ofPart(record),
           ),
         );
       }
@@ -360,6 +660,7 @@ const testGolden = testWithMockApi.extend<GoldenPageFixtures>({
   // page.clock.install.
   waitForEndedSpans: async ({ page }, use) => {
     await use(async (matchers) => {
+      assertRealClock(page, 'waitForEndedSpans');
       await page.waitForFunction(
         (expected) =>
           expected.every(
@@ -512,12 +813,16 @@ export {
   GOLDEN_NETWORK_URL,
   GOLDEN_PAGE_URL,
   goldenFile,
+  hasBody,
   isEndedBy,
   isEndedByTest,
   isEvent,
+  isFirstInteraction,
   isSentinel,
+  isStartedBy,
   isWebVital,
   navigationReportsTtfb,
+  partTimeline,
   recordAttribute,
   redirectURL,
   SENTINEL,
