@@ -1,5 +1,5 @@
 /* eslint-disable baseline-js/use-baseline */
-import { diag } from '@opentelemetry/api';
+import { diag, trace } from '@opentelemetry/api';
 import type { InMemorySpanExporter } from '@opentelemetry/sdk-trace';
 import * as chai from 'chai';
 import * as sinon from 'sinon';
@@ -23,9 +23,11 @@ const { expect } = chai;
 
 let spanExporter: InMemorySpanExporter;
 
-before(() => {
-  spanExporter = setupTestTraceExporter();
-});
+// The provider converts span times with each test's fake-clock perf, as initSDK shares one perf.
+const setupSpanExporter = (perf: MockPerformanceManager) => {
+  trace.disable();
+  spanExporter = setupTestTraceExporter([], perf);
+};
 
 const makeEntry = (
   overrides: Partial<PerformanceSoftNavigationTiming> = {},
@@ -151,9 +153,9 @@ describe('SoftNavigationPerformanceInstrumentation', () => {
   let originalPerformanceObserver: typeof globalThis.PerformanceObserver;
 
   beforeEach(() => {
-    spanExporter.reset();
     clock = sinon.useFakeTimers();
     perf = new MockPerformanceManager(clock);
+    setupSpanExporter(perf);
     limitManager = new EmbraceLimitManager(DEFAULT_LIMITS);
 
     originalPerformanceObserver = globalThis.PerformanceObserver;
@@ -577,9 +579,9 @@ describe('SoftNavigationPerformanceInstrumentation — polyfill', () => {
   let originalPerformanceObserver: typeof globalThis.PerformanceObserver;
 
   beforeEach(() => {
-    spanExporter.reset();
     clock = sinon.useFakeTimers();
     perf = new MockPerformanceManager(clock);
+    setupSpanExporter(perf);
     limitManager = new EmbraceLimitManager(DEFAULT_LIMITS);
 
     originalPerformanceObserver = globalThis.PerformanceObserver;
