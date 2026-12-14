@@ -7,6 +7,7 @@ import { SpanScrubProcessor } from './SpanScrubProcessor.ts';
 
 const { expect } = chai;
 
+// EmbraceExtendedSpan sets emb.perf_clock_lag_delta_ms on end, from two clocks, so its value varies by a millisecond.
 describe('SpanScrubProcessor', () => {
   let memoryExporter: InMemorySpanExporter;
   let tracer: Tracer;
@@ -64,6 +65,8 @@ describe('SpanScrubProcessor', () => {
       'my-attr1': 'SCRUBBED!',
       'my-attr2': '*****',
       'my-attr3': 'value3',
+      'emb.perf_clock_lag_delta_ms':
+        finishedSpans[0].attributes['emb.perf_clock_lag_delta_ms'],
     });
 
     // Non-string attributes are ignored
@@ -71,11 +74,15 @@ describe('SpanScrubProcessor', () => {
       'my-attr1': 1,
       'my-attr2': true,
       'my-attr3': 'value3',
+      'emb.perf_clock_lag_delta_ms':
+        finishedSpans[1].attributes['emb.perf_clock_lag_delta_ms'],
     });
 
     // No relevant attributes to scrub
     expect(finishedSpans[2].attributes).to.deep.equal({
       'my-attr3': 'value3',
+      'emb.perf_clock_lag_delta_ms':
+        finishedSpans[2].attributes['emb.perf_clock_lag_delta_ms'],
     });
   });
 });

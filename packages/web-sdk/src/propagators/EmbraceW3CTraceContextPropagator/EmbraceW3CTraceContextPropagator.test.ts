@@ -7,6 +7,7 @@ import { EmbraceW3CTraceContextPropagator } from './EmbraceW3CTraceContextPropag
 
 const { expect } = chai;
 
+// EmbraceExtendedSpan sets emb.perf_clock_lag_delta_ms on end, from two clocks, so its value varies by a millisecond.
 describe('EmbraceW3CTraceContextPropagator', () => {
   let memoryExporter: InMemorySpanExporter;
 
@@ -44,6 +45,8 @@ describe('EmbraceW3CTraceContextPropagator', () => {
     const injectedSpan = finishedSpans[0];
     expect(injectedSpan.attributes).to.deep.equal({
       'emb.w3c_traceparent': expectedTraceparent,
+      'emb.perf_clock_lag_delta_ms':
+        injectedSpan.attributes['emb.perf_clock_lag_delta_ms'],
     });
   });
 });

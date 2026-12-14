@@ -29,12 +29,6 @@ const WEB_VITALS_SCOPE = 'WebVitalsInstrumentation';
 const SOFT_NAVIGATION_SPAN = 'Soft Navigation';
 const NEXT_PATH = '/platforms/vite-7/golden/next';
 const HEALTH_CHECK_URL = 'http://localhost:3001/health-check';
-const HOLD_IMAGE_URL =
-  'http://localhost:3001/platforms/vite-7/golden/golden-hold-load.png';
-const ONE_PIXEL_PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
-  'base64',
-);
 // Longer than the 2048 characters the SDK keeps of a script URL, in both the
 // long animation frame records and the INP script attribution.
 const PADDED_HELPERS_QUERY = `?pad=${'a'.repeat(2100)}`;
@@ -552,6 +546,7 @@ test.describe('Vite 7 golden page: paint and DOM state', () => {
     page,
     requests,
     openGoldenPage,
+    holdLoad,
     endUserSession,
     waitForSessionPart,
     waitForPartEndRecords,
@@ -562,18 +557,9 @@ test.describe('Vite 7 golden page: paint and DOM state', () => {
       browserName === 'chromium'
         ? ['first-paint', 'first-contentful-paint']
         : ['first-contentful-paint'];
-    // The image is added once the document is parsed, so it holds the load
-    // event while the page paints, and it is above the fold when the SDK
+    // The image that holds the load event is above the fold when the SDK
     // counts the images at the load event.
-    await page.addInitScript((src) => {
-      document.addEventListener('DOMContentLoaded', () => {
-        const image = new Image(1, 1);
-        image.src = src;
-        image.alt = '';
-        document.body.append(image);
-      });
-    }, HOLD_IMAGE_URL);
-    await page.route(HOLD_IMAGE_URL, async (route) => {
+    await holdLoad(async () => {
       await page.waitForFunction(
         (names) =>
           names.every(
@@ -581,11 +567,6 @@ test.describe('Vite 7 golden page: paint and DOM state', () => {
           ),
         paintEntries,
       );
-      await route.fulfill({
-        status: 200,
-        contentType: 'image/png',
-        body: ONE_PIXEL_PNG,
-      });
     });
     expect(requests).toHaveLength(0);
     await openGoldenPage();
