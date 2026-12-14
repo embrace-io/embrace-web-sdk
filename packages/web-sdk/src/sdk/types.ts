@@ -217,12 +217,19 @@ type BaseSDKInitConfig = {
   diagLogger?: DiagLogger;
 
   /**
-   * embraceDataURL is used to specify a custom Embrace data URL. This is only used for testing purposes.
+   * embraceDataURL replaces the base URL the SDK sends spans and logs to, such as a proxy on your own domain that
+   * forwards requests to Embrace. The SDK appends `/v2/spans` and `/v2/logs`, so omit the trailing slash.
+   *
+   * **default**: `https://a-<appID>.data.emb-api.com`
    */
   embraceDataURL?: string;
 
   /**
-   * embraceConfigURL is used to specify a custom Embrace configuration URL. This is only used for testing purposes.
+   * embraceConfigURL replaces the base URL the SDK fetches its remote configuration from, such as a proxy on your own
+   * domain that forwards requests to Embrace. The SDK appends `/v2/config` and its query string, so omit the trailing
+   * slash.
+   *
+   * **default**: `https://a-<appID>.config.emb-api.com`
    */
   embraceConfigURL?: string;
 
