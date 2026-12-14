@@ -314,7 +314,7 @@ test.describe('Vite 7 golden page: network requests', () => {
     );
   });
 
-  test('normalizes request methods, redacts URLs and takes the server address after a redirect', async ({
+  test('normalizes request methods, redacts URLs and takes the server address from the requested URL of a redirect', async ({
     page,
     requests,
     openGoldenPage,
