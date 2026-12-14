@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs';
+import { appendFileSync, readFile } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer } from 'node:http';
 import { dirname, extname, join } from 'node:path';
@@ -56,6 +56,36 @@ const SIMULATE_NO_STORE = process.env['EMB_NO_STORE'] === '1';
 
 const embraceIngestExtraHeaders = (): Record<string, string> =>
   SIMULATE_NO_STORE ? { 'Cache-Control': 'no-store' } : {};
+
+// Opt-in file that receives every accepted ingest payload as one JSON line.
+// The console shows only a summary, and browser tooling cannot see the
+// keepalive requests the SDK sends while the page unloads.
+const CAPTURE_FILE = process.env['EMB_CAPTURE_FILE'] || undefined;
+
+const capturePayload = (
+  req: IncomingMessage,
+  pathname: string,
+  request: unknown,
+) => {
+  if (!CAPTURE_FILE) {
+    return;
+  }
+  const line = JSON.stringify({
+    receivedAt: new Date().toISOString(),
+    path: pathname,
+    appId: req.headers['x-em-aid'] ?? null,
+    deviceId: req.headers['x-em-did'] ?? null,
+    request,
+  });
+  try {
+    appendFileSync(CAPTURE_FILE, `${line}\n`);
+  } catch (e) {
+    logError(
+      [`Failed to append the ${pathname} payload to ${CAPTURE_FILE}`],
+      e,
+    );
+  }
+};
 
 const mimeTypes: Record<string, string> = {
   '.html': 'text/html',
@@ -164,7 +194,7 @@ const embraceContractViolation = (req: IncomingMessage): string | undefined => {
   return undefined;
 };
 
-const server = createServer((req, res) => {
+const handleRequest = (req: IncomingMessage, res: ServerResponse) => {
   // The demo and the integration test apps serve from other ports and call this server cross-origin.
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, DELETE');
@@ -247,6 +277,7 @@ const server = createServer((req, res) => {
           writeOtlpRejection(res, otlpSignal, result);
           return;
         }
+        capturePayload(req, pathname, result.request);
         if (result.signal === 'traces') {
           recordSpans(result.request);
         } else if (result.signal === 'logs') {
@@ -271,10 +302,13 @@ const server = createServer((req, res) => {
       .then((result) => {
         if (!result.ok) {
           logWarn(...formatEmbraceIngestDrop(req, embraceIngestType, result));
-        } else if (result.type === 'spans') {
-          recordSpans(result.request);
         } else {
-          recordLogs(result.request);
+          capturePayload(req, pathname, result.request);
+          if (result.type === 'spans') {
+            recordSpans(result.request);
+          } else {
+            recordLogs(result.request);
+          }
         }
         writeEmbraceIngestAccepted(res, embraceIngestExtraHeaders());
       })
@@ -350,18 +384,48 @@ const server = createServer((req, res) => {
   // Production answers unknown paths with 404 "1"; with no reply the request hangs.
   res.writeHead(404, { 'Content-Type': 'text/html' });
   res.end('1\n');
-});
+};
 
-server.listen(PORT, () => {
+const listen = (host: string) =>
+  new Promise<void>((resolve, reject) => {
+    const server = createServer(handleRequest);
+    server.once('error', reject);
+    server.listen(PORT, host, resolve);
+  });
+
+const logStartup = () => {
   logInfo(`Debug collector running on http://localhost:${PORT}`);
   if (SIMULATE_NO_STORE) {
     logWarn(
       'EMB_NO_STORE=1: Embrace ingest responses carry Cache-Control: no-store',
     );
   }
+  if (CAPTURE_FILE) {
+    logInfo(`EMB_CAPTURE_FILE: appending ingest payloads to ${CAPTURE_FILE}`);
+  }
   logInfo('To send telemetry to the debug collector, add your');
   logInfo(`appID to ./demo/frontend/.env:`);
   logInfo(`  VITE_APP_ID=your-app-id`);
   logInfo(`  VITE_DATA_URL=http://localhost:${PORT}`);
   logInfo(`  VITE_CONFIG_URL=http://localhost:${PORT}`);
-});
+};
+
+// Loopback only, so other machines cannot reach the collector or write to
+// EMB_CAPTURE_FILE. Clients resolve localhost to either address family.
+void Promise.allSettled([listen('127.0.0.1'), listen('::1')]).then(
+  ([ipv4, ipv6]) => {
+    if (ipv4.status === 'rejected') {
+      logError(
+        [`Debug collector failed to listen on 127.0.0.1:${PORT}`],
+        ipv4.reason,
+      );
+      process.exit(1);
+    }
+    if (ipv6.status === 'rejected') {
+      logWarn(
+        `Debug collector is not listening on [::1]:${PORT}: ${String(ipv6.reason)}`,
+      );
+    }
+    logStartup();
+  },
+);
