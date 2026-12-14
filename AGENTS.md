@@ -118,15 +118,20 @@ npx turbo run test --filter=@embrace-io/web-sdk -- --files "src/utils/throttle.t
 
 ### Integration Tests
 
-Test SDK against bundlers (Webpack 5, Vite 6/7, Next.js 15/16):
+Test SDK against bundlers (Webpack 5, Vite 6/7, Next.js 15/16). Run them in the podman container, which matches CI: host runs produce OS-specific golden diffs. `DEVELOPING.md` covers the faster `container:serve` / `container:test` loop.
 
 ```bash
-npm run build                             # Build first
-npm run test:integration                  # Run tests
-npm run test:integration:update-golden    # Update golden files
+npm run test:integration:container                  # Build and run all tests
+npm run test:integration:container:update-golden    # Regenerate golden files
 ```
 
-Golden files are nondeterministic: instance IDs, trace/span IDs, and timestamps regenerate on every run. Never hand-edit them. Regenerate with the update-golden script and review the semantic diff.
+Golden files are the wire-format contract with the backend, so account for every semantic change in a golden diff. They are nondeterministic: instance IDs, trace/span IDs, and timestamps regenerate on every run. Never hand-edit them, and regenerate them only in the container.
+
+A golden diff shows what changed in the payload, not that the change works. A passing or regenerated golden is never the verification of a change.
+
+### Verifying in a Browser
+
+Verify every behavior change in a real browser. Run the demo dev server (`npm run dev`, http://localhost:4847), exercise the change and inspect the exported telemetry. If the demo pages cannot exercise the change, extend them (`demo/frontend`) on the same branch as the change.
 
 ### Conventions
 
