@@ -77,6 +77,10 @@ type TestWithMockApi = {
   withRemoteConfig: (remoteConfig?: Record<string, unknown>) => Promise<void>;
   withSimulatedResponse: (response: SimulatedResponse) => Promise<void>;
   setPageVisibility: (visibilityState: 'visible' | 'hidden') => Promise<void>;
+  setPageFocus: (
+    focused: boolean,
+    options?: { dispatch?: boolean },
+  ) => Promise<void>;
   getCurrentUserSessionId: () => Promise<string>;
   validateThatSessionPartsEnded: (
     expectedCount?: number,
@@ -100,10 +104,16 @@ export const logRecordsOf = (request: EmbraceDataRequest): ILogRecord[] => {
 
 // Merges every /logs request into one payload, keyed by resource and scope,
 // so a golden does not depend on how the batch processor split the records.
+// With keep, only the records it accepts are merged, and a scope or resource
+// left without records is dropped, so which batch carried a filtered-out
+// record cannot change the payload.
 export const mergedLogsRequest = (
   requests: EmbraceDataRequest[],
+  keep?: (record: ILogRecord) => boolean,
 ): EmbraceDataRequest => {
   const resources = new Map<string, IResourceLogs>();
+  const kept = (records: ILogRecord[] | undefined) =>
+    keep ? (records ?? []).filter(keep) : (records ?? []);
 
   for (const request of requests) {
     if (!request.url.endsWith('/logs')) {
@@ -130,22 +140,33 @@ export const mergedLogsRequest = (
         if (existing) {
           existing.logRecords = [
             ...(existing.logRecords ?? []),
-            ...(scopeLog.logRecords ?? []),
+            ...kept(scopeLog.logRecords),
           ];
         } else {
           merged.scopeLogs.push({
             ...scopeLog,
-            logRecords: [...(scopeLog.logRecords ?? [])],
+            logRecords: [...kept(scopeLog.logRecords)],
           });
         }
       }
     }
   }
 
+  const resourceLogs = keep
+    ? [...resources.values()]
+        .map((resourceLog) => ({
+          ...resourceLog,
+          scopeLogs: resourceLog.scopeLogs.filter(
+            (scopeLog) => (scopeLog.logRecords ?? []).length > 0,
+          ),
+        }))
+        .filter((resourceLog) => resourceLog.scopeLogs.length > 0)
+    : [...resources.values()];
+
   return {
     url: 'http://localhost:3001/v2/logs',
     headers: {},
-    data: { resourceLogs: [...resources.values()] },
+    data: { resourceLogs },
   };
 };
 
@@ -190,6 +211,19 @@ export const logsThrough = (
 
   return mergedLogsRequest(requests.slice(0, lastIndex + 1));
 };
+
+// The SDK gzips every export body.
+export const decodedExportRequest = (
+  request: Request,
+  body: Buffer,
+): EmbraceDataRequest => ({
+  url: request.url(),
+  headers: request.headers(),
+  data: JSON.parse(zlib.gunzipSync(body).toString('utf-8')) as Record<
+    string,
+    unknown
+  >,
+});
 
 export const spanRequests = (
   requests: EmbraceDataRequest[],
@@ -362,12 +396,7 @@ const testWithMockApi = base.extend<TestWithMockApi>({
         // Record synchronously before route.continue() so the entry is in
         // `requests` by the time waitForOTelRequest sees it.
         try {
-          const json = zlib.gunzipSync(buffer).toString('utf-8');
-          requests.push({
-            url: request.url(),
-            headers: request.headers(),
-            data: JSON.parse(json) as Record<string, unknown>,
-          });
+          requests.push(decodedExportRequest(request, buffer));
         } catch (e) {
           console.error('Failed to parse request from SDK:', e);
         }
@@ -413,6 +442,26 @@ const testWithMockApi = base.extend<TestWithMockApi>({
         });
         document.dispatchEvent(new Event('visibilitychange'));
       }, visibilityState);
+    });
+  },
+  // Playwright keeps every page focused, so focus is faked as well. Without
+  // dispatch it only changes what document.hasFocus() returns, for a test
+  // that must not fire the event the SDK would act on.
+  setPageFocus: async ({ page }, use) => {
+    await use(async (focused, { dispatch = true } = {}) => {
+      await page.evaluate(
+        ({ hasFocus, shouldDispatch }) => {
+          Object.defineProperty(document, 'hasFocus', {
+            value: () => hasFocus,
+            configurable: true,
+          });
+
+          if (shouldDispatch) {
+            window.dispatchEvent(new Event(hasFocus ? 'focus' : 'blur'));
+          }
+        },
+        { hasFocus: focused, shouldDispatch: dispatch },
+      );
     });
   },
   getCurrentUserSessionId: async ({ page }, use) => {

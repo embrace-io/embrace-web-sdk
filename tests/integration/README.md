@@ -135,7 +135,25 @@ Golden files are still recorded with actual values so you can verify the changes
 - `waitForEndedSpans(matchers)`, which waits until spans with a given name, scope or `url.full` have ended.
 - `armEntryBarrier(barrier)`, a PerformanceObserver registered after the SDK's, so once it has seen the entries the SDK has processed them. `drainIdleCallbacks()` then waits for the idle callback in which web-vitals processes Event Timing entries.
 - `holdRoute(url)`, which leaves the first request to the URL unanswered so the page can abort it or time it out, and `delayed(handler)`, which answers a route after 20ms so each network span lasts well over a millisecond.
+- `holdLoad(release)`, which adds an image once the document is parsed and answers it once `release` resolves, so the page paints before its load event.
 - `GOLDEN_NETWORK_URL` and `GOLDEN_CROSS_ORIGIN_NETWORK_URL`, same-origin and cross-origin paths no server route answers, for URLs a test routes itself. Playwright cannot fulfill a route with a redirect status and does not route the requests a redirect leads to, so `redirectURL(target)` points at the mock server's `/redirect`, which redirects to a fixed URL on `127.0.0.1:3001` for that target. WebKit fires no `XMLHttpRequest` timeout for a request Playwright holds, so a timeout test requests the mock server's `/delay?ms=<n>`, which answers after the delay.
+
+For user session lifecycle tests it also provides:
+
+- `dispatchActivity()`, a `mousemove` only the user session manager listens to. The manager handles one activity event per 30s.
+- `seedRemoteConfig(config)`, which writes the cached remote config before the page loads and routes every refresh to the same config, since the first user session takes its durations from the cache at init.
+- `installClock()`, which installs `page.clock` once the page has settled. The fake `performance` returns no entries, so no web vital may be reported after it, and helpers that poll with `requestAnimationFrame` refuse to run. Timers armed before it stay native, so `rearmForegroundInactivityTimer()` re-arms the foreground inactivity timer with a `focus` event, and a user-session property re-arms the max-duration timer.
+- `reloadGoldenPage()`, `openGoldenPageBeforeLoad()`, which holds the load event until `releaseLoad()`, and `failNextSpanExport(status)`, which answers the next spans export with an error and resolves `counted()` with the failed part once the SDK has counted the failure.
+- `partTimeline(requests, scopeNames, keep)`, which orders the spans requests by part number, follows each with that part's records, and ends with the records of no exported part, for `toMatchGoldenSequence`. `keep` leaves out records a browser reports on some runs only.
+- `isStartedBy(reason)` and `isEndedBy(reason)` for `waitForSessionPart`, and `hasBody(body)` and `isFirstInteraction(type)` for `waitForLogRecordMatching`.
+
+The shared runner's `utils/test-with-mock-api.ts` adds `setPageFocus(focused, { dispatch })` next to `setPageVisibility`. It fakes `document.hasFocus()` and dispatches `focus` or `blur`, since Playwright keeps every page focused. A part starts only while the page is visible and focused, so a test restores focus without dispatching before it dispatches activity.
+
+Lifecycle tests (`vite-7-golden-lifecycle.spec.ts`) also depend on these behaviours:
+
+- Their timelines leave out TTFB, which Firefox omits on some runs, and INP, which a key press reports only once web-vitals has processed its Event Timing entry in an idle callback.
+- A page reload ends the part with the untrusted `visibilitychange` first, and the reload test presses a key before it, so no record depends on an export during unload.
+- Tests that use `page.clock` report no web vital after `installClock()`, and end the last part with `endUserSession()` rather than by hiding the page.
 
 Performance tests (`vite-7-golden-perf.spec.ts`) also depend on these browser behaviours:
 
