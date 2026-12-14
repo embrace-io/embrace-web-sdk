@@ -33,9 +33,10 @@ fi
 build_integration_image
 
 if [[ "${1:-}" == "headed" ]]; then
-  # Headed Chromium needs a display, which xvfb-run provides.
+  # Headed Chromium needs a display, which xvfb-run provides. As PID 1,
+  # xvfb-run never receives Xvfb's ready signal, so --init runs it under tini.
   run_with_golden_copy "xvfb-run --auto-servernum npm run test:headed" \
-    -w /workspace/tests/integration
+    --init -w /workspace/tests/integration
 else
   run_with_golden_copy "npx turbo run e2e --filter=tests-integration" \
     -w /workspace
