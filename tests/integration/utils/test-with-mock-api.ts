@@ -15,7 +15,7 @@ import type {
   ISpan,
   ReceivedSpans,
 } from '../types.ts';
-import type { Canonical } from './canonicalize-otlp.ts';
+import type { Canonical, CanonicalOptions } from './canonicalize-otlp.ts';
 import {
   canonicalExportRequest,
   canonicalExportSequence,
@@ -557,9 +557,13 @@ const expect = testWithMockApi.expect.extend({
     matchGolden(fileName, received, (payload) =>
       canonicalStandaloneLogRecords(payload as ILogRecord[]),
     ),
-  toMatchGoldenFile: (received: EmbraceDataRequest, fileName: string) =>
+  toMatchGoldenFile: (
+    received: EmbraceDataRequest,
+    fileName: string,
+    options: CanonicalOptions = {},
+  ) =>
     matchGolden(fileName, received.data, (payload) =>
-      canonicalExportRequest(payload as Record<string, unknown>),
+      canonicalExportRequest(payload as Record<string, unknown>, options),
     ),
   toMatchGoldenSequence: (received: EmbraceDataRequest[], fileName: string) =>
     matchGolden(

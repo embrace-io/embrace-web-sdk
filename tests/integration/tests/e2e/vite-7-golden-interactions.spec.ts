@@ -4,6 +4,7 @@ import {
   extendedMockApiTestExpect as expect,
   goldenFile,
   isEndedByTest,
+  isEvent,
   logRecordsOf,
   onlyScopes,
   recordAttribute,
@@ -16,9 +17,6 @@ const EXCEPTION_LIMIT = 500;
 // The rage-click window is 500ms, so after this long a window the part end
 // failed to clear would have emitted a second record.
 const PAST_RAGE_CLICK_WINDOW_MS = 600;
-
-const isEvent = (eventName: string) => (record: ILogRecord) =>
-  record.eventName === eventName;
 
 const isFirstInteraction = (interactionType: string) => (record: ILogRecord) =>
   record.eventName === 'first-interaction' &&

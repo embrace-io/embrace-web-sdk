@@ -6,6 +6,7 @@ type EndedSpan = {
   name: string;
   scope: string;
   type: string | undefined;
+  url: string | undefined;
 };
 
 const endedSpans: EndedSpan[] = [];
@@ -19,10 +20,12 @@ const endedSpanRecorder: SpanProcessor = {
     // Every processor's onEnding has run by now, so this is the emb.type the
     // span is exported and limited with.
     const type = span.attributes['emb.type'];
+    const url = span.attributes['url.full'];
     endedSpans.push({
       name: span.name,
       scope: span.instrumentationScope.name,
       type: typeof type === 'string' ? type : undefined,
+      url: typeof url === 'string' ? url : undefined,
     });
   },
   forceFlush: () => Promise.resolve(),
@@ -38,11 +41,15 @@ const sdkControl = initSDK({
   spanProcessors: [endedSpanRecorder],
   useDocumentTitleAsPageLabel: !flags.has('no-title-label'),
   defaultInstrumentationConfig: {
-    // Load-time frames exceed the LoAF threshold only on some runs.
-    omit: new Set(['loaf']),
+    // Load-time frames exceed the LoAF threshold only on some runs, so only
+    // the tests that need LoAF records turn it on.
+    omit: new Set(flags.has('loaf') ? [] : ['loaf']),
     'user-timing': {
       allowedEntries: (entry) => entry.name.startsWith('golden-'),
     },
+    ...(flags.has('empty-root')
+      ? { 'empty-root': { rootNode: document.getElementById('root') } }
+      : {}),
     ...(flags.has('keep-path-options')
       ? { navigation: { shouldCleanupPathOptionsFromRouteName: false } }
       : {}),
