@@ -40,6 +40,14 @@ const sdkDistDir = join(__dirname, '..', 'packages', 'web-sdk', 'dist');
 const platformsDir = join(__dirname, '..', 'tests', 'integration', 'platforms');
 
 const PORT = 3001;
+// The targets of /redirect, keyed by its `to` parameter. A request only picks
+// one of these fixed URLs, so it cannot redirect anywhere else. Each is this
+// server under another host name, so a redirect changes the request's server
+// address but never leaves the server.
+const REDIRECT_TARGETS = new Map([
+  ['fetch', `http://127.0.0.1:${PORT}/health-check?fetch`],
+  ['xhr', `http://127.0.0.1:${PORT}/health-check?xhr`],
+]);
 
 // Opt-in mode for reproducing the keepalive quota leak: a no-store response
 // holds keepalive budget until the body is read. Off by default so the normal
@@ -306,6 +314,37 @@ const server = createServer((req, res) => {
   if (pathname?.startsWith('/public/')) {
     serveFile(res, join(__dirname, pathname));
     return;
+  }
+
+  // Playwright cannot fulfill a route with a redirect status, so integration
+  // tests that need a redirect request this path.
+  if (req.method === 'GET' && pathname === '/redirect') {
+    const target = REDIRECT_TARGETS.get(
+      new URL(req.url ?? '/', 'http://localhost').searchParams.get('to') ?? '',
+    );
+
+    if (target) {
+      res.writeHead(302, { Location: target });
+      res.end();
+      return;
+    }
+  }
+
+  // WebKit fires no XMLHttpRequest timeout for a request Playwright holds, so
+  // integration tests time requests out against this path.
+  if (req.method === 'GET' && pathname === '/delay') {
+    const delayMs = Number(
+      new URL(req.url ?? '/', 'http://localhost').searchParams.get('ms'),
+    );
+
+    if (Number.isFinite(delayMs) && delayMs >= 0 && delayMs <= 10_000) {
+      const timer = setTimeout(() => {
+        res.writeHead(204);
+        res.end();
+      }, delayMs);
+      res.on('close', () => clearTimeout(timer));
+      return;
+    }
   }
 
   // Production answers unknown paths with 404 "1"; with no reply the request hangs.
