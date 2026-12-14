@@ -105,7 +105,9 @@ export class OTelPerformanceManager implements PerformanceManager {
 
   /**
    * How far origin + performance.now() is behind Date.now(), in whole milliseconds, ignoring any
-   * corrections. About 0 while awake, it grows by the time slept since origin was read.
+   * corrections. 0 while awake, it grows by the time slept since origin was read. Rounded toward
+   * zero: Date.now() drops the fraction of a millisecond, which puts the raw difference up to, but
+   * under, 1ms either side of the true lag.
    *
    * @param origin - Defaults to the timeOrigin read when the clock state was created: Safari moves
    * performance.timeOrigin forward after a sleep, so the live value would hide the lag. A span
@@ -114,7 +116,9 @@ export class OTelPerformanceManager implements PerformanceManager {
    */
   public getClockLag = (
     origin: AbsoluteTime = this._sharedClockState.segments[0].origin,
-  ): number => Math.round(this._wallNow() - (origin + this._clock.now()));
+  ): number =>
+    // `|| 0` turns the -0 from a small negative difference into 0
+    Math.trunc(this._wallNow() - (origin + this._clock.now())) || 0;
 
   /**
    * Records when the current view started. Every manager on the same clock sees it.
