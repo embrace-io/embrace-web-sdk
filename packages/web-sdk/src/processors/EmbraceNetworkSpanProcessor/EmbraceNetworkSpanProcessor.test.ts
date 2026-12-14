@@ -421,6 +421,22 @@ describe('EmbraceNetworkSpanProcessor', () => {
       shutdown: () => Promise.resolve(),
     };
 
+    const startProcessor = () => {
+      processor = new EmbraceNetworkSpanProcessor({ perf });
+      tracerProvider = new EmbraceTracerProvider({
+        perf,
+        spanProcessors: [
+          processor,
+          exportRecorder,
+          new SimpleSpanProcessor({ exporter }),
+        ],
+      });
+      fetchInstrumentation = new FetchInstrumentation();
+      fetchInstrumentation.enable({ tracerProvider });
+      xhrInstrumentation = new XhrInstrumentation();
+      xhrInstrumentation.enable({ tracerProvider });
+    };
+
     beforeEach(() => {
       performance.clearResourceTimings();
       performance.setResourceTimingBufferSize(1000);
@@ -436,19 +452,7 @@ describe('EmbraceNetworkSpanProcessor', () => {
       eventsAtExport = new Map();
       exporter = new InMemorySpanExporter();
       perf = shiftedPerformanceManager();
-      processor = new EmbraceNetworkSpanProcessor({ perf });
-      tracerProvider = new EmbraceTracerProvider({
-        perf,
-        spanProcessors: [
-          processor,
-          exportRecorder,
-          new SimpleSpanProcessor({ exporter }),
-        ],
-      });
-      fetchInstrumentation = new FetchInstrumentation();
-      fetchInstrumentation.enable({ tracerProvider });
-      xhrInstrumentation = new XhrInstrumentation();
-      xhrInstrumentation.enable({ tracerProvider });
+      startProcessor();
     });
 
     afterEach(async () => {
@@ -490,19 +494,6 @@ describe('EmbraceNetworkSpanProcessor', () => {
       expect(span.events).to.not.be.empty;
       expect(eventsAtExport.get(span)).to.equal(span.events.length);
       expectEventsOf(span, await entryFor(url));
-    });
-
-    it('should add the events once the entry arrives when it comes after the span ended', async () => {
-      // Chromium records an empty-body fetch's entry after the instrumentation
-      // ended the span.
-      const url = nextUrl('/network-span-processor-empty');
-      await fetch(url).then((response) => response.text());
-
-      const [span] = await endedSpans(1);
-      expect(eventsAtExport.get(span)).to.equal(0);
-      const entry = await entryFor(url);
-      await waitUntil(() => span.events.length > 0);
-      expectEventsOf(span, entry);
     });
 
     it('should give each of two overlapping requests to one URL its own entry', async () => {
@@ -591,27 +582,191 @@ describe('EmbraceNetworkSpanProcessor', () => {
       expect(otherSpan?.events).to.deep.equal([]);
     });
 
-    it('should add no events to a span whose entry arrives more than a second after it ended', async () => {
-      const url = nextUrl('/network-span-processor-empty');
-      await fetch(url).then((response) => response.text());
-      await endedSpans(1);
-      perf.shift = 2000;
+    describe('when the entry arrives after the span ended', () => {
+      let deliver: (entry: PerformanceResourceTiming) => void;
 
-      const [span] = exporter.getFinishedSpans();
-      await entryFor(url);
-      await nextTask();
-      expect(span.events).to.deep.equal([]);
-    });
+      // The processor's observer holds every entry until deliver hands it over,
+      // and the performance buffer keeps none, so the span always ends first.
+      beforeEach(async () => {
+        fetchInstrumentation.disable();
+        xhrInstrumentation.disable();
+        await processor.shutdown();
+        performance.setResourceTimingBufferSize(0);
+        const OriginalPerformanceObserver = globalThis.PerformanceObserver;
+        globalThis.PerformanceObserver = class extends (
+          OriginalPerformanceObserver
+        ) {
+          public constructor(callback: PerformanceObserverCallback) {
+            super(() => undefined);
+            deliver = (entry) => {
+              callback(
+                {
+                  getEntries: () => [entry],
+                } as unknown as PerformanceObserverEntryList,
+                this,
+              );
+            };
+          }
 
-    it('should add no events after shutdown', async () => {
-      const url = nextUrl('/network-span-processor-empty');
-      await fetch(url).then((response) => response.text());
-      const [span] = await endedSpans(1);
-      await processor.shutdown();
+          public override takeRecords(): PerformanceEntryList {
+            return [];
+          }
+        };
+        try {
+          startProcessor();
+        } finally {
+          globalThis.PerformanceObserver = OriginalPerformanceObserver;
+        }
+      });
 
-      await entryFor(url);
-      await nextTask();
-      expect(span.events).to.deep.equal([]);
+      it('should add the events once the entry arrives', async () => {
+        const url = nextUrl();
+        await fetch(url).then((response) => response.text());
+
+        const [span] = await endedSpans(1);
+        expect(eventsAtExport.get(span)).to.equal(0);
+        const entry = await entryFor(url);
+        deliver(entry);
+        expectEventsOf(span, entry);
+      });
+
+      it('should add no events when the entry arrives more than a second after the span ended', async () => {
+        const url = nextUrl();
+        await fetch(url).then((response) => response.text());
+
+        const [span] = await endedSpans(1);
+        const entry = await entryFor(url);
+        perf.shift = 2000;
+        deliver(entry);
+        expect(span.events).to.deep.equal([]);
+      });
+
+      it('should add no events after shutdown', async () => {
+        const url = nextUrl();
+        await fetch(url).then((response) => response.text());
+
+        const [span] = await endedSpans(1);
+        const entry = await entryFor(url);
+        await processor.shutdown();
+        deliver(entry);
+        expect(span.events).to.deep.equal([]);
+      });
+
+      const startFetchSpan = (url: string) =>
+        tracerProvider
+          .getTracer('@opentelemetry/browser-instrumentation/fetch')
+          .startSpan('GET', {
+            attributes: { 'http.request.method': 'GET', 'url.full': url },
+          });
+
+      // A fetch entry whose marks are spacing apart from startTime, so one
+      // with no spacing ends where it starts, before the span ends. Built on
+      // the prototype, since the processor keeps only PerformanceResourceTiming
+      // instances.
+      const fakeEntry = (
+        name: string,
+        startTime: number,
+        spacing = 0,
+      ): PerformanceResourceTiming => {
+        const fields: Record<string, string | number> = {
+          name,
+          initiatorType: 'fetch',
+          startTime,
+        };
+        [
+          'fetchStart',
+          'domainLookupStart',
+          'domainLookupEnd',
+          'connectStart',
+          'secureConnectionStart',
+          'connectEnd',
+          'requestStart',
+          'responseStart',
+          'responseEnd',
+        ].forEach((mark, index) => {
+          fields[mark] = startTime + spacing * index;
+        });
+        return Object.create(
+          PerformanceResourceTiming.prototype,
+          Object.fromEntries(
+            Object.entries(fields).map(([key, value]) => [key, { value }]),
+          ),
+        ) as PerformanceResourceTiming;
+      };
+
+      it('should drop the oldest of more than 50 spans waiting for an entry', async () => {
+        const waiting = Array.from({ length: 51 }, () => {
+          const url = nextUrl();
+          const span = startFetchSpan(url);
+          const startTime = performance.now();
+          span.end();
+          return { url, startTime };
+        });
+
+        for (const { url, startTime } of waiting.slice(0, 2)) {
+          deliver(fakeEntry(url, startTime));
+        }
+        const spans = await endedSpans(51);
+        const eventCounts = waiting
+          .slice(0, 2)
+          .map(
+            ({ url }) =>
+              spans.find((span) => span.attributes['url.full'] === url)?.events
+                .length,
+          );
+        expect(eventCounts).to.deep.equal([0, 9]);
+      });
+
+      it('should drop the oldest of more than 100 entries waiting for a span', async () => {
+        const open = Array.from({ length: 101 }, () => {
+          const url = nextUrl();
+          return { url, span: startFetchSpan(url) };
+        });
+        const startTime = performance.now();
+        for (const { url } of open) {
+          deliver(fakeEntry(url, startTime));
+        }
+        for (const { span } of open.slice(0, 2)) {
+          span.end();
+        }
+
+        const spans = await endedSpans(2);
+        expect(spans.map(({ events }) => events.length)).to.deep.equal([0, 9]);
+      });
+
+      it('should match a span whose URL has a fragment to an entry named without it', async () => {
+        const url = nextUrl();
+        const span = startFetchSpan(`${url}#fragment`);
+        const entry = fakeEntry(url, performance.now());
+        deliver(entry);
+        span.end();
+
+        const [ended] = await endedSpans(1);
+        expect(ended.events).to.have.lengthOf(9);
+        expectEventsOf(ended, entry);
+      });
+
+      it('should take the event times from the performance clock when a sleep separates the span start from the wall clock', async () => {
+        perf.shift = 5000;
+        const url = nextUrl();
+        const span = startFetchSpan(url);
+        const entry = fakeEntry(url, perf.getOffsetFromOrigin(), 1);
+        perf.shift = 0;
+        deliver(entry);
+        span.end();
+
+        const [ended] = await endedSpans(1);
+        const times = ended.events.map(({ time }) =>
+          hrTimeToMilliseconds(time),
+        );
+        const expected = getResourceTimingMarks(entry).map(({ offset }) =>
+          perf.offsetToAbsoluteTime(offset, entry.startTime),
+        );
+        expect(times).to.have.lengthOf(expected.length);
+        times.forEach((time, index) => {
+          expect(time).to.be.closeTo(expected[index], 0.01);
+        });
+      });
     });
   });
 });
