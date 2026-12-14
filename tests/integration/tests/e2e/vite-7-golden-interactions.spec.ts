@@ -325,7 +325,7 @@ test.describe('Vite 7 golden page: interactions', () => {
     );
     expect(spanRequests(requests)).toHaveLength(1);
     expect(
-      part.span.events.filter((event) => event.name === 'click'),
+      (part.span.events ?? []).filter((event) => event.name === 'click'),
     ).toHaveLength(2);
     expect(onlyScopes(part.request, [SESSION_PARTS_SCOPE])).toMatchGoldenFile(
       interactionsFile(browserName, 'clicks-session-part'),
@@ -478,7 +478,7 @@ test.describe('Vite 7 golden page: click configuration', () => {
     );
     expect(spanRequests(requests)).toHaveLength(1);
     expect(
-      part.span.events.filter((event) => event.name === 'click'),
+      (part.span.events ?? []).filter((event) => event.name === 'click'),
     ).toHaveLength(1);
     expect(onlyScopes(part.request, [SESSION_PARTS_SCOPE])).toMatchGoldenFile(
       interactionsFile(browserName, 'click-options-session-part'),
