@@ -194,7 +194,7 @@ const embraceContractViolation = (req: IncomingMessage): string | undefined => {
   return undefined;
 };
 
-const server = createServer((req, res) => {
+const handleRequest = (req: IncomingMessage, res: ServerResponse) => {
   // The demo and the integration test apps serve from other ports and call this server cross-origin.
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, DELETE');
@@ -384,9 +384,16 @@ const server = createServer((req, res) => {
   // Production answers unknown paths with 404 "1"; with no reply the request hangs.
   res.writeHead(404, { 'Content-Type': 'text/html' });
   res.end('1\n');
-});
+};
 
-server.listen(PORT, () => {
+const listen = (host: string) =>
+  new Promise<void>((resolve, reject) => {
+    const server = createServer(handleRequest);
+    server.once('error', reject);
+    server.listen(PORT, host, resolve);
+  });
+
+const logStartup = () => {
   logInfo(`Debug collector running on http://localhost:${PORT}`);
   if (SIMULATE_NO_STORE) {
     logWarn(
@@ -401,4 +408,24 @@ server.listen(PORT, () => {
   logInfo(`  VITE_APP_ID=your-app-id`);
   logInfo(`  VITE_DATA_URL=http://localhost:${PORT}`);
   logInfo(`  VITE_CONFIG_URL=http://localhost:${PORT}`);
-});
+};
+
+// Loopback only, so other machines cannot reach the collector or write to
+// EMB_CAPTURE_FILE. Clients resolve localhost to either address family.
+void Promise.allSettled([listen('127.0.0.1'), listen('::1')]).then(
+  ([ipv4, ipv6]) => {
+    if (ipv4.status === 'rejected') {
+      logError(
+        [`Debug collector failed to listen on 127.0.0.1:${PORT}`],
+        ipv4.reason,
+      );
+      process.exit(1);
+    }
+    if (ipv6.status === 'rejected') {
+      logWarn(
+        `Debug collector is not listening on [::1]:${PORT}: ${String(ipv6.reason)}`,
+      );
+    }
+    logStartup();
+  },
+);

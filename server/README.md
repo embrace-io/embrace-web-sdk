@@ -1,6 +1,6 @@
 # Local debugging collector
 
-This is a simple collector for local debugging and testing purposes. It listens on port 3001 for OTLP HTTP requests and logs the received data to the console.
+This is a simple collector for local debugging and testing purposes. It listens on port 3001 for OTLP HTTP requests and logs the received data to the console. It accepts connections on loopback only (`127.0.0.1` and `::1`), so other machines cannot reach it.
 It runs automatically when you run `npm run dev` in the root of the repository.
 
 ## Usage
