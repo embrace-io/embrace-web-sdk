@@ -146,16 +146,6 @@ export const initSDK = (
     const perf = new OTelPerformanceManager();
     const initOriginOffset = perf.getOffsetFromOrigin();
 
-    window.addEventListener('pageshow', (event) =>
-      perf.setZeroTimeOffset(event.timeStamp),
-    );
-    // A sleep is noticed on the first clock read after it, and the origin
-    // boundary is set to the read before that, so only a read just before the
-    // sleep matters: blur came before every sleep in testing, and
-    // visibilitychange covers a page that was already hidden.
-    window.addEventListener('blur', perf.checkDrift);
-    window.document.addEventListener('visibilitychange', perf.checkDrift);
-
     const validatedAppID = validateAppID(appID);
     const validatedAppVersion = validateAppVersion(appVersion);
 
@@ -228,6 +218,16 @@ export const initSDK = (
 
       return false;
     }
+
+    window.addEventListener('pageshow', (event) =>
+      perf.setZeroTimeOffset(event.timeStamp),
+    );
+    // A sleep is noticed on the first clock read after it, and the origin
+    // boundary is set to the read before that, so only a read just before the
+    // sleep matters: blur came before every sleep in testing, and
+    // visibilitychange covers a page that was already hidden.
+    window.addEventListener('blur', perf.checkDrift);
+    window.document.addEventListener('visibilitychange', perf.checkDrift);
 
     const nsfValid = nsfConfigValidation({
       featureManager: sdkFeaturesManager,
