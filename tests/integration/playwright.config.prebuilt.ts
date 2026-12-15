@@ -1,8 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 import { FIREFOX_PROJECT, GRACEFUL_SHUTDOWN } from './constants/test.ts';
+import '../utils/require-container.ts';
 
 // Config for fast iteration: assumes all platforms are already built and servers are already running.
-// Use with the --serve / --test modes of scripts/test-integration-podman.sh.
+// Use with npm run test:integration:serve / test:integration:test.
 export default defineConfig({
   globalSetup: './global-setup.ts',
   timeout: 10 * 1000, // 10 seconds

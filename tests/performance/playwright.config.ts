@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import '../utils/require-container.ts';
 
 export default defineConfig({
   timeout: 5 * 60 * 1000, // 5 minutes

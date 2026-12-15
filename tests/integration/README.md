@@ -4,6 +4,8 @@ Integration tests verify that the SDK builds correctly across multiple bundlers 
 
 ## Running Integration Tests
 
+The suite runs only in a podman container, from the repo root. It installs packages, builds platforms and starts servers, so it exits when run outside a container. `DEVELOPING.md` covers podman setup and the faster serve/test loop.
+
 To run the full test suite (build tests + end-to-end tests):
 
 ```bash
@@ -33,12 +35,6 @@ Build tests verify the SDK can be built correctly for each platform and checks b
 - Next.js 15 (Webpack, Turbopack) with Pages Router and App Router
 - Next.js 16 (Webpack, Turbopack) with Pages Router and App Router
 
-**Run only build tests:**
-
-```bash
-npm run build-platforms
-```
-
 **What they verify:**
 
 - SDK builds without errors
@@ -57,13 +53,10 @@ End-to-end tests verify the built SDK works in real applications and communicate
 - Next.js 16 (Webpack, Turbopack) with Pages Router and App Router
 - CDN (IIFE bundle)
 
-**Run only e2e tests:**
+**Run only e2e tests** against prebuilt platforms (`npm run test:integration:serve` first):
 
 ```bash
-# Build tests must run first
-npm run build-platforms
-# Then run e2e tests
-npx playwright test
+npm run test:integration:test
 ```
 
 **What they verify:**
@@ -167,7 +160,7 @@ Each golden covers only the signals under test:
 - `toMatchGoldenLogRecord(record, file)` and `toMatchGoldenLogRecords(records, file)` compare records on their own. A list is compared in the order given, and its IDs are numbered across the whole list.
 - `toMatchGoldenSequence([spansRequest, logsRequest], file)` compares several payloads as one, with IDs numbered across the whole sequence, so an ID shared between a span and a record must stay shared. A record's span, and a span's parent or link target, resolves to its name when the sequence includes it.
 
-CI compares goldens in the Playwright container, so regenerate them there with `npm run test:integration:container:update-golden`.
+CI compares goldens in the Playwright container, so regenerate them there with `npm run test:integration:update-golden`.
 
 ## Platform Setup
 
@@ -285,12 +278,7 @@ window.EMBRACE_CURRENT_USER_SESSION_ID = getCurrentUserSessionId();
 
 ### Tests fail after SDK changes
 
-Rebuild the SDK before running tests:
-
-```bash
-npm run build
-npm run test:integration
-```
+`npm run test:integration` rebuilds the SDK in the container image. For the serve/test loop, rerun `npm run test:integration:serve` after changing SDK or platform code.
 
 ### E2E tests timeout
 
@@ -303,7 +291,7 @@ Check that:
 
 ### Golden file mismatches
 
-Verify intentional SDK changes, then update golden files:
+Verify the SDK change in a browser on the demo dev server, then update golden files:
 
 ```bash
 npm run test:integration:update-golden
@@ -311,14 +299,8 @@ npm run test:integration:update-golden
 
 ### Platform dependencies not linked
 
-Ensure workspace dependencies are installed:
+The container image installs workspace and platform dependencies. Force a rebuild of the image:
 
 ```bash
-npm install
-```
-
-Then reinstall platform dependencies:
-
-```bash
-npm run install-dependencies
+bash scripts/e2e-reset-deps.sh
 ```

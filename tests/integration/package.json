@@ -5,17 +5,16 @@
   "type": "module",
   "scripts": {
     "check": "tsc",
-    "install-dependencies": "bash scripts/installE2EPlatformDependencies.sh && npx playwright install --with-deps",
-    "build-platforms": "node --test \"tests/build-platform/*.test.ts\" --test-timeout=20000 --test-concurrency=1",
-    "test": "npx playwright test",
-    "test:headed": "npx playwright test --headed --config playwright.config.headed.ts",
-    "update-golden": "UPDATE_GOLDEN=1 npm run test"
+    "install-dependencies": "node ../utils/require-container.ts && bash scripts/installE2EPlatformDependencies.sh && npx playwright install --with-deps",
+    "build-platforms": "node ../utils/require-container.ts && node --test \"tests/build-platform/*.test.ts\" --test-timeout=20000 --test-concurrency=1",
+    "e2e": "npx playwright test",
+    "test:headed": "npx playwright test --headed --config playwright.config.headed.ts"
   },
   "dependencies": {
     "@embrace-io/web-cli": "*",
     "@embrace-io/web-sdk": "*"
   },
   "devDependencies": {
-    "@opentelemetry/api": ">=1.10.0 <1.11.0"
+    "@opentelemetry/api": "1.10.0"
   }
 }
