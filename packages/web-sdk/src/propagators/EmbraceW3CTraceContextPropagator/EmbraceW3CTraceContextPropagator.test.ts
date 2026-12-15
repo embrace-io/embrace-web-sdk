@@ -78,8 +78,11 @@ describe('EmbraceW3CTraceContextPropagator', () => {
     });
 
     span.end();
-    expect(memoryExporter.getFinishedSpans()[0].attributes).to.deep.equal({
+    const [ended] = memoryExporter.getFinishedSpans();
+    expect(ended.attributes).to.deep.equal({
       'emb.w3c_traceparent': expectedTraceparent,
+      'emb.perf_clock_lag_delta_ms':
+        ended.attributes['emb.perf_clock_lag_delta_ms'],
     });
   });
 
@@ -99,7 +102,11 @@ describe('EmbraceW3CTraceContextPropagator', () => {
 
     expect(headers.get('traceparent')).to.equal(null);
     span.end();
-    expect(memoryExporter.getFinishedSpans()[0].attributes).to.deep.equal({});
+    const [ended] = memoryExporter.getFinishedSpans();
+    expect(ended.attributes).to.deep.equal({
+      'emb.perf_clock_lag_delta_ms':
+        ended.attributes['emb.perf_clock_lag_delta_ms'],
+    });
   });
 
   it('should set the traceparent attribute from a Headers carrier that keeps the header', () => {
@@ -118,8 +125,11 @@ describe('EmbraceW3CTraceContextPropagator', () => {
     const expectedTraceparent = `00-${span.spanContext().traceId}-${span.spanContext().spanId}-01`;
     expect(headers.get('traceparent')).to.equal(expectedTraceparent);
     span.end();
-    expect(memoryExporter.getFinishedSpans()[0].attributes).to.deep.equal({
+    const [ended] = memoryExporter.getFinishedSpans();
+    expect(ended.attributes).to.deep.equal({
       'emb.w3c_traceparent': expectedTraceparent,
+      'emb.perf_clock_lag_delta_ms':
+        ended.attributes['emb.perf_clock_lag_delta_ms'],
     });
   });
 

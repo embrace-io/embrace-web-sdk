@@ -327,6 +327,8 @@ describe('EmbraceNetworkSpanProcessor', () => {
       'http.request.method': 'GET',
       'url.full': 'https://example.com',
       'error.type': 'TypeError',
+      'emb.perf_clock_lag_delta_ms':
+        finishedSpans[0].attributes['emb.perf_clock_lag_delta_ms'],
     });
   });
 
