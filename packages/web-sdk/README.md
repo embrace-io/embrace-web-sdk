@@ -386,7 +386,7 @@ By deferring the loading of the SDK, any early calls to the SDK need to be wrapp
 
 ```javascript
 window.EmbraceWebSdkOnReady.onReady(() => {
-  window.EmbraceWebSdk.initSDK({
+  window.EmbraceWebSdk?.initSDK({
     appVersion: '0.0.1',
     /*...*/
   });
@@ -538,8 +538,9 @@ from [Custom exporters](#custom-exporters) or else the SDK considers the configu
 The SDK is intended to be imported as a module and transpiled by a bundler. We provide an ES2022 module version for use
 in modern build pipelines. OpenTelemetry set their current minimum language feature support to ES2022. Our default ESM
 SDK targets this as well to ensure compatibility. See more details in
-the [OpenTelemetry docs](https://github.com/open-telemetry/opentelemetry-js#browser-support). Sending to Embrace needs
-at least Chrome and Edge 93, Firefox 113, Safari 16.4 and Samsung Internet 17.
+the [OpenTelemetry docs](https://github.com/open-telemetry/opentelemetry-js#browser-support). The SDK supports browsers
+with [Baseline Widely available](https://web.dev/baseline) features: Chrome, Edge, Firefox and Safari versions released
+in roughly the 30 months before the SDK release.
 
 The CDN version targets ES2022 too.
 
