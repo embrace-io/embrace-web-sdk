@@ -86,7 +86,7 @@ const withoutResourceTimingEvents = (
     urls.includes(urlOf(span) ?? '')
       ? {
           ...span,
-          events: span.events.filter(
+          events: (span.events ?? []).filter(
             (event) => !RESOURCE_TIMING_EVENTS.has(event.name),
           ),
         }

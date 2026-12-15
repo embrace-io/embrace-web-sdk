@@ -33,7 +33,7 @@ type IKeyValue = {
 
 type IResource = {
   attributes: IKeyValue[];
-  droppedAttributesCount: number;
+  droppedAttributesCount?: number;
 };
 
 type IInstrumentationScope = {
@@ -47,7 +47,7 @@ type IEvent = {
   timeUnixNano: Fixed64;
   name: string;
   attributes: IKeyValue[];
-  droppedAttributesCount: number;
+  droppedAttributesCount?: number;
 };
 
 type ILink = {
@@ -55,13 +55,13 @@ type ILink = {
   spanId: string;
   traceState?: string;
   attributes: IKeyValue[];
-  droppedAttributesCount: number;
+  droppedAttributesCount?: number;
   flags?: number;
 };
 
 type IStatus = {
   message?: string;
-  code: number;
+  code?: number;
 };
 
 type ISpan = {
@@ -74,11 +74,11 @@ type ISpan = {
   startTimeUnixNano: Fixed64;
   endTimeUnixNano: Fixed64;
   attributes: IKeyValue[];
-  droppedAttributesCount: number;
-  events: IEvent[];
-  droppedEventsCount: number;
-  links: ILink[];
-  droppedLinksCount: number;
+  droppedAttributesCount?: number;
+  events?: IEvent[];
+  droppedEventsCount?: number;
+  links?: ILink[];
+  droppedLinksCount?: number;
   status: IStatus;
   flags?: number;
 };
@@ -106,7 +106,7 @@ type ILogRecord = {
   severityText?: string;
   body?: IAnyValue;
   attributes: IKeyValue[];
-  droppedAttributesCount: number;
+  droppedAttributesCount?: number;
   flags?: number;
   traceId?: string;
   spanId?: string;

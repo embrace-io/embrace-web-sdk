@@ -213,7 +213,7 @@ test.describe('Vite 7 golden page: manual APIs', () => {
       nanosecondsToMilliseconds(offsetTimes.endTimeUnixNano),
     ).toBeGreaterThan(EPOCH_MS_2020);
     expect(
-      nanosecondsToMilliseconds(offsetTimes.events[0].timeUnixNano),
+      nanosecondsToMilliseconds((offsetTimes.events ?? [])[0].timeUnixNano),
     ).toBeGreaterThan(EPOCH_MS_2020);
 
     expect(
@@ -639,7 +639,7 @@ test.describe('Vite 7 golden page: manual APIs', () => {
     expect(part.attributes['emb.error_log_count']).toBe(501);
     expect(part.attributes['emb.unhandled_exceptions_count']).toBe(501);
 
-    const breadcrumbs = part.span.events.filter(
+    const breadcrumbs = (part.span.events ?? []).filter(
       (event) => event.name === 'emb-breadcrumb',
     );
     expect(breadcrumbs).toHaveLength(100);

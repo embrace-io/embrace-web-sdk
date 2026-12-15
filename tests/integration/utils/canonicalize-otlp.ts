@@ -12,6 +12,8 @@ import type {
 
 // Golden comparison reduces both sides to this shape and deep-compares it, so
 // every field the canonical form keeps is compared and nothing else is.
+// OTLP/JSON encoders may omit a field that holds its proto3 default, so an
+// absent field reads as that default and an absent body as an empty one.
 type Canonical =
   | string
   | number
@@ -363,13 +365,13 @@ const canonicalBody = (record: ILogRecord): Canonical => {
     }
   }
 
-  return body ? canonicalAnyValue(body) : null;
+  return canonicalAnyValue(body);
 };
 
 const canonicalEvent = (event: IEvent, maskAssetSizes: boolean): Canonical => ({
   name: event.name,
   attributes: canonicalAttributes(event.attributes, { maskAssetSizes }),
-  droppedAttributesCount: event.droppedAttributesCount,
+  droppedAttributesCount: event.droppedAttributesCount ?? 0,
 });
 
 const sortedByContent = (entities: Canonical[]): Canonical[] =>
@@ -405,7 +407,7 @@ const canonicalLink = (
 ): Canonical => ({
   target: resolveName(link.spanId),
   attributes: canonicalAttributes(link.attributes),
-  droppedAttributesCount: link.droppedAttributesCount,
+  droppedAttributesCount: link.droppedAttributesCount ?? 0,
   traceState: link.traceState ?? '',
   flags: link.flags ?? 0,
 });
@@ -438,23 +440,23 @@ const canonicalSpan = (
     kind: span.kind,
     parent: resolveName(span.parentSpanId),
     status: {
-      code: span.status.code,
+      code: span.status.code ?? 0,
       message: span.status.message ?? '',
     },
     traceState: span.traceState ?? '',
     flags: span.flags ?? 0,
     attributes: canonicalAttributes(span.attributes, { maskAssetSizes }),
-    droppedAttributesCount: span.droppedAttributesCount,
+    droppedAttributesCount: span.droppedAttributesCount ?? 0,
     events: sortedByContent(
-      span.events
+      (span.events ?? [])
         .filter((event) => !isRacyEvent(event))
         .map((event) => canonicalEvent(event, maskAssetSizes)),
     ),
-    droppedEventsCount: span.droppedEventsCount,
+    droppedEventsCount: span.droppedEventsCount ?? 0,
     links: sortedByContent(
-      span.links.map((link) => canonicalLink(link, resolveName)),
+      (span.links ?? []).map((link) => canonicalLink(link, resolveName)),
     ),
-    droppedLinksCount: span.droppedLinksCount,
+    droppedLinksCount: span.droppedLinksCount ?? 0,
     endsAfterStart:
       BigInt(span.endTimeUnixNano) >= BigInt(span.startTimeUnixNano),
   };
@@ -469,7 +471,7 @@ const canonicalLogRecord = (
   severityText: record.severityText ?? '',
   body: canonicalBody(record),
   attributes: canonicalAttributes(record.attributes),
-  droppedAttributesCount: record.droppedAttributesCount,
+  droppedAttributesCount: record.droppedAttributesCount ?? 0,
   flags: record.flags ?? 0,
   // The span a record belongs to is exported in a different request, so it
   // resolves to a name only when a sequence includes that request.
@@ -480,7 +482,7 @@ const canonicalResource = (resource: IResource | undefined): Canonical =>
   resource
     ? {
         attributes: canonicalAttributes(resource.attributes),
-        droppedAttributesCount: resource.droppedAttributesCount,
+        droppedAttributesCount: resource.droppedAttributesCount ?? 0,
       }
     : null;
 
