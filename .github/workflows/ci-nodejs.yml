@@ -261,7 +261,7 @@ jobs:
       - name: Test performance
         if: ${{ env.TEST_PREVIOUSLY_PASSED != 'true' }}
         run: |
-          npm run test:performance
+          npm run test --prefix tests/performance
 
       - name: Cache successful test results
         if: ${{ success() }}
@@ -449,7 +449,7 @@ jobs:
       - name: Test Integration
         if: ${{ env.TEST_PREVIOUSLY_PASSED != 'true' }}
         run: |
-          npm run test:integration
+          npx turbo run e2e --filter=tests-integration
 
       - name: Cache successful test results
         if: ${{ success() }}
