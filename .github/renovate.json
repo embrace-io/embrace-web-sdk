@@ -13,6 +13,17 @@
   "postUpdateOptions": ["npmDedupe"],
   "rangeStrategy": "bump",
   "separateMajorMinor": false,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Playwright image for the local integration test container, kept on the image CI uses",
+      "managerFilePatterns": ["/^scripts/e2e-container-env\\.sh$/"],
+      "matchStrings": [
+        "PLAYWRIGHT_IMAGE=\"(?<depName>mcr\\.microsoft\\.com/playwright):(?<currentValue>[^@\"]+)@(?<currentDigest>sha256:[a-f0-9]+)\""
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ],
   "packageRules": [
     {
       "matchDatasources": ["npm"],

@@ -1221,7 +1221,6 @@ describe('initSDK', () => {
             value: { stringValue: window.navigator.userAgent },
           },
         ],
-        droppedAttributesCount: 0,
       });
 
       void expect(resourceSpan['scopeSpans']).not.to.be.undefined;

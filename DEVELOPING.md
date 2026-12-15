@@ -33,8 +33,23 @@ shared with everyone else and with CI.
 Open a new shell and verify with `npm view npm version`.
 
 The e2e scripts forward both variables into the integration test container
-automatically. The image is only rebuilt when missing, so after changing either
-value run `bash scripts/e2e-reset-deps.sh`.
+automatically.
+
+If the network's TLS inspection re-signs traffic with its own root certificate,
+the container build fails with `self-signed certificate in certificate chain`.
+Point `E2E_EXTRA_CA_CERTS` at a PEM bundle that contains that root, for example
+the bundle your shell already trusts:
+
+```sh
+export E2E_EXTRA_CA_CERTS="$SSL_CERT_FILE"
+```
+
+The image build adds the bundle to the system trust store and to
+`NODE_EXTRA_CA_CERTS`, so apt, the Node.js download, npm and the Playwright
+browser download all accept it.
+
+The image is rebuilt only when the workspace source changes, so after changing
+any of these values run `bash scripts/e2e-reset-deps.sh`.
 
 ## Development
 
@@ -141,58 +156,77 @@ npm run test:watch
 ## Integration Testing
 
 Integration tests run against real Next.js apps using Playwright and compare
-output against golden files. Tests must be run in a container to match the CI
-environment and avoid golden file diffs caused by OS differences.
+output against golden files. They run only in a podman container: the suite
+installs packages, builds platforms and starts servers, and the container
+matches CI, so goldens show no OS differences. The suite exits when run
+outside a container.
 
 ### Full run (CI-equivalent)
 
 Builds everything from scratch and runs all tests:
 
 ```bash
-npm run test:integration:container
+npm run test:integration
 ```
 
 To update golden files:
 
 ```bash
-npm run test:integration:container:update-golden
+npm run test:integration:update-golden
+```
+
+To run the headed suite (`tests/e2e-headed`, on Chromium under `xvfb-run`):
+
+```bash
+npm run test:integration:headed
 ```
 
 ### Fast iteration (servers stay alive between runs)
 
-On the first run (or after SDK/platform changes), build everything:
+Start the long-running server container. It first builds the image if the
+workspace source changed since the last build:
 
 ```bash
-npm run build
+npm run test:integration:serve
 ```
 
-Then start the long-running server container (only needed once per session):
+Run tests against the already-running servers (fast, no rebuild). The test run
+mounts `tests/integration/tests` and `tests/integration/utils` from the host, so
+edits there need no restart. After changing SDK or platform code, run serve
+again:
 
 ```bash
-npm run test:integration:container:serve
-```
-
-Run tests against the already-running servers (fast, no rebuild):
-
-```bash
-npm run test:integration:container:test
+npm run test:integration:test
 ```
 
 To update golden files in fast mode:
 
 ```bash
-npm run test:integration:container:test:update-golden
+npm run test:integration:test:update-golden
 ```
 
 When done, stop the server container:
 
 ```bash
-npm run test:integration:container:stop
+npm run test:integration:stop
+```
+
+### Performance tests
+
+`tests/performance` runs in the same container image and exits outside a
+container. The run copies `tests/performance/test-results` back to the host:
+
+```bash
+npm run test:performance
 ```
 
 ### Resetting the container image
 
-If you need a full rebuild (e.g. after changing `package.json` or dependencies):
+Each workspace and branch builds its own image, tagged with a hash of its
+source, and a build removes that branch's older images. Switching branches in a
+workspace needs a new serve container; `test:integration:stop` stops the
+workspace's serve containers for every branch. To force a full rebuild of
+every branch's image:
 
 ```bash
 bash scripts/e2e-reset-deps.sh
