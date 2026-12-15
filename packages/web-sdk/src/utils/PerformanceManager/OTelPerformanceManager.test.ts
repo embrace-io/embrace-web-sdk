@@ -334,10 +334,39 @@ describe('OTelPerformanceManager', () => {
       expect(safariPerf.offsetToAbsoluteTime(500)).to.equal(TIME_ORIGIN + 500);
     });
 
-    it('rounds getClockLag to whole milliseconds', () => {
+    it('rounds getClockLag to whole milliseconds and reports under 1ms as 0', () => {
       wallNow = TIME_ORIGIN + 1234.6;
-
       expect(perf.getClockLag()).to.equal(1235);
+
+      wallNow = TIME_ORIGIN - 5.3; // a backward wall-clock correction
+      expect(perf.getClockLag()).to.equal(-5);
+
+      wallNow = TIME_ORIGIN + 0.7;
+      expect(perf.getClockLag()).to.equal(0);
+
+      wallNow = TIME_ORIGIN - 0.7;
+      expect(Object.is(perf.getClockLag(), 0)).to.equal(true);
+    });
+
+    it('reports NaN from getClockLag when the wall clock reads NaN', () => {
+      wallNow = Number.NaN;
+      expect(perf.getClockLag()).to.be.NaN;
+    });
+
+    it('reports a 0 getClockLag over a span with no sleep, though Date.now() drops the fraction', () => {
+      // Starts at 0.9ms, as Date.now() reads 0, and ends at 1.2ms, as it reads 1: off by +0.7ms
+      perfNow = 0.9;
+      const lateSpanWallOrigin = wallNow - perfNow;
+      perfNow = 1.2;
+      wallNow = TIME_ORIGIN + 1;
+      expect(perf.getClockLag(lateSpanWallOrigin)).to.equal(0);
+
+      // Starts at 1.2ms and ends at 1.9ms, as Date.now() reads 1 both times: off by -0.7ms
+      const earlySpanWallOrigin = wallNow - perfNow;
+      perfNow = 1.9;
+      expect(Object.is(perf.getClockLag(earlySpanWallOrigin), 0)).to.equal(
+        true,
+      );
     });
 
     it('counts only the time slept since the given origin in getClockLag', () => {
