@@ -11,6 +11,7 @@ import { EmbraceNetworkSpanProcessor } from './EmbraceNetworkSpanProcessor.ts';
 
 const { expect } = chai;
 
+// EmbraceExtendedSpan sets emb.perf_clock_lag_delta_ms on end, from two clocks, so its value varies by a millisecond.
 describe('EmbraceNetworkSpanProcessor', () => {
   let memoryExporter: InMemorySpanExporter;
   let tracer: Tracer;
@@ -55,6 +56,8 @@ describe('EmbraceNetworkSpanProcessor', () => {
       'http.response.body.size': 10,
       'http.request.body.size': 20,
       'url.full': 'https://example.com',
+      'emb.perf_clock_lag_delta_ms':
+        networkRequest.attributes['emb.perf_clock_lag_delta_ms'],
     });
   });
 
@@ -211,6 +214,8 @@ describe('EmbraceNetworkSpanProcessor', () => {
     const networkRequest = finishedSpans[0];
     expect(networkRequest.attributes).to.be.deep.equal({
       foo: 'bar',
+      'emb.perf_clock_lag_delta_ms':
+        networkRequest.attributes['emb.perf_clock_lag_delta_ms'],
     });
   });
 
@@ -236,6 +241,8 @@ describe('EmbraceNetworkSpanProcessor', () => {
       'http.response.body.size': 10,
       'http.request.body.size': 20,
       'url.full': '/some/path',
+      'emb.perf_clock_lag_delta_ms':
+        networkRequest.attributes['emb.perf_clock_lag_delta_ms'],
     });
   });
 
@@ -262,6 +269,8 @@ describe('EmbraceNetworkSpanProcessor', () => {
       'http.response.body.size': 10,
       'http.request.body.size': 20,
       'url.full': 'https://example.com',
+      'emb.perf_clock_lag_delta_ms':
+        networkRequest.attributes['emb.perf_clock_lag_delta_ms'],
     });
   });
 });
