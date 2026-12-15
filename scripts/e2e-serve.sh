@@ -30,4 +30,4 @@ if ! timeout 300 bash -c "
   podman logs --tail 50 "${SERVE_CONTAINER}" >&2
   exit 124
 fi
-echo "Servers are up. Run tests with: npm run test:integration:container:test"
+echo "Servers are up. Run tests with: npm run test:integration:test"
