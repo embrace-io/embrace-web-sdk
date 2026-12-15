@@ -334,12 +334,23 @@ describe('OTelPerformanceManager', () => {
       expect(safariPerf.offsetToAbsoluteTime(500)).to.equal(TIME_ORIGIN + 500);
     });
 
-    it('rounds getClockLag toward zero', () => {
+    it('rounds getClockLag to whole milliseconds and reports under 1ms as 0', () => {
       wallNow = TIME_ORIGIN + 1234.6;
-      expect(perf.getClockLag()).to.equal(1234);
+      expect(perf.getClockLag()).to.equal(1235);
 
       wallNow = TIME_ORIGIN - 5.3; // a backward wall-clock correction
       expect(perf.getClockLag()).to.equal(-5);
+
+      wallNow = TIME_ORIGIN + 0.7;
+      expect(perf.getClockLag()).to.equal(0);
+
+      wallNow = TIME_ORIGIN - 0.7;
+      expect(Object.is(perf.getClockLag(), 0)).to.equal(true);
+    });
+
+    it('reports NaN from getClockLag when the wall clock reads NaN', () => {
+      wallNow = Number.NaN;
+      expect(perf.getClockLag()).to.be.NaN;
     });
 
     it('reports a 0 getClockLag over a span with no sleep, though Date.now() drops the fraction', () => {

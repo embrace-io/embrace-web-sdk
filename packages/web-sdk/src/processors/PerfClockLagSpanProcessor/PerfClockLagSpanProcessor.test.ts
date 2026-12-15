@@ -101,7 +101,7 @@ describe('PerfClockLagSpanProcessor', () => {
     );
   });
 
-  it('should round the lag toward zero', () => {
+  it('should round the lag to whole milliseconds', () => {
     // Date.now() has not counted the 0.4ms awake yet, so the raw lag is 999.6
     perfNow = 0.4;
     advanceAsleep(1000);
@@ -112,7 +112,7 @@ describe('PerfClockLagSpanProcessor', () => {
     const finishedSpans = memoryExporter.getFinishedSpans();
     expect(finishedSpans).to.have.lengthOf(1);
     expect(finishedSpans[0].attributes[KEY_EMB_PERF_CLOCK_LAG_MS]).to.equal(
-      999,
+      1000,
     );
   });
 

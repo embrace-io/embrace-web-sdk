@@ -46,16 +46,16 @@ an offset from time origin can be passed to `offsetToAbsoluteTime`.
 `timeOrigin` until the machine sleeps; see
 [Sleep and the origin history](#sleep-and-the-origin-history).
 
-| Method                                              | Question it answers                                                   | Computation                                                                                                     |
-| --------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `offsetToAbsoluteTime(offset, entryStart = offset)` | What wall-clock epoch time does this raw offset correspond to?        | `origin(entryStart) + offset`                                                                                   |
-| `getZeroTime(entryStart = zeroOffset)`              | What is the epoch timestamp of the current view's start?              | `origin(entryStart) + zeroOffset`, where `zeroOffset = max(activationStart, lastResetOffset)`                   |
-| `getOffsetFromOrigin()`                             | What is the raw offset right now?                                     | `performance.now()`                                                                                             |
-| `getOffsetFromZeroTime(offset = now)`               | How many ms after the current view started did this raw offset occur? | `max(0, offset - zeroOffset)`                                                                                   |
-| `getNow()`                                          | What is the wall-clock epoch time right now?                          | `origin(now) + performance.now()`                                                                               |
-| `getClockLag(origin?)`                              | How far behind `Date.now()` is the uncorrected perf clock?            | `trunc(Date.now() - (origin + performance.now()))`, with `origin` defaulting to `timeOrigin` as read at startup |
-| `setZeroTimeOffset(offset)`                         | — (records the raw offset at which the current view started)          |                                                                                                                 |
-| `checkDrift()`                                      | — (starts a new origin segment if the machine slept)                  |                                                                                                                 |
+| Method                                              | Question it answers                                                   | Computation                                                                                                                       |
+| --------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `offsetToAbsoluteTime(offset, entryStart = offset)` | What wall-clock epoch time does this raw offset correspond to?        | `origin(entryStart) + offset`                                                                                                     |
+| `getZeroTime(entryStart = zeroOffset)`              | What is the epoch timestamp of the current view's start?              | `origin(entryStart) + zeroOffset`, where `zeroOffset = max(activationStart, lastResetOffset)`                                     |
+| `getOffsetFromOrigin()`                             | What is the raw offset right now?                                     | `performance.now()`                                                                                                               |
+| `getOffsetFromZeroTime(offset = now)`               | How many ms after the current view started did this raw offset occur? | `max(0, offset - zeroOffset)`                                                                                                     |
+| `getNow()`                                          | What is the wall-clock epoch time right now?                          | `origin(now) + performance.now()`                                                                                                 |
+| `getClockLag(origin?)`                              | How far behind `Date.now()` is the uncorrected perf clock?            | `round(Date.now() - (origin + performance.now()))`, 0 when under 1ms, with `origin` defaulting to `timeOrigin` as read at startup |
+| `setZeroTimeOffset(offset)`                         | — (records the raw offset at which the current view started)          |                                                                                                                                   |
+| `checkDrift()`                                      | — (starts a new origin segment if the machine slept)                  |                                                                                                                                   |
 
 Zero time never participates in converting a raw offset to an epoch: the
 offset already contains the full distance from time origin, so
