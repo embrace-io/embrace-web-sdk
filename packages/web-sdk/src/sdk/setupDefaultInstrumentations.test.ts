@@ -6,11 +6,21 @@ import * as chai from 'chai';
 import * as sinon from 'sinon';
 import { setupTestDiagLogger } from '../../tests/utils/index.ts';
 import {
+  ClicksInstrumentation,
+  DOMStateInstrumentation,
   DocumentLoadInstrumentation,
   ElementTimingInstrumentation,
   EmptyRootInstrumentation,
+  FirstInteractionInstrumentation,
+  GlobalExceptionInstrumentation,
   LoafInstrumentation,
+  MaxScrollDepthInstrumentation,
+  NavigationInstrumentation,
+  RageClickInstrumentation,
+  ServerTimingInstrumentation,
   SoftNavigationPerformanceInstrumentation,
+  UserTimingInstrumentation,
+  WebVitalsInstrumentation,
 } from '../instrumentations/index.ts';
 import { setupDefaultInstrumentations } from './setupDefaultInstrumentations.ts';
 import type { DefaultInstrumentationConfig } from './types.ts';
@@ -37,78 +47,39 @@ const getXHR = (instrumentations: DefaultInstrumentations) =>
   ) as XMLHttpRequestInstrumentation;
 
 describe('setupDefaultInstrumentations', () => {
-  describe('ignoreUrls merging', () => {
-    it('merges network.ignoreUrls and fetch ignoreUrls', () => {
-      const instrumentations = setupDefaultInstrumentations(
-        {
-          network: { ignoreUrls: [/network-pattern/] },
-          '@opentelemetry/instrumentation-fetch': {
-            ignoreUrls: [/fetch-pattern/],
-          },
-        },
-        {},
-      );
+  describe('ignoreUrls', () => {
+    it("passes each entry's ignoreUrls to its instrumentation", () => {
+      const instrumentations = setupDefaultInstrumentations({
+        fetch: { ignoreUrls: [/collector/, 'https://example.com/logs'] },
+        xhr: { ignoreUrls: [/xhr-only/] },
+      });
 
       expect(getFetch(instrumentations).getConfig().ignoreUrls).to.deep.equal([
-        /network-pattern/,
-        /fetch-pattern/,
-      ]);
-    });
-
-    it('merges network.ignoreUrls and xhr ignoreUrls', () => {
-      const instrumentations = setupDefaultInstrumentations(
-        {
-          network: { ignoreUrls: [/network-pattern/] },
-          '@opentelemetry/instrumentation-xml-http-request': {
-            ignoreUrls: [/xhr-pattern/],
-          },
-        },
-        {},
-      );
-
-      expect(getXHR(instrumentations).getConfig().ignoreUrls).to.deep.equal([
-        /network-pattern/,
-        /xhr-pattern/,
-      ]);
-    });
-
-    it('uses only network.ignoreUrls when no instrumentation ignoreUrls are set', () => {
-      const instrumentations = setupDefaultInstrumentations(
-        { network: { ignoreUrls: [/network-only/] } },
-        {},
-      );
-
-      expect(getFetch(instrumentations).getConfig().ignoreUrls).to.deep.equal([
-        /network-only/,
-      ]);
-      expect(getXHR(instrumentations).getConfig().ignoreUrls).to.deep.equal([
-        /network-only/,
-      ]);
-    });
-
-    it('uses only instrumentation ignoreUrls when no network.ignoreUrls are set', () => {
-      const instrumentations = setupDefaultInstrumentations(
-        {
-          '@opentelemetry/instrumentation-fetch': {
-            ignoreUrls: [/fetch-only/],
-          },
-          '@opentelemetry/instrumentation-xml-http-request': {
-            ignoreUrls: [/xhr-only/],
-          },
-        },
-        {},
-      );
-
-      expect(getFetch(instrumentations).getConfig().ignoreUrls).to.deep.equal([
-        /fetch-only/,
+        /collector/,
+        'https://example.com/logs',
       ]);
       expect(getXHR(instrumentations).getConfig().ignoreUrls).to.deep.equal([
         /xhr-only/,
       ]);
     });
 
-    it('produces an empty ignoreUrls when no ignoreUrls are set', () => {
-      const instrumentations = setupDefaultInstrumentations({}, {});
+    it('keeps the ignoreUrls it was given when the caller changes the array later', () => {
+      const ignoreUrls: Array<string | RegExp> = [/collector/];
+      const instrumentations = setupDefaultInstrumentations({
+        fetch: { ignoreUrls },
+      });
+      ignoreUrls.push(/added-later/);
+
+      expect(getFetch(instrumentations).getConfig().ignoreUrls).to.deep.equal([
+        /collector/,
+      ]);
+    });
+
+    it('produces an empty ignoreUrls when an entry sets none or null', () => {
+      const instrumentations = setupDefaultInstrumentations({
+        // @ts-expect-error: a JavaScript caller can pass null
+        xhr: { ignoreUrls: null },
+      });
 
       expect(getFetch(instrumentations).getConfig().ignoreUrls).to.deep.equal(
         [],
@@ -117,24 +88,49 @@ describe('setupDefaultInstrumentations', () => {
     });
   });
 
-  describe('empty-root opt-in', () => {
-    it('omits EmptyRootInstrumentation by default', () => {
-      const instrumentations = setupDefaultInstrumentations({}, {});
-
-      expect(
-        instrumentations.some((i) => i instanceof EmptyRootInstrumentation),
-      ).to.equal(false);
+  describe('empty-root', () => {
+    it('leaves EmptyRootInstrumentation out without an entry', () => {
+      void expect(
+        setupDefaultInstrumentations({}).some(
+          (i) => i instanceof EmptyRootInstrumentation,
+        ),
+      ).to.be.false;
     });
 
-    it('includes EmptyRootInstrumentation when opted in', () => {
-      const instrumentations = setupDefaultInstrumentations(
-        { 'empty-root': { rootNode: document.body } },
-        {},
-      );
+    it('types the entry to need rootNode unless it has enabled: false', () => {
+      setupDefaultInstrumentations({
+        // @ts-expect-error: the entry needs rootNode
+        'empty-root': {},
+      });
+      const instrumentations = setupDefaultInstrumentations({
+        'empty-root': { enabled: false },
+      });
 
-      expect(
+      void expect(
         instrumentations.some((i) => i instanceof EmptyRootInstrumentation),
-      ).to.equal(true);
+      ).to.be.false;
+    });
+
+    it('leaves EmptyRootInstrumentation out for a null entry from JavaScript', () => {
+      const instrumentations = setupDefaultInstrumentations({
+        // @ts-expect-error: a JavaScript caller can pass null
+        'empty-root': null,
+      });
+
+      void expect(
+        instrumentations.some((i) => i instanceof EmptyRootInstrumentation),
+      ).to.be.false;
+    });
+
+    it('observes the configured rootNode', () => {
+      const instrumentation = setupDefaultInstrumentations({
+        'empty-root': { rootNode: document.body },
+      }).find((i) => i instanceof EmptyRootInstrumentation);
+
+      instrumentation?.enable();
+
+      void expect(instrumentation?.isEnabled()).to.be.true;
+      instrumentation?.disable();
     });
   });
 
@@ -177,17 +173,7 @@ describe('setupDefaultInstrumentations', () => {
         .withArgs('navigation')
         .returns([]);
 
-      instrumentations = setupDefaultInstrumentations(
-        {
-          'soft-navigation-performance': {
-            navigationHost: {
-              navigation: {} as Navigation,
-              location: { href: 'https://example.com', pathname: '/' },
-            },
-          },
-        },
-        {},
-      );
+      instrumentations = setupDefaultInstrumentations({});
       const unsupported = [
         {
           instrumentation: findInstance(LoafInstrumentation),
@@ -223,34 +209,99 @@ describe('setupDefaultInstrumentations', () => {
         ]);
       }
     });
+  });
 
-    // Without native soft-navigation entries, support depends on the Navigation
-    // API of the host the instance will use, not on window's.
-    it('keeps soft-navigation-performance off when the configured host has no Navigation API', () => {
-      stubSupportedEntryTypes(['event']);
-      const diagLogger = setupTestDiagLogger({
-        namespace: 'SoftNavigationPerformanceInstrumentation',
+  describe('enabled false', () => {
+    const entries = [
+      ['exception', GlobalExceptionInstrumentation],
+      ['click', ClicksInstrumentation],
+      ['rage-click', RageClickInstrumentation],
+      ['max-scroll-depth', MaxScrollDepthInstrumentation],
+      ['first-interaction', FirstInteractionInstrumentation],
+      ['web-vital', WebVitalsInstrumentation],
+      ['loaf', LoafInstrumentation],
+      ['user-timing', UserTimingInstrumentation],
+      ['element-timing', ElementTimingInstrumentation],
+      ['soft-navigation-performance', SoftNavigationPerformanceInstrumentation],
+      ['document-load', DocumentLoadInstrumentation],
+      ['dom-state', DOMStateInstrumentation],
+      ['navigation', NavigationInstrumentation],
+      ['server-timing', ServerTimingInstrumentation],
+      ['fetch', FetchInstrumentation],
+      ['xhr', XMLHttpRequestInstrumentation],
+      ['empty-root', EmptyRootInstrumentation],
+    ] as const;
+
+    it('leaves exactly the instrumentation whose entry has enabled false out', () => {
+      // empty-root runs only with an entry, so the baseline gives it one.
+      const allOn = { 'empty-root': { rootNode: document.body } };
+      const all = setupDefaultInstrumentations(allOn);
+      expect(all).to.have.lengthOf(entries.length);
+
+      for (const [name, type] of entries) {
+        const instrumentations = setupDefaultInstrumentations({
+          ...allOn,
+          [name]: { enabled: false },
+        } as DefaultInstrumentationConfig);
+
+        expect(
+          instrumentations.some((i) => i instanceof type),
+          name,
+        ).to.equal(false);
+        expect(instrumentations, name).to.have.lengthOf(all.length - 1);
+      }
+    });
+
+    it('builds every instrumentation when the config has omit, which the type rejects', () => {
+      const all = setupDefaultInstrumentations({});
+      const instrumentations = setupDefaultInstrumentations({
+        // @ts-expect-error: typed never
+        omit: new Set(['web-vital']),
       });
 
-      instrumentations = setupDefaultInstrumentations(
-        {
-          'soft-navigation-performance': {
-            navigationHost: {
-              location: { href: 'https://example.com', pathname: '/' },
-            },
-          },
-        },
-        {},
+      expect(instrumentations.map((i) => i.constructor)).to.deep.equal(
+        all.map((i) => i.constructor),
       );
-      const instrumentation = findInstance(
-        SoftNavigationPerformanceInstrumentation,
-      );
-      instrumentation.enable();
+    });
 
-      void expect(instrumentation.isEnabled()).to.be.false;
-      expect(diagLogger.messages('debug')).to.deep.equal([
-        'not supported, so this instrumentation stays off: neither soft-navigation entries nor the Navigation API and event entries are supported',
-      ]);
+    it('ignores the removed package-name fetch and XHR entries and network from JavaScript', () => {
+      const all = setupDefaultInstrumentations({});
+      const instrumentations = setupDefaultInstrumentations({
+        // @ts-expect-error: typed never
+        '@opentelemetry/instrumentation-fetch': {
+          enabled: false,
+          propagateTraceHeaderCorsUrls: [/a/],
+        },
+        // @ts-expect-error: typed never
+        '@opentelemetry/instrumentation-xml-http-request': { enabled: false },
+        // @ts-expect-error: typed never
+        network: { ignoreUrls: [/collector/] },
+      });
+
+      expect(instrumentations.map((i) => i.constructor)).to.deep.equal(
+        all.map((i) => i.constructor),
+      );
+      expect(getFetch(instrumentations).getConfig()).to.deep.equal({
+        enabled: false,
+        ignoreUrls: [],
+      });
+      expect(getXHR(instrumentations).getConfig()).to.deep.equal({
+        enabled: false,
+        ignoreUrls: [],
+      });
+    });
+
+    it('keeps every instrumentation when an entry has only options', () => {
+      const all = setupDefaultInstrumentations({});
+      const configured = setupDefaultInstrumentations({
+        click: {},
+        fetch: { propagateTraceHeaderCorsUrls: [/a/] },
+        'web-vital': {},
+      });
+
+      expect(configured.map((i) => i.constructor)).to.deep.equal(
+        all.map((i) => i.constructor),
+      );
     });
   });
 
@@ -262,10 +313,9 @@ describe('setupDefaultInstrumentations', () => {
      * server-timing and dom-state latch that one collection and never retry.
      */
     it('returns instrumentations that are not enabled yet', () => {
-      const instrumentations = setupDefaultInstrumentations(
-        { 'empty-root': { rootNode: document.body } },
-        {},
-      );
+      const instrumentations = setupDefaultInstrumentations({
+        'empty-root': { rootNode: document.body },
+      });
 
       expect(instrumentations).to.have.length.greaterThan(0);
       for (const instrumentation of instrumentations) {
@@ -276,17 +326,15 @@ describe('setupDefaultInstrumentations', () => {
       }
     });
 
-    // CDN callers are not type-checked, and only the spread order in
-    // setupDefaultInstrumentations keeps a stray enabled: true from patching
-    // fetch or XHR before the providers are attached.
-    it('returns instrumentations that are not enabled yet when an untyped caller passes enabled', () => {
-      const untypedConfig = {
-        '@opentelemetry/instrumentation-fetch': { enabled: true },
-        '@opentelemetry/instrumentation-xml-http-request': { enabled: true },
+    // An entry's enabled: true must not reach the fetch or XHR constructor,
+    // which would patch them before the providers are attached.
+    it('returns instrumentations that are not enabled yet when an entry has enabled true', () => {
+      const instrumentations = setupDefaultInstrumentations({
+        fetch: { enabled: true },
+        xhr: { enabled: true },
         'document-load': { enabled: true },
         'web-vital': { enabled: true },
-      } as unknown as DefaultInstrumentationConfig;
-      const instrumentations = setupDefaultInstrumentations(untypedConfig, {});
+      });
 
       for (const instrumentation of instrumentations) {
         expect(
@@ -296,11 +344,35 @@ describe('setupDefaultInstrumentations', () => {
       }
     });
 
+    it('forwards the fetch and XHR entry options and forces enabled false', () => {
+      const instrumentations = setupDefaultInstrumentations({
+        fetch: {
+          enabled: true,
+          propagateTraceHeaderCorsUrls: [/fetch-pattern/],
+        },
+        xhr: {
+          enabled: true,
+          measureRequestSize: true,
+        },
+      });
+
+      expect(getFetch(instrumentations).getConfig()).to.deep.equal({
+        enabled: false,
+        ignoreUrls: [],
+        propagateTraceHeaderCorsUrls: [/fetch-pattern/],
+      });
+      expect(getXHR(instrumentations).getConfig()).to.deep.equal({
+        enabled: false,
+        ignoreUrls: [],
+        measureRequestSize: true,
+      });
+    });
+
     // Pins the upstream rule the constructed-disabled fetch and XHR depend on:
     // registerInstrumentations calls enable() on every instrumentation whose
     // config still reports it disabled.
     it('has fetch and XHR enabled exactly once by registerInstrumentations', () => {
-      const all = setupDefaultInstrumentations({}, {});
+      const all = setupDefaultInstrumentations({});
       const instrumentations = [getFetch(all), getXHR(all)];
       const enableSpies = instrumentations.map((instrumentation) =>
         sinon.spy(instrumentation, 'enable'),

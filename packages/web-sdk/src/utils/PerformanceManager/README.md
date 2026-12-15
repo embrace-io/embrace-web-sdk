@@ -437,6 +437,23 @@ the span's creation (see `EmbraceTracerProvider` below). Span start and end are
 converted explicitly and never get that anchoring, so raw-offset events would
 drift out of their own span's bounds.
 
+#### Fetch and XHR
+
+`FetchInstrumentation` and `XMLHttpRequestInstrumentation` from OpenTelemetry
+JS pass no start time, so their spans start at the SDK's `Date.now()` default.
+They read `Date.now()` when the request settles and pass it as the span's end
+time about 300 ms later, after the resource timing lookup. They add the
+request's resource timing marks with `span.addEvent` as raw offsets, which the
+span anchors to `Date.now()` as of its creation. Unlike the document-load
+spans, both ends are `Date.now()` values, so the anchored events stay within
+the span.
+
+| Telemetry field                               | Source                                | Method                            |
+| --------------------------------------------- | ------------------------------------- | --------------------------------- |
+| span start                                    | none                                  | `Date.now()` default              |
+| span end                                      | `Date.now()` when the request settles | passed as the end time            |
+| resource timing span events (`fetchStart`, …) | resource timing fields                | raw offsets, anchored by the span |
+
 ### Instrumentations outside both frames
 
 These handle no origin-relative offsets at all — only pure durations,

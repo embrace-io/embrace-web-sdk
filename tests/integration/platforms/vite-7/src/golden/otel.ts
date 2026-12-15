@@ -43,7 +43,7 @@ const sdkControl = initSDK({
   defaultInstrumentationConfig: {
     // Load-time frames exceed the LoAF threshold only on some runs, so only
     // the tests that need LoAF records turn it on.
-    omit: new Set(flags.has('loaf') ? [] : ['loaf']),
+    loaf: { enabled: flags.has('loaf') },
     'user-timing': {
       allowedEntries: (entry) => entry.name.startsWith('golden-'),
     },

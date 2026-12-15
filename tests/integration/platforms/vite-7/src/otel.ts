@@ -5,7 +5,7 @@ const sdkControl = initSDK({
   ...sharedSDKConfig(),
   useDocumentTitleAsPageLabel: true,
   defaultInstrumentationConfig: {
-    omit: new Set(['loaf']),
+    loaf: { enabled: false },
     'user-timing': { allowedEntries: [] },
   },
 });

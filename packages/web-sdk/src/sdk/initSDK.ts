@@ -80,6 +80,7 @@ import { getDefaultAttributeScrubbers } from './defaultAttributeScrubbers.ts';
 import { registry } from './registry.ts';
 import { setupDefaultInstrumentations } from './setupDefaultInstrumentations.ts';
 import type {
+  DefaultInstrumentationConfig,
   DynamicSDKConfig,
   SDKControl,
   SDKInitConfig,
@@ -155,6 +156,32 @@ export const initSDK = (
       throw new Error(
         'when appID is omitted, at least one logExporter or spanExporter must be set',
       );
+    }
+
+    // The instrumentations iterate it on every request: a single RegExp would
+    // throw into the app's fetch and XHR calls, and a single string would match
+    // nothing. They turn any item other than a string into a RegExp, so
+    // undefined matches every URL and some objects throw. A JavaScript caller
+    // can pass null for no URLs.
+    for (const entry of ['fetch', 'xhr'] as const) {
+      const ignoreUrls: unknown =
+        defaultInstrumentationConfig?.[entry]?.ignoreUrls;
+      if (ignoreUrls === undefined || ignoreUrls === null) {
+        continue;
+      }
+      if (!Array.isArray(ignoreUrls)) {
+        throw new Error(
+          `defaultInstrumentationConfig.${entry}.ignoreUrls must be an array`,
+        );
+      }
+      // entries() also visits the holes of a sparse array, as undefined.
+      for (const [index, item] of ignoreUrls.entries()) {
+        if (typeof item !== 'string' && !(item instanceof RegExp)) {
+          throw new Error(
+            `defaultInstrumentationConfig.${entry}.ignoreUrls[${index}] must be a string or RegExp`,
+          );
+        }
+      }
     }
 
     if (restrictedProtocols.has(window.location.protocol)) {
@@ -292,10 +319,10 @@ export const initSDK = (
     });
 
     // The correlation buffer is only needed to back-fill soft-navigation
-    // spans, so skip creating it when that instrumentation is omitted.
-    const softNavigationEnabled = !defaultInstrumentationConfig?.omit?.has(
-      'soft-navigation-performance',
-    );
+    // spans, so skip creating it when that instrumentation is off.
+    const softNavigationEnabled =
+      defaultInstrumentationConfig?.['soft-navigation-performance']?.enabled !==
+      false;
     const signalBuffer = softNavigationEnabled ? new SignalBuffer() : undefined;
     const tracePropagator = nsfValid
       ? new EmbraceW3CTraceContextPropagator()
@@ -356,10 +383,19 @@ export const initSDK = (
       limitManager,
       perf,
       pageManager,
+      signalBuffer,
     };
+    // Removed options are typed never, so only a JavaScript caller passes them.
+    const removedKeys = REMOVED_DEFAULT_INSTRUMENTATION_KEYS.filter(
+      (key) => defaultInstrumentationConfig?.[key] !== undefined,
+    );
+    if (removedKeys.length > 0) {
+      diagLogger.error(
+        `ignored removed defaultInstrumentationConfig options ${removedKeys.join(', ')}: see ${UPGRADING_URL}`,
+      );
+    }
     const defaultInstrumentations = setupDefaultInstrumentations(
       defaultInstrumentationConfig,
-      { signalBuffer },
     );
     // Checked as unknown: JavaScript callers can pass anything.
     const userInstrumentations = instrumentations.filter(
@@ -437,6 +473,16 @@ export const initSDK = (
     return false;
   }
 };
+
+const UPGRADING_URL =
+  'https://github.com/embrace-io/embrace-web-sdk/blob/main/packages/web-sdk/UPGRADING.md';
+
+const REMOVED_DEFAULT_INSTRUMENTATION_KEYS = [
+  'omit',
+  '@opentelemetry/instrumentation-fetch',
+  '@opentelemetry/instrumentation-xml-http-request',
+  'network',
+] as const satisfies ReadonlyArray<keyof DefaultInstrumentationConfig>;
 
 // The OTel JS Instrumentation interface requires setTracerProvider, and no browser-api instrumentation has it.
 // isEnabled() is on both from @opentelemetry/instrumentation 0.300, and instanceof misses other copies of either.

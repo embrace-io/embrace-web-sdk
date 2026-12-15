@@ -47,8 +47,9 @@ import {
   fakeFetchRespondWith,
   fakeFetchRestore,
   fakeFetchWasCalled,
+  installTestWebVitalListeners,
+  restoreTestWebVitalListeners,
   setupTestDiagLogger,
-  setupTestWebVitalListeners,
 } from '../../tests/utils/index.ts';
 import { log, NoOpLogManager, ProxyLogManager } from '../api-logs/index.ts';
 import { page } from '../api-page/index.ts';
@@ -76,6 +77,7 @@ import {
   EmbraceUserManager,
   EmbraceUserSessionManager,
 } from '../managers/index.ts';
+import { SignalBuffer } from '../processors/utils/SignalBuffer.ts';
 import { SDK_VERSION } from '../resources/index.ts';
 import { OTelPerformanceManager } from '../utils/index.ts';
 import { initSDK } from './initSDK.ts';
@@ -218,6 +220,32 @@ const spyOnPageListeners = () => {
   };
 };
 
+// Off where a test counts exported spans or logs: document-load emits one span
+// per resource entry on the harness page, and web-vital a log per metric the
+// page reports.
+const WEB_VITAL_AND_DOCUMENT_LOAD_OFF = {
+  'web-vital': { enabled: false },
+  'document-load': { enabled: false },
+};
+
+// Off where a test reads the SDK's own requests off the fetch stub or counts
+// exported spans: the fetch instrumentation wraps the stub, and document-load
+// emits one span per resource entry on the harness page.
+const FETCH_AND_DOCUMENT_LOAD_OFF = {
+  fetch: { enabled: false },
+  'document-load': { enabled: false },
+};
+
+// Off where a test asserts on exported spans or logs: each of these emits its
+// own entries on the harness page.
+const NOISY_INSTRUMENTATIONS_OFF = {
+  'document-load': { enabled: false },
+  'dom-state': { enabled: false },
+  loaf: { enabled: false },
+  'web-vital': { enabled: false },
+  'max-scroll-depth': { enabled: false },
+};
+
 describe('initSDK', () => {
   let spanExporter: InMemorySpanExporter;
   let logExporter: InMemoryLogRecordExporter;
@@ -239,6 +267,7 @@ describe('initSDK', () => {
     propagation.disable();
     registry.clear();
     fakeFetchRestore();
+    restoreTestWebVitalListeners();
   });
 
   it('should require an appID when not setting custom exporters, and add no page listeners', () => {
@@ -258,6 +287,46 @@ describe('initSDK', () => {
     } finally {
       pageListeners.restore();
     }
+  });
+
+  it('should log an error for defaultInstrumentationConfig.omit', () => {
+    const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
+    const result = initSDK({
+      appID: 'abc12',
+      diagLogger,
+      defaultInstrumentationConfig: {
+        ...WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
+        // @ts-expect-error: typed never
+        omit: new Set(['click', 'rage-click']),
+      },
+    });
+    void expect(result).not.to.be.false;
+
+    expect(diagLogger.messages('error')).to.deep.equal([
+      'ignored removed defaultInstrumentationConfig options omit: see https://github.com/embrace-io/embrace-web-sdk/blob/main/packages/web-sdk/UPGRADING.md',
+    ]);
+  });
+
+  it('should log one error for the package-name fetch and XHR entries and network, and ignore them', () => {
+    const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
+    const result = initSDK({
+      appID: 'abc12',
+      diagLogger,
+      defaultInstrumentationConfig: {
+        ...WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
+        // @ts-expect-error: typed never
+        '@opentelemetry/instrumentation-fetch': { enabled: false },
+        // @ts-expect-error: typed never
+        '@opentelemetry/instrumentation-xml-http-request': { enabled: false },
+        // @ts-expect-error: typed never
+        network: { ignoreUrls: [/collector/] },
+      },
+    });
+    void expect(result).not.to.be.false;
+
+    expect(diagLogger.messages('error')).to.deep.equal([
+      'ignored removed defaultInstrumentationConfig options @opentelemetry/instrumentation-fetch, @opentelemetry/instrumentation-xml-http-request, network: see https://github.com/embrace-io/embrace-web-sdk/blob/main/packages/web-sdk/UPGRADING.md',
+    ]);
   });
 
   describe('appVersion validation', () => {
@@ -420,15 +489,11 @@ describe('initSDK', () => {
 
   it('should allow setting custom instrumentations', async () => {
     const instrumentation = new FakeInstrumentation();
-    // document-load is omitted wherever this file asserts exact span counts:
-    // once enabled it emits one span per real resource entry on the harness page.
     const result = initSDK({
       logExporters: [logExporter],
       spanExporters: [spanExporter],
       instrumentations: [instrumentation],
-      defaultInstrumentationConfig: {
-        omit: new Set(['web-vital', 'document-load']),
-      },
+      defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
     });
     void expect(result).not.to.be.false;
 
@@ -455,9 +520,7 @@ describe('initSDK', () => {
       logProcessors: [new FakeLogRecordProcessor()],
       spanProcessors: [new FakeSpanProcessor()],
       instrumentations: [instrumentation],
-      defaultInstrumentationConfig: {
-        omit: new Set(['web-vital', 'document-load']),
-      },
+      defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
     });
     void expect(result).not.to.be.false;
 
@@ -480,14 +543,18 @@ describe('initSDK', () => {
   });
 
   it('should allow controlling default instrumentations', async () => {
-    const testWebVitalListeners = setupTestWebVitalListeners();
+    const testWebVitalListeners = installTestWebVitalListeners();
     const result = initSDK({
       logExporters: [logExporter],
       spanExporters: [spanExporter],
       logProcessors: [new FakeLogRecordProcessor()],
       spanProcessors: [new FakeSpanProcessor()],
       defaultInstrumentationConfig: {
-        'web-vital': { listeners: testWebVitalListeners.listeners },
+        'web-vital': {
+          applyCustomLogRecordData: (record) => {
+            record.attributes = { ...record.attributes, custom: 'from-config' };
+          },
+        },
       },
     });
     void expect(result).not.to.be.false;
@@ -523,18 +590,18 @@ describe('initSDK', () => {
     );
     void expect(clsRecord).not.to.be.undefined;
     void expect(clsRecord?.eventName).to.equal('browser.web_vital');
+    expect(clsRecord?.attributes['custom']).to.equal('from-config');
   });
 
-  it('should allow omitting optional instrumentations', () => {
-    const testWebVitalListeners = setupTestWebVitalListeners();
+  it('should allow turning optional instrumentations off', () => {
+    const testWebVitalListeners = installTestWebVitalListeners();
     const result = initSDK({
       logExporters: [logExporter],
       spanExporters: [spanExporter],
       logProcessors: [new FakeLogRecordProcessor()],
       spanProcessors: [new FakeSpanProcessor()],
       defaultInstrumentationConfig: {
-        omit: new Set(['web-vital']),
-        'web-vital': { listeners: testWebVitalListeners.listeners },
+        'web-vital': { enabled: false },
       },
     });
     void expect(result).not.to.be.false;
@@ -558,7 +625,7 @@ describe('initSDK', () => {
     }
   });
 
-  it('should allow omitting the rage-click instrumentation', () => {
+  it('should allow turning the rage-click instrumentation off', () => {
     const enableSpy = sinon.spy(RageClickInstrumentation.prototype, 'enable');
 
     try {
@@ -568,7 +635,7 @@ describe('initSDK', () => {
         logProcessors: [new FakeLogRecordProcessor()],
         spanProcessors: [new FakeSpanProcessor()],
         defaultInstrumentationConfig: {
-          omit: new Set(['rage-click']),
+          'rage-click': { enabled: false },
         },
       });
       void expect(result).not.to.be.false;
@@ -613,7 +680,6 @@ describe('initSDK', () => {
       const enabled = enableCalls.map(
         (call) => call.thisValue as { instrumentationName: string },
       );
-
       expect(enabled.map((i) => i.instrumentationName)).to.deep.equal([
         'GlobalExceptionInstrumentation',
         'ClicksInstrumentation',
@@ -644,6 +710,38 @@ describe('initSDK', () => {
     }
   });
 
+  it('should pass every Embrace instrumentation the signal buffer the correlation processors record into', () => {
+    const enableSpy = sinon.spy(InstrumentationBase.prototype, 'enable');
+    const recordSpy = sinon.spy(SignalBuffer.prototype, 'record');
+
+    try {
+      const result = initSDK({
+        logExporters: [logExporter],
+        spanExporters: [spanExporter],
+        defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
+      });
+      void expect(result).not.to.be.false;
+      embtrace.startSpan('correlated span').end();
+
+      const buffers = new Set(
+        enableSpy
+          .getCalls()
+          .filter(
+            (call) => call.thisValue instanceof EmbraceInstrumentationBase,
+          )
+          .map(
+            (call) => (call.args[0] as { signalBuffer?: unknown }).signalBuffer,
+          ),
+      );
+      expect(buffers.size).to.equal(1);
+      void expect(recordSpy.called).to.be.true;
+      expect(recordSpy.thisValues[0]).to.equal([...buffers][0]);
+    } finally {
+      enableSpy.restore();
+      recordSpy.restore();
+    }
+  });
+
   it('should keep initializing and enable later instrumentations when one fails to enable', () => {
     const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
     const throwingInstrumentation: Instrumentation = {
@@ -661,9 +759,7 @@ describe('initSDK', () => {
       spanExporters: [spanExporter],
       diagLogger,
       instrumentations: [throwingInstrumentation, laterInstrumentation],
-      defaultInstrumentationConfig: {
-        omit: new Set(['web-vital', 'document-load']),
-      },
+      defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
     });
 
     void expect(result).not.to.be.false;
@@ -688,9 +784,7 @@ describe('initSDK', () => {
         [new XMLHttpRequestInstrumentation({ enabled: false })],
         laterInstrumentation,
       ] as unknown as Instrumentation[],
-      defaultInstrumentationConfig: {
-        omit: new Set(['web-vital', 'document-load']),
-      },
+      defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
     });
 
     void expect(result).not.to.be.false;
@@ -722,9 +816,7 @@ describe('initSDK', () => {
         otelJSInstrumentation,
         laterInstrumentation,
       ],
-      defaultInstrumentationConfig: {
-        omit: new Set(['web-vital', 'document-load']),
-      },
+      defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
     });
 
     void expect(result).not.to.be.false;
@@ -764,9 +856,7 @@ describe('initSDK', () => {
     const result = initSDK({
       spanExporters: [spanExporter],
       instrumentations: [otelJSInstrumentation as unknown as Instrumentation],
-      defaultInstrumentationConfig: {
-        omit: new Set(['web-vital', 'document-load']),
-      },
+      defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
     });
 
     if (!result) {
@@ -803,9 +893,7 @@ describe('initSDK', () => {
       spanExporters: [spanExporter],
       registerGlobally: false,
       instrumentations: [instrumentation],
-      defaultInstrumentationConfig: {
-        omit: new Set(['web-vital', 'document-load']),
-      },
+      defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
     });
 
     void expect(result).not.to.be.false;
@@ -823,9 +911,7 @@ describe('initSDK', () => {
       appID: 'abc12',
       logExporters: [logExporter],
       spanExporters: [spanExporter],
-      defaultInstrumentationConfig: {
-        omit: new Set(['web-vital', 'document-load']),
-      },
+      defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
     });
     void expect(result).not.to.be.false;
 
@@ -900,7 +986,7 @@ describe('initSDK', () => {
         appID: 'abc12',
         diagLogger,
         logLevel: DiagLogLevel.WARN,
-        defaultInstrumentationConfig: { omit: new Set(['document-load']) },
+        defaultInstrumentationConfig: { 'document-load': { enabled: false } },
       });
       void expect(result).not.to.be.false;
 
@@ -922,7 +1008,7 @@ describe('initSDK', () => {
         appID: 'abc12',
         diagLogger,
         logLevel: DiagLogLevel.WARN,
-        defaultInstrumentationConfig: { omit: new Set(['document-load']) },
+        defaultInstrumentationConfig: { 'document-load': { enabled: false } },
       });
       void expect(result).not.to.be.false;
 
@@ -942,9 +1028,7 @@ describe('initSDK', () => {
         const result = initSDK({
           logExporters: [logExporter],
           spanExporters: [spanExporter],
-          defaultInstrumentationConfig: {
-            omit: new Set(['web-vital', 'document-load']),
-          },
+          defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
         });
 
         if (!result) {
@@ -1001,7 +1085,7 @@ describe('initSDK', () => {
   it('should setup a default context manager when none is provided', async () => {
     const result = initSDK({
       spanExporters: [spanExporter],
-      defaultInstrumentationConfig: { omit: new Set(['document-load']) },
+      defaultInstrumentationConfig: { 'document-load': { enabled: false } },
     });
     void expect(result).not.to.be.false;
 
@@ -1040,7 +1124,7 @@ describe('initSDK', () => {
     const result = initSDK({
       spanExporters: [spanExporter],
       contextManager,
-      defaultInstrumentationConfig: { omit: new Set(['document-load']) },
+      defaultInstrumentationConfig: { 'document-load': { enabled: false } },
     });
     void expect(result).not.to.be.false;
 
@@ -1061,13 +1145,100 @@ describe('initSDK', () => {
     const result = initSDK({
       spanExporters: [spanExporter],
       propagator,
-      defaultInstrumentationConfig: { omit: new Set(['document-load']) },
+      defaultInstrumentationConfig: { 'document-load': { enabled: false } },
     });
     void expect(result).not.to.be.false;
 
     const carrier = {};
     propagation.inject(context.active(), carrier);
     void expect(inject.calledOnce).to.be.true;
+  });
+
+  it('should not initialize when an entry ignoreUrls is not an array', () => {
+    const cases: Array<
+      [string, NonNullable<SDKInitConfig['defaultInstrumentationConfig']>]
+    > = [
+      [
+        'fetch',
+        // @ts-expect-error: the type takes an array
+        { fetch: { ignoreUrls: /collector/ } },
+      ],
+      [
+        'xhr',
+        // @ts-expect-error: the type takes an array
+        { xhr: { ignoreUrls: 'https://example.com/v1/logs' } },
+      ],
+    ];
+    for (const [entry, defaultInstrumentationConfig] of cases) {
+      const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
+      const pageListeners = spyOnPageListeners();
+      const result = initSDK({
+        appID: 'app12',
+        diagLogger,
+        defaultInstrumentationConfig,
+      });
+      pageListeners.restore();
+
+      void expect(result).to.be.false;
+      expect(diagLogger.messages('error')).to.deep.equal([
+        `failed to initialize the SDK: defaultInstrumentationConfig.${entry}.ignoreUrls must be an array`,
+      ]);
+      void expect(pageListeners.added()).to.be.false;
+    }
+  });
+
+  it('should not initialize when an entry ignoreUrls has an item that is not a string or RegExp', () => {
+    // A hole in a sparse array, as from a config built by index.
+    const sparse: string[] = [];
+    sparse[1] = 'https://example.com/v1/logs';
+    const cases: Array<
+      [string, NonNullable<SDKInitConfig['defaultInstrumentationConfig']>]
+    > = [
+      [
+        'fetch.ignoreUrls[0]',
+        // @ts-expect-error: an unset environment variable
+        { fetch: { ignoreUrls: [undefined] } },
+      ],
+      [
+        'xhr.ignoreUrls[1]',
+        // @ts-expect-error: the type takes strings and RegExps
+        { xhr: { ignoreUrls: ['https://example.com/v1/logs', 42] } },
+      ],
+      [
+        'fetch.ignoreUrls[0]',
+        // @ts-expect-error: the type takes strings and RegExps
+        { fetch: { ignoreUrls: [new URL('https://example.com/(path')] } },
+      ],
+      ['xhr.ignoreUrls[0]', { xhr: { ignoreUrls: sparse } }],
+    ];
+    for (const [path, defaultInstrumentationConfig] of cases) {
+      const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
+      const result = initSDK({
+        appID: 'app12',
+        diagLogger,
+        defaultInstrumentationConfig,
+      });
+
+      void expect(result).to.be.false;
+      expect(diagLogger.messages('error')).to.deep.equal([
+        `failed to initialize the SDK: defaultInstrumentationConfig.${path} must be a string or RegExp`,
+      ]);
+    }
+  });
+
+  it('should initialize when an entry ignoreUrls is null', () => {
+    const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
+    const result = initSDK({
+      appID: 'app12',
+      diagLogger,
+      defaultInstrumentationConfig: {
+        // @ts-expect-error: a JavaScript caller can pass null
+        fetch: { ignoreUrls: null },
+      },
+    });
+
+    void expect(result).not.to.be.false;
+    expect(diagLogger.messages('error')).to.deep.equal([]);
   });
 
   it('should not initialize on restricted protocols', () => {
@@ -1181,14 +1352,7 @@ describe('initSDK', () => {
         appID: 'abc12',
         appVersion: 'my-app-version',
         resource: resourceFromAttributes({ r1: 'my-resource-attr' }),
-        defaultInstrumentationConfig: {
-          omit: new Set([
-            // This instrumentation does its own patching of Fetch which interferes with our test stub
-            '@opentelemetry/instrumentation-fetch',
-            // Document load instrumentation generates a bunch of spans in this test environment
-            'document-load',
-          ]),
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -1334,12 +1498,7 @@ describe('initSDK', () => {
           app_framework: 99,
           sdk_platform: 'my-custom-platform',
         }),
-        defaultInstrumentationConfig: {
-          omit: new Set([
-            '@opentelemetry/instrumentation-fetch',
-            'document-load',
-          ]),
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -1380,14 +1539,7 @@ describe('initSDK', () => {
       const result = initSDK({
         appID: 'abc12',
         appVersion: 'my-app-version',
-        defaultInstrumentationConfig: {
-          omit: new Set([
-            // This instrumentation does its own patching of Fetch which interferes with our test stub
-            '@opentelemetry/instrumentation-fetch',
-            // Document load instrumentation generates a bunch of spans in this test environment
-            'document-load',
-          ]),
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -1412,14 +1564,7 @@ describe('initSDK', () => {
       const result = initSDK({
         appID: 'abc12',
         appVersion: 'my-app-version',
-        defaultInstrumentationConfig: {
-          omit: new Set([
-            // This instrumentation does its own patching of Fetch which interferes with our test stub
-            '@opentelemetry/instrumentation-fetch',
-            // Document load instrumentation generates a bunch of spans in this test environment
-            'document-load',
-          ]),
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -1470,14 +1615,7 @@ describe('initSDK', () => {
       const result = initSDK({
         appID: 'abc12',
         appVersion: 'my-app-version',
-        defaultInstrumentationConfig: {
-          omit: new Set([
-            // This instrumentation does its own patching of Fetch which interferes with our test stub
-            '@opentelemetry/instrumentation-fetch',
-            // Document load instrumentation generates a bunch of spans in this test environment
-            'document-load',
-          ]),
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -1518,14 +1656,7 @@ describe('initSDK', () => {
       const result = initSDK({
         appID: 'abc12',
         appVersion: 'my-app-version',
-        defaultInstrumentationConfig: {
-          omit: new Set([
-            // This instrumentation does its own patching of Fetch which interferes with our test stub
-            '@opentelemetry/instrumentation-fetch',
-            // Document load instrumentation generates a bunch of spans in this test environment
-            'document-load',
-          ]),
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -1591,14 +1722,7 @@ describe('initSDK', () => {
       const result = initSDK({
         appID: 'abc12',
         appVersion: 'my-app-version',
-        defaultInstrumentationConfig: {
-          omit: new Set([
-            // This instrumentation does its own patching of Fetch which interferes with our test stub
-            '@opentelemetry/instrumentation-fetch',
-            // Document load instrumentation generates a bunch of spans in this test environment
-            'document-load',
-          ]),
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -1636,16 +1760,8 @@ describe('initSDK', () => {
         appVersion: 'my-app-version',
         logExporters: [logExporter],
         defaultInstrumentationConfig: {
-          omit: new Set([
-            // This instrumentation does its own patching of Fetch which interferes with our test stub
-            '@opentelemetry/instrumentation-fetch',
-            // These instrumentations generate entries in the test environment that interfere with assertions
-            'document-load',
-            'dom-state',
-            'loaf',
-            'web-vital',
-            'max-scroll-depth',
-          ]),
+          ...FETCH_AND_DOCUMENT_LOAD_OFF,
+          ...NOISY_INSTRUMENTATIONS_OFF,
         },
       });
       void expect(result).not.to.be.false;
@@ -1717,16 +1833,8 @@ describe('initSDK', () => {
         enableDefaultAttributeScrubbing: false,
         logExporters: [logExporter],
         defaultInstrumentationConfig: {
-          omit: new Set([
-            // This instrumentation does its own patching of Fetch which interferes with our test stub
-            '@opentelemetry/instrumentation-fetch',
-            // These instrumentations generate entries in the test environment that interfere with assertions
-            'document-load',
-            'dom-state',
-            'loaf',
-            'web-vital',
-            'max-scroll-depth',
-          ]),
+          ...FETCH_AND_DOCUMENT_LOAD_OFF,
+          ...NOISY_INSTRUMENTATIONS_OFF,
         },
       });
       void expect(result).not.to.be.false;
@@ -1801,16 +1909,8 @@ describe('initSDK', () => {
         ],
         additionalQueryParamsToScrub: ['foo'],
         defaultInstrumentationConfig: {
-          omit: new Set([
-            // This instrumentation does its own patching of Fetch which interferes with our test stub
-            '@opentelemetry/instrumentation-fetch',
-            // These instrumentations generate entries in the test environment that interfere with assertions
-            'document-load',
-            'dom-state',
-            'loaf',
-            'web-vital',
-            'max-scroll-depth',
-          ]),
+          ...FETCH_AND_DOCUMENT_LOAD_OFF,
+          ...NOISY_INSTRUMENTATIONS_OFF,
         },
       });
       void expect(result).not.to.be.false;
@@ -1884,14 +1984,7 @@ describe('initSDK', () => {
       const result = initSDK({
         appID: 'abc12',
         appVersion: 'my-app-version',
-        defaultInstrumentationConfig: {
-          omit: new Set([
-            // This instrumentation does its own patching of Fetch which interferes with our test stub
-            '@opentelemetry/instrumentation-fetch',
-            // Document load instrumentation generates a bunch of spans in this test environment
-            'document-load',
-          ]),
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -1910,14 +2003,7 @@ describe('initSDK', () => {
 
       const result = initSDK({
         appID: 'abc12',
-        defaultInstrumentationConfig: {
-          omit: new Set([
-            // This instrumentation does its own patching of Fetch which interferes with our test stub
-            '@opentelemetry/instrumentation-fetch',
-            // Document load instrumentation generates a bunch of spans in this test environment
-            'document-load',
-          ]),
-        },
+        defaultInstrumentationConfig: FETCH_AND_DOCUMENT_LOAD_OFF,
       });
       void expect(result).not.to.be.false;
 
@@ -2003,17 +2089,14 @@ describe('initSDK', () => {
   });
 
   describe('soft navigation correlation', () => {
-    it('does not stamp correlation attributes when soft-nav is omitted', async () => {
+    it('does not stamp correlation attributes when soft-nav is turned off', async () => {
       fakeFetchRespondWith('');
       initSDK({
         appID: 'abc12',
         appVersion: 'my-app-version',
         defaultInstrumentationConfig: {
-          omit: new Set([
-            '@opentelemetry/instrumentation-fetch',
-            'document-load',
-            'soft-navigation-performance',
-          ]),
+          ...FETCH_AND_DOCUMENT_LOAD_OFF,
+          'soft-navigation-performance': { enabled: false },
         },
       });
       await new Promise((r) => setTimeout(r, 1));
@@ -2179,28 +2262,24 @@ describe('initSDK', () => {
     });
 
     it('should not cause the SDK to be initialized multiple times', () => {
-      const testWebVitalListeners = setupTestWebVitalListeners();
+      const testWebVitalListeners = installTestWebVitalListeners();
 
       const result1 = initSDK({
         logExporters: [logExporter],
         spanExporters: [spanExporter],
         logLevel: DiagLogLevel.WARN,
         defaultInstrumentationConfig: {
-          omit: new Set(['web-vital']),
-          'web-vital': { listeners: testWebVitalListeners.listeners },
+          'web-vital': { enabled: false },
         },
       });
       void expect(result1).not.to.be.false;
       void expect(testWebVitalListeners.clsStub.called).to.be.false;
 
-      // 2nd invocation does not omit the web vital instrumentation, this should be ignored since only the first
+      // 2nd invocation does not turn the web vital instrumentation off, this should be ignored since only the first
       // invocation initialized the SDK
       const result2 = initSDK({
         logExporters: [logExporter],
         spanExporters: [spanExporter],
-        defaultInstrumentationConfig: {
-          'web-vital': { listeners: testWebVitalListeners.listeners },
-        },
       });
       void expect(result2).not.to.be.false;
       void expect(testWebVitalListeners.clsStub.called).to.be.false;
@@ -2214,7 +2293,7 @@ describe('initSDK', () => {
     });
 
     it('should still initialize the SDK if previous init calls were not successful', () => {
-      const testWebVitalListeners = setupTestWebVitalListeners();
+      const testWebVitalListeners = installTestWebVitalListeners();
 
       const result1 = initSDK({
         appID: 'invalid',
@@ -2222,8 +2301,7 @@ describe('initSDK', () => {
         spanExporters: [spanExporter],
         logLevel: DiagLogLevel.WARN,
         defaultInstrumentationConfig: {
-          omit: new Set(['web-vital']),
-          'web-vital': { listeners: testWebVitalListeners.listeners },
+          'web-vital': { enabled: false },
         },
       });
       void expect(result1).to.be.false;
@@ -2235,14 +2313,11 @@ describe('initSDK', () => {
         ),
       ).to.be.false;
 
-      // 2nd invocation does not omit the web vital instrumentation, this should take effect since the first
+      // 2nd invocation does not turn the web vital instrumentation off, this should take effect since the first
       // invocation failed to initialize the SDK
       const result2 = initSDK({
         logExporters: [logExporter],
         spanExporters: [spanExporter],
-        defaultInstrumentationConfig: {
-          'web-vital': { listeners: testWebVitalListeners.listeners },
-        },
       });
       void expect(result2).not.to.be.false;
       // Called twice, one for the actual reports and one for the urlAttribution
@@ -2276,10 +2351,8 @@ describe('initSDK', () => {
       appID: 'abc12',
       appVersion: 'my-app-version',
       defaultInstrumentationConfig: {
-        omit: new Set([
-          // Document load instrumentation generates a bunch of spans in this test environment
-          'document-load',
-        ]),
+        // Document load instrumentation generates a bunch of spans in this test environment
+        'document-load': { enabled: false },
       },
       dynamicSDKConfigManager: {
         refreshRemoteConfig: sinon.stub(),
@@ -2620,12 +2693,10 @@ describe('isolated instances', () => {
       // so leaving them on makes a zero-signal assertion depend on whether they
       // emit before or after the flush.
       defaultInstrumentationConfig: {
-        omit: new Set([
-          'document-load',
-          'loaf',
-          'web-vital',
-          'max-scroll-depth',
-        ]),
+        'document-load': { enabled: false },
+        loaf: { enabled: false },
+        'web-vital': { enabled: false },
+        'max-scroll-depth': { enabled: false },
       },
     });
 
@@ -2677,12 +2748,10 @@ describe('isolated instances', () => {
       logExporters: [isolatedLogExporter],
       registerGlobally: false,
       defaultInstrumentationConfig: {
-        omit: new Set([
-          'document-load',
-          'loaf',
-          'web-vital',
-          'max-scroll-depth',
-        ]),
+        'document-load': { enabled: false },
+        loaf: { enabled: false },
+        'web-vital': { enabled: false },
+        'max-scroll-depth': { enabled: false },
       },
     });
 
@@ -2731,7 +2800,7 @@ describe('isolated instances', () => {
       spanExporters: [isolatedSpanExporter],
       instrumentations: [new EmitOnEnableInstrumentation()],
       registerGlobally: false,
-      defaultInstrumentationConfig: { omit: new Set(['web-vital']) },
+      defaultInstrumentationConfig: { 'web-vital': { enabled: false } },
     });
 
     void expect(result).not.to.be.false;
@@ -2774,9 +2843,7 @@ describe('isolated instances', () => {
       propagator,
       instrumentations: [instrumentation],
       registerGlobally: false,
-      defaultInstrumentationConfig: {
-        omit: new Set(['web-vital', 'document-load']),
-      },
+      defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
     });
 
     void expect(result).not.to.be.false;
@@ -2790,9 +2857,7 @@ describe('isolated instances', () => {
       spanExporters: [spanExporter],
       instrumentations: [instrumentation],
       registerGlobally: false,
-      defaultInstrumentationConfig: {
-        omit: new Set(['web-vital', 'document-load']),
-      },
+      defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
     });
 
     if (!result) {
@@ -2827,9 +2892,7 @@ describe('isolated instances', () => {
       spanExporters: [spanExporter],
       instrumentations: [instrumentation],
       registerGlobally: false,
-      defaultInstrumentationConfig: {
-        omit: new Set(['web-vital', 'document-load']),
-      },
+      defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
     });
 
     void expect(result).not.to.be.false;
@@ -2882,9 +2945,7 @@ describe('isolated instances', () => {
     const result = initSDK({
       spanExporters: [isolatedSpanExporter],
       registerGlobally: false,
-      defaultInstrumentationConfig: {
-        omit: new Set(['web-vital', 'document-load']),
-      },
+      defaultInstrumentationConfig: WEB_VITAL_AND_DOCUMENT_LOAD_OFF,
     });
 
     void expect(result).not.to.be.false;
@@ -2924,7 +2985,7 @@ describe('isolated instances', () => {
     const result = initSDK({
       spanExporters: [isolatedSpanExporter],
       registerGlobally: false,
-      defaultInstrumentationConfig: { omit: new Set(['web-vital']) },
+      defaultInstrumentationConfig: { 'web-vital': { enabled: false } },
     });
 
     void expect(result).not.to.be.false;
@@ -2952,16 +3013,7 @@ describe('isolated instances', () => {
       spanExporters: [spanExporter],
       instrumentations: [firstSDKInstrumentation],
       registerGlobally: false,
-      // Disable as it was creating too many spans making it harder to test
-      defaultInstrumentationConfig: {
-        omit: new Set([
-          'document-load',
-          'dom-state',
-          'loaf',
-          'web-vital',
-          'max-scroll-depth',
-        ]),
-      },
+      defaultInstrumentationConfig: NOISY_INSTRUMENTATIONS_OFF,
     });
 
     const secondSDKInstrumentation = new FakeInstrumentation();
@@ -2972,15 +3024,7 @@ describe('isolated instances', () => {
       spanExporters: [secondSpanExporter],
       instrumentations: [secondSDKInstrumentation],
       registerGlobally: false,
-      defaultInstrumentationConfig: {
-        omit: new Set([
-          'document-load',
-          'dom-state',
-          'loaf',
-          'web-vital',
-          'max-scroll-depth',
-        ]),
-      },
+      defaultInstrumentationConfig: NOISY_INSTRUMENTATIONS_OFF,
     });
 
     void expect(firstSDKInstance).not.to.be.false;

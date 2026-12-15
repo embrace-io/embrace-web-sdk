@@ -14,6 +14,13 @@ const CONFIG_URL = import.meta.env.VITE_CONFIG_URL;
 
 type SDKInitConfig = NonNullable<Parameters<typeof initSDK>[0]>;
 
+// ?disable=web-vital,fetch turns the named default instrumentations off with enabled: false.
+const disabledInstrumentations = Object.fromEntries(
+  (new URLSearchParams(window.location.search).get('disable')?.split(',') ?? [])
+    .filter(Boolean)
+    .map((name) => [name, { enabled: false }]),
+);
+
 const setupSDK = (
   instrumentations?: SDKInitConfig['instrumentations'],
   extraSpanExporters: SpanExporter[] = [],
@@ -29,12 +36,11 @@ const setupSDK = (
       'empty-root': {
         rootNode: document.getElementById('root'),
       },
-      // To exclude specific instrumentations use the `omit` field:
-      // omit: new Set([
-      //   '@opentelemetry/instrumentation-fetch',
-      //   '@opentelemetry/instrumentation-xml-http-request',
-      //   'document-load',
-      // ]),
+      // To turn an instrumentation off, set `enabled: false` on its entry:
+      // fetch: { enabled: false },
+      // xhr: { enabled: false },
+      // 'document-load': { enabled: false },
+      ...disabledInstrumentations,
     },
     ...(instrumentations ? { instrumentations } : {}),
     embraceDataURL: DATA_URL ?? undefined,

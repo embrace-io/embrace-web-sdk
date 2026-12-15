@@ -255,6 +255,20 @@ describe('EmptyInstrumentation', () => {
     expect(sessionSpan.events).to.have.lengthOf(0);
   });
 
+  it('logs an error and stays off without a rootNode', () => {
+    const diagLogger = setupTestDiagLogger({
+      namespace: 'EmptyRootInstrumentation',
+    });
+    // @ts-expect-error: a JavaScript caller can leave rootNode out
+    instrumentation = new EmptyRootInstrumentation({});
+    instrumentation.enable();
+
+    void expect(instrumentation.isEnabled()).to.be.false;
+    expect(diagLogger.messages('error')).to.deep.equal([
+      'init failed, so this instrumentation stays off: rootNode is missing or null: pass an element that exists when initSDK runs',
+    ]);
+  });
+
   it('should handle supplied root node being null', async () => {
     const diagLogger = setupTestDiagLogger({
       namespace: 'EmptyRootInstrumentation',
@@ -267,7 +281,7 @@ describe('EmptyInstrumentation', () => {
 
     void expect(instrumentation.isEnabled()).to.be.false;
     expect(diagLogger.messages('error')).to.deep.equal([
-      'init failed, so this instrumentation stays off: rootNode is null',
+      'init failed, so this instrumentation stays off: rootNode is missing or null: pass an element that exists when initSDK runs',
     ]);
 
     // Yield so that the mutation observer callbacks can trigger
