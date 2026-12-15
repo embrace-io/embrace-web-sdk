@@ -1,6 +1,6 @@
 # Local debugging collector
 
-This is a simple collector for local debugging and testing purposes. It listens on port 3001 for OTLP HTTP requests and logs the received data to the console.
+This is a simple collector for local debugging and testing purposes. It listens on port 3001 for OTLP HTTP requests and logs the received data to the console. It accepts connections on loopback only (`127.0.0.1` and `::1`), so other machines cannot reach it.
 It runs automatically when you run `npm run dev` in the root of the repository.
 
 ## Usage
@@ -18,6 +18,18 @@ And update your .env file to point to the local collector:
 
 VITE_DATA_URL=http://localhost:3001
 ```
+
+### Capturing payloads
+
+The console shows a summary of each payload. To keep the payloads themselves, set `EMB_CAPTURE_FILE` to a file path:
+
+```bash
+EMB_CAPTURE_FILE=/tmp/embrace-payloads.ndjson npm run dev
+```
+
+The collector appends each accepted ingest request, on both route families, to that file as one JSON line: `receivedAt`, `path`, `appId` and `deviceId` (the `X-EM-AID` and `X-EM-DID` headers, or `null`), and `request`, the decoded OTLP/JSON body. It skips requests it drops or rejects, and the file grows until you delete it.
+
+The file includes the keepalive `fetch` requests the SDK sends while the page unloads, which Playwright request listeners do not see.
 
 ## Endpoints
 

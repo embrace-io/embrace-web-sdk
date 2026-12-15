@@ -5,9 +5,9 @@ import {
   goldenFile,
   isEndedByTest,
   isEvent,
+  isFirstInteraction,
   logRecordsOf,
   onlyScopes,
-  recordAttribute,
   SESSION_PARTS_SCOPE,
   spanRequests,
   testGolden as test,
@@ -17,11 +17,6 @@ const EXCEPTION_LIMIT = 500;
 // The rage-click window is 500ms, so after this long a window the part end
 // failed to clear would have emitted a second record.
 const PAST_RAGE_CLICK_WINDOW_MS = 600;
-
-const isFirstInteraction = (interactionType: string) => (record: ILogRecord) =>
-  record.eventName === 'first-interaction' &&
-  recordAttribute(record, 'first_interaction.interaction_type') ===
-    interactionType;
 
 const isException = (body: string) => (record: ILogRecord) =>
   record.eventName === 'emb-exception' && record.body?.stringValue === body;

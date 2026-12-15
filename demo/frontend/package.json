@@ -6,9 +6,9 @@
   "scripts": {
     "check": "tsc",
     "clean": "emb-rm .sonda dist",
-    "dev": "vite --port 4847 --open",
+    "dev": "vite --port 4847",
     "build": "vite build",
-    "preview": "vite preview --port 4847 --open",
+    "preview": "vite preview --port 4847",
     "build:watch": "vite build --watch",
     "demo": "bash ./scripts/runDemo.sh",
     "upload-sourcemaps": "embrace-web-cli upload --app-version 0.0.1",
