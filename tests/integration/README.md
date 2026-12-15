@@ -139,6 +139,7 @@ For user session lifecycle tests it also provides:
 - `reloadGoldenPage()`, `openGoldenPageBeforeLoad()`, which holds the load event until `releaseLoad()`, and `failNextSpanExport(status)`, which answers the next spans export with an error and resolves `counted()` with the failed part once the SDK has counted the failure.
 - `partTimeline(requests, scopeNames, keep)`, which orders the spans requests by part number, follows each with that part's records, and ends with the records of no exported part, for `toMatchGoldenSequence`. `keep` leaves out records a browser reports on some runs only.
 - `isStartedBy(reason)` and `isEndedBy(reason)` for `waitForSessionPart`, and `hasBody(body)` and `isFirstInteraction(type)` for `waitForLogRecordMatching`.
+- `receivedPayloadsOf(userSessionId)` and `waitForReceivedPayloads(userSessionId, description, isComplete)`, which read back from the mock server every payload a user session sent. A test that unloads the page uses them instead of `requests`: request interception does not reliably pass on the keepalive requests a page sends while it unloads, so the unload tests (`vite-7-golden-unload.spec.ts`) install no route.
 
 The shared runner's `utils/test-with-mock-api.ts` adds `setPageFocus(focused, { dispatch })` next to `setPageVisibility`. It fakes `document.hasFocus()` and dispatches `focus` or `blur`, since Playwright keeps every page focused. A part starts only while the page is visible and focused, so a test restores focus without dispatching before it dispatches activity.
 

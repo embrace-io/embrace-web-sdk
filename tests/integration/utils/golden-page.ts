@@ -6,6 +6,7 @@ import testWithMockApi, {
   attributeOf,
   decodedExportRequest,
   expect,
+  logRecordsOf,
   mergedLogsRequest,
   onlyScopes,
   sessionPartSpansOf,
@@ -38,6 +39,11 @@ const SPANS_EXPORT_FAILED_TEXT = 'spans failed to export';
 // platforms/vite-7/src/sdkConfig.ts passes to initSDK.
 const REMOTE_CONFIG_STORAGE_KEY = '11111__embrace_remote_config';
 const SESSION_PARTS_SCOPE = 'embrace-web-sdk-session-parts';
+const RECEIVED_PAYLOADS_URL = 'http://localhost:3001/received-payloads';
+// The page sends its part-end export while it unloads, so the mock server may
+// still be receiving it after the navigation or close has returned.
+const RECEIVED_PAYLOADS_TIMEOUT_MS = 10_000;
+const RECEIVED_PAYLOADS_POLL_MS = 100;
 const WAIT_TIMEOUT_MS = 5_000;
 const APPLIED_LIMIT_PREFIX = 'emb.app.applied_limit.';
 
@@ -806,6 +812,57 @@ const testGolden = testWithMockApi.extend<GoldenPageFixtures>({
   },
 });
 
+// The mock server keeps every payload it decodes. A test that unloads the page
+// reads them back from it, since request interception does not reliably pass
+// on the keepalive requests a page sends while it unloads.
+const receivedPayloadsOf = async (
+  userSessionId: string,
+): Promise<EmbraceDataRequest[]> => {
+  const response = await fetch(
+    `${RECEIVED_PAYLOADS_URL}?userSessionId=${encodeURIComponent(userSessionId)}`,
+  );
+
+  return (await response.json()) as EmbraceDataRequest[];
+};
+
+const waitForReceivedPayloads = async (
+  userSessionId: string,
+  description: string,
+  isComplete: (payloads: EmbraceDataRequest[]) => boolean,
+): Promise<EmbraceDataRequest[]> => {
+  const deadline = Date.now() + RECEIVED_PAYLOADS_TIMEOUT_MS;
+  let payloads: EmbraceDataRequest[] = [];
+
+  while (Date.now() < deadline) {
+    payloads = await receivedPayloadsOf(userSessionId);
+
+    if (isComplete(payloads)) {
+      return payloads;
+    }
+
+    await new Promise((resolve) =>
+      setTimeout(resolve, RECEIVED_PAYLOADS_POLL_MS),
+    );
+  }
+
+  const received = payloads.map((payload) =>
+    payload.url.endsWith('/spans')
+      ? `spans(${sessionPartSpansOf(payload)
+          .map(
+            (span) =>
+              attributeOf(span.attributes, 'emb.session_part_end_reason')
+                ?.stringValue ?? '',
+          )
+          .join(',')})`
+      : `logs(${logRecordsOf(payload)
+          .map((record) => record.eventName ?? '')
+          .join(',')})`,
+  );
+  throw new Error(
+    `Expected ${description} within ${RECEIVED_PAYLOADS_TIMEOUT_MS.toString()}ms; the mock server has ${payloads.length.toString()} payloads for the user session: ${received.join(' ')}`,
+  );
+};
+
 export {
   appliedLimitsOf,
   delayed,
@@ -823,10 +880,12 @@ export {
   isWebVital,
   navigationReportsTtfb,
   partTimeline,
+  receivedPayloadsOf,
   recordAttribute,
   redirectURL,
   SENTINEL,
   SESSION_PARTS_SCOPE,
   testGolden,
   waitForDocumentLoad,
+  waitForReceivedPayloads,
 };
