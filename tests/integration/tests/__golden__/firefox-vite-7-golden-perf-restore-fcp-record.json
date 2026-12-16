@@ -1,9 +1,9 @@
 {
-  "timeUnixNano": "1797029859787000000",
-  "observedTimeUnixNano": "1797029859788000000",
+  "timeUnixNano": "1797424555186000000",
+  "observedTimeUnixNano": "1797424555301000000",
   "severityNumber": 9,
   "body": {
-    "stringValue": "{\"timeToFirstByte\":2,\"firstByteToFCP\":21,\"loadState\":\"dom-content-loaded\"}"
+    "stringValue": "{\"timeToFirstByte\":13,\"firstByteToFCP\":42,\"loadState\":\"dom-interactive\"}"
   },
   "eventName": "browser.web_vital",
   "attributes": [
@@ -22,13 +22,13 @@
     {
       "key": "browser.web_vital.value",
       "value": {
-        "intValue": 23
+        "intValue": 55
       }
     },
     {
       "key": "browser.web_vital.delta",
       "value": {
-        "intValue": 23
+        "intValue": 55
       }
     },
     {
@@ -40,7 +40,7 @@
     {
       "key": "browser.web_vital.id",
       "value": {
-        "stringValue": "v6-1797029859786-6917734871038"
+        "stringValue": "v6-1797424555291-8974242168945"
       }
     },
     {
@@ -58,7 +58,7 @@
     {
       "key": "emb.session_part_id",
       "value": {
-        "stringValue": "455A1A9C6712E729481BD1A28EE9E2AF"
+        "stringValue": "3BC67AB6E15E252E0A19B3400D9BD04C"
       }
     },
     {
@@ -70,7 +70,7 @@
     {
       "key": "app.surface.id",
       "value": {
-        "stringValue": "C047C8733BF28ED5254E3A8CEF28195E"
+        "stringValue": "912A42CEED07E5E9324123C51570F48C"
       }
     },
     {
@@ -82,13 +82,13 @@
     {
       "key": "log.record.uid",
       "value": {
-        "stringValue": "C932645EDF7064E8FC6C49168325FCBF"
+        "stringValue": "ECC38A9484B038CC0B342AA2BE4FE504"
       }
     },
     {
       "key": "emb.user_session_id",
       "value": {
-        "stringValue": "AFDB14028E64536D59360DC2D75AB239"
+        "stringValue": "16D33398E65A1E09F6376803A47DA5BB"
       }
     },
     {
@@ -104,7 +104,13 @@
       }
     },
     {
-      "key": "emb.is_tab_engaged",
+      "key": "emb.is_visible",
+      "value": {
+        "boolValue": true
+      }
+    },
+    {
+      "key": "emb.is_focused",
       "value": {
         "boolValue": true
       }
@@ -112,9 +118,8 @@
     {
       "key": "emb.perf_clock_lag_ms",
       "value": {
-        "intValue": -1
+        "intValue": 1
       }
     }
-  ],
-  "droppedAttributesCount": 0
+  ]
 }

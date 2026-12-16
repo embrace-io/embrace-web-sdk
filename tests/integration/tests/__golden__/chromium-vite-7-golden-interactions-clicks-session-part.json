@@ -54,7 +54,7 @@
           {
             "key": "emb.app_instance_id",
             "value": {
-              "stringValue": "4E245D206693241270B2A2D2E6C8DFB8"
+              "stringValue": "81BE425571019E6AEA5F3D2196F676CF"
             }
           },
           {
@@ -99,8 +99,7 @@
               "stringValue": "embrace-web-sdk"
             }
           }
-        ],
-        "droppedAttributesCount": 0
+        ]
       },
       "scopeSpans": [
         {
@@ -109,17 +108,17 @@
           },
           "spans": [
             {
-              "traceId": "a04ec0f1e24dbba037489bc7c801b08c",
-              "spanId": "05c4301cfa9e3e28",
+              "traceId": "9f10d34b89833c1c4f763711f721f03c",
+              "spanId": "31d12f4bd15b5354",
               "name": "emb-session-part",
               "kind": 1,
-              "startTimeUnixNano": "1797019212820000000",
-              "endTimeUnixNano": "1797019214057300049",
+              "startTimeUnixNano": "1797424435879199951",
+              "endTimeUnixNano": "1797424437212900146",
               "attributes": [
                 {
                   "key": "emb.user_session_id",
                   "value": {
-                    "stringValue": "3152B8DF62CBA2FA109FCFEE704604CA"
+                    "stringValue": "CE6848E959F787CAE93E1DB51B56B9B4"
                   }
                 },
                 {
@@ -149,7 +148,7 @@
                 {
                   "key": "emb.user_session_start_ts",
                   "value": {
-                    "doubleValue": 1797019212819.8
+                    "doubleValue": 1797424435877.7
                   }
                 },
                 {
@@ -185,7 +184,7 @@
                 {
                   "key": "emb.session_part_id",
                   "value": {
-                    "stringValue": "203990A14EC5D54DFA2F54892EE00638"
+                    "stringValue": "9BBE32D20B312D4FD4CA6E67997B67FB"
                   }
                 },
                 {
@@ -196,6 +195,18 @@
                 },
                 {
                   "key": "emb.cold_start",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.is_visible",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.is_focused",
                   "value": {
                     "boolValue": true
                   }
@@ -215,19 +226,19 @@
                 {
                   "key": "emb.sdk_startup_duration",
                   "value": {
-                    "intValue": 5
+                    "intValue": 22
                   }
                 },
                 {
                   "key": "emb.sdk_load_origin_offset",
                   "value": {
-                    "intValue": 12
+                    "doubleValue": 74.5
                   }
                 },
                 {
                   "key": "emb.sdk_init_origin_offset",
                   "value": {
-                    "intValue": 17
+                    "intValue": 104
                   }
                 },
                 {
@@ -257,7 +268,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "7D44CD9BAE92D592462DE170BAEE0CB4"
+                    "stringValue": "EC8C6B552D013611748C2DB101070271"
                   }
                 },
                 {
@@ -273,7 +284,6 @@
                   }
                 }
               ],
-              "droppedAttributesCount": 0,
               "events": [
                 {
                   "attributes": [
@@ -297,8 +307,7 @@
                     }
                   ],
                   "name": "click",
-                  "timeUnixNano": "1797019214022500000",
-                  "droppedAttributesCount": 0
+                  "timeUnixNano": "1797424437173800049"
                 },
                 {
                   "attributes": [
@@ -322,16 +331,10 @@
                     }
                   ],
                   "name": "click",
-                  "timeUnixNano": "1797019214055900146",
-                  "droppedAttributesCount": 0
+                  "timeUnixNano": "1797424437207300049"
                 }
               ],
-              "droppedEventsCount": 0,
-              "status": {
-                "code": 0
-              },
-              "links": [],
-              "droppedLinksCount": 0,
+              "status": {},
               "flags": 257
             }
           ]

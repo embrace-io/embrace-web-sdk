@@ -8,9 +8,14 @@ import type {
   URLDocument,
   VisibilityStateDocument,
 } from '../../common/index.ts';
-import { KEY_EMB_TAB_IS_TAB_ENGAGED } from '../../constants/attributes.ts';
-import { EMB_TYPES, KEY_EMB_TYPE } from '../../constants/index.ts';
-import { isTabEngaged } from '../../utils/index.ts';
+import {
+  EMB_STATES,
+  EMB_TYPES,
+  KEY_EMB_IS_FOCUSED,
+  KEY_EMB_IS_VISIBLE,
+  KEY_EMB_TYPE,
+} from '../../constants/index.ts';
+import { getVisibilityState } from '../../utils/index.ts';
 import type { EmbraceLogRecordProcessorArgs } from './types.ts';
 
 export class EmbraceLogRecordProcessor implements LogRecordProcessor {
@@ -45,10 +50,17 @@ export class EmbraceLogRecordProcessor implements LogRecordProcessor {
       );
     }
 
-    if (logRecord.attributes[KEY_EMB_TAB_IS_TAB_ENGAGED] === undefined) {
+    if (logRecord.attributes[KEY_EMB_IS_VISIBLE] === undefined) {
       logRecord.setAttribute(
-        KEY_EMB_TAB_IS_TAB_ENGAGED,
-        isTabEngaged(this._visibilityDocument),
+        KEY_EMB_IS_VISIBLE,
+        getVisibilityState(this._visibilityDocument) === EMB_STATES.Foreground,
+      );
+    }
+
+    if (logRecord.attributes[KEY_EMB_IS_FOCUSED] === undefined) {
+      logRecord.setAttribute(
+        KEY_EMB_IS_FOCUSED,
+        this._visibilityDocument.hasFocus(),
       );
     }
   }
