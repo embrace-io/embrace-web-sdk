@@ -1,7 +1,6 @@
 export { isTabEngaged } from './activity.ts';
 export { bulkAddEventListener } from './bulkAddEventListener/index.ts';
 export { bulkRemoveEventListener } from './bulkRemoveEventListener/index.ts';
-export { clampNumber } from './clampNumber.ts';
 export { createSafeProxy } from './createSafeProxy/index.ts';
 export { generateUUID } from './generateUUID.ts';
 export { generateWebVitalID } from './generateWebVitalID.ts';
@@ -22,6 +21,7 @@ export {
 } from './measureDocument.ts';
 export { NamespacedStorage } from './NamespacedStorage/index.ts';
 export { nsfConfigValidation } from './nsfConfigValidation.ts';
+export { numberInRangeOrDefault } from './numberInRangeOrDefault.ts';
 export {
   type AbsoluteTime,
   DRIFT_THRESHOLD_MS,
