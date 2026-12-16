@@ -33,6 +33,10 @@ SERVER_PIDS+=($!)
 SERVER_PIDS+=($!)
 (cd /workspace/tests/integration/platforms/next-16-pages          && npx next start -p 3015) &
 SERVER_PIDS+=($!)
+# build-platforms does not build this platform, so it is built here, as the
+# full run's Playwright config does before previewing it.
+(cd /workspace/tests/integration/platforms/vite-react-router && npm run build && npx vite preview --port 3016) &
+SERVER_PIDS+=($!)
 
 sleep 2
 for pid in "${SERVER_PIDS[@]}"; do
@@ -50,6 +54,7 @@ wait_for_url http://localhost:3012
 wait_for_url http://localhost:3013
 wait_for_url http://localhost:3014
 wait_for_url http://localhost:3015
+wait_for_url http://localhost:3016
 
 echo "--- All servers ready ---"
 sleep infinity

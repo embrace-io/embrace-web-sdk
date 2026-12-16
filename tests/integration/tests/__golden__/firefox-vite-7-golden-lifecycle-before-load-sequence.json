@@ -1,0 +1,2618 @@
+[
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "embrace-web-sdk"
+              }
+            },
+            {
+              "key": "app_version",
+              "value": {
+                "stringValue": "1.0.0"
+              }
+            },
+            {
+              "key": "app_framework",
+              "value": {
+                "intValue": 1
+              }
+            },
+            {
+              "key": "sdk_version",
+              "value": {
+                "stringValue": "2.33.0"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "2.33.0"
+              }
+            },
+            {
+              "key": "sdk_simple_version",
+              "value": {
+                "intValue": 1
+              }
+            },
+            {
+              "key": "sdk_platform",
+              "value": {
+                "stringValue": "web"
+              }
+            },
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "webjs"
+              }
+            },
+            {
+              "key": "emb.app_instance_id",
+              "value": {
+                "stringValue": "A6334814B90BC5019D3C9A12024A9309"
+              }
+            },
+            {
+              "key": "emb.is_sdk_loaded_from_cdn",
+              "value": {
+                "boolValue": false
+              }
+            },
+            {
+              "key": "user_agent.original",
+              "value": {
+                "stringValue": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0"
+              }
+            },
+            {
+              "key": "screen_resolution",
+              "value": {
+                "stringValue": "1920x1080"
+              }
+            },
+            {
+              "key": "viewport_resolution",
+              "value": {
+                "stringValue": "1280x720"
+              }
+            },
+            {
+              "key": "webdriver",
+              "value": {
+                "boolValue": true
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "embrace-web-sdk"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "embrace-web-sdk-session-parts"
+            },
+            "spans": [
+              {
+                "traceId": "646eb55d960fc54bbe57c470ad85bfb5",
+                "spanId": "3df6f37db21d3267",
+                "name": "emb-session-part",
+                "kind": 1,
+                "startTimeUnixNano": "1797429228866000000",
+                "endTimeUnixNano": "1797429230040000000",
+                "attributes": [
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "B9371EF624E5139AA03A590A7863448D"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_number",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_part_index",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_number",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_start_ts",
+                    "value": {
+                      "intValue": 1797429228865
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_max_duration_seconds",
+                    "value": {
+                      "intValue": 43200
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_inactivity_timeout_seconds",
+                    "value": {
+                      "intValue": 1800
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_foreground_inactivity_timeout_seconds",
+                    "value": {
+                      "intValue": 1800
+                    }
+                  },
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "ux.session_part"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "A66B44806B7AF59AEB49585DF6E88838"
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_start_reason",
+                    "value": {
+                      "stringValue": "init"
+                    }
+                  },
+                  {
+                    "key": "emb.cold_start",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_end_reason",
+                    "value": {
+                      "stringValue": "user_session_ended"
+                    }
+                  },
+                  {
+                    "key": "emb.page_load",
+                    "value": {
+                      "boolValue": false
+                    }
+                  },
+                  {
+                    "key": "emb.sdk_startup_duration",
+                    "value": {
+                      "intValue": 45
+                    }
+                  },
+                  {
+                    "key": "emb.sdk_load_origin_offset",
+                    "value": {
+                      "intValue": 189
+                    }
+                  },
+                  {
+                    "key": "emb.sdk_init_origin_offset",
+                    "value": {
+                      "intValue": 193
+                    }
+                  },
+                  {
+                    "key": "emb.is_final_session_part",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_termination_reason",
+                    "value": {
+                      "stringValue": "manual"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_delta_ms",
+                    "value": {
+                      "intValue": -1
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": -1
+                    }
+                  }
+                ],
+                "status": {},
+                "flags": 257
+              }
+            ]
+          },
+          {
+            "scope": {
+              "name": "NavigationInstrumentation",
+              "version": "1.0.0"
+            },
+            "spans": [
+              {
+                "traceId": "4d068d70127f88da8098885932d7059e",
+                "spanId": "a39b3fadcd60ecbd",
+                "name": "/platforms/vite-7/golden/golden.html",
+                "kind": 1,
+                "startTimeUnixNano": "1797429228876000000",
+                "endTimeUnixNano": "1797429230047000000",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "ux.surface"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_delta_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ],
+                "status": {},
+                "flags": 257
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceLogs": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "embrace-web-sdk"
+              }
+            },
+            {
+              "key": "app_version",
+              "value": {
+                "stringValue": "1.0.0"
+              }
+            },
+            {
+              "key": "app_framework",
+              "value": {
+                "intValue": 1
+              }
+            },
+            {
+              "key": "sdk_version",
+              "value": {
+                "stringValue": "2.33.0"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "2.33.0"
+              }
+            },
+            {
+              "key": "sdk_simple_version",
+              "value": {
+                "intValue": 1
+              }
+            },
+            {
+              "key": "sdk_platform",
+              "value": {
+                "stringValue": "web"
+              }
+            },
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "webjs"
+              }
+            },
+            {
+              "key": "emb.app_instance_id",
+              "value": {
+                "stringValue": "A6334814B90BC5019D3C9A12024A9309"
+              }
+            },
+            {
+              "key": "emb.is_sdk_loaded_from_cdn",
+              "value": {
+                "boolValue": false
+              }
+            },
+            {
+              "key": "user_agent.original",
+              "value": {
+                "stringValue": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0"
+              }
+            },
+            {
+              "key": "screen_resolution",
+              "value": {
+                "stringValue": "1920x1080"
+              }
+            },
+            {
+              "key": "viewport_resolution",
+              "value": {
+                "stringValue": "1280x720"
+              }
+            },
+            {
+              "key": "webdriver",
+              "value": {
+                "boolValue": true
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "embrace-web-sdk"
+              }
+            }
+          ]
+        },
+        "scopeLogs": [
+          {
+            "scope": {
+              "name": "WebVitalsInstrumentation",
+              "version": "1.0.0"
+            },
+            "logRecords": [
+              {
+                "timeUnixNano": "1797429228722000000",
+                "observedTimeUnixNano": "1797429228888000000",
+                "severityNumber": 9,
+                "body": {
+                  "stringValue": "{\"timeToFirstByte\":15,\"firstByteToFCP\":65,\"loadState\":\"dom-interactive\"}"
+                },
+                "eventName": "browser.web_vital",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "ux.web_vital"
+                    }
+                  },
+                  {
+                    "key": "browser.web_vital.name",
+                    "value": {
+                      "stringValue": "fcp"
+                    }
+                  },
+                  {
+                    "key": "browser.web_vital.value",
+                    "value": {
+                      "intValue": 80
+                    }
+                  },
+                  {
+                    "key": "browser.web_vital.delta",
+                    "value": {
+                      "intValue": 80
+                    }
+                  },
+                  {
+                    "key": "browser.web_vital.rating",
+                    "value": {
+                      "stringValue": "good"
+                    }
+                  },
+                  {
+                    "key": "browser.web_vital.id",
+                    "value": {
+                      "stringValue": "v6-1797429228873-6155013491005"
+                    }
+                  },
+                  {
+                    "key": "browser.web_vital.navigation_type",
+                    "value": {
+                      "stringValue": "navigate"
+                    }
+                  },
+                  {
+                    "key": "browser.web_vital.navigation_id",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "A66B44806B7AF59AEB49585DF6E88838"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "5C16861581FD85180DDF1C35A81AE710"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "B9371EF624E5139AA03A590A7863448D"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "scope": {
+              "name": "MaxScrollDepthInstrumentation",
+              "version": "1.0.0"
+            },
+            "logRecords": [
+              {
+                "timeUnixNano": "1797429230041000000",
+                "observedTimeUnixNano": "1797429230041000000",
+                "severityNumber": 9,
+                "eventName": "max-scroll-depth",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "emb.otel_log"
+                    }
+                  },
+                  {
+                    "key": "max_scroll_depth.pixels",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "max_scroll_depth.did_scroll",
+                    "value": {
+                      "boolValue": false
+                    }
+                  },
+                  {
+                    "key": "max_scroll_depth.percent",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "max_scroll_depth.document_height",
+                    "value": {
+                      "intValue": 720
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "2B3AE832EE9F3A00CEE7DDF6F2B9E17F"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "B9371EF624E5139AA03A590A7863448D"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "A66B44806B7AF59AEB49585DF6E88838"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "scope": {
+              "name": "DOMStateInstrumentation",
+              "version": "1.0.0"
+            },
+            "logRecords": [
+              {
+                "timeUnixNano": "1797429230045000000",
+                "observedTimeUnixNano": "1797429230046000000",
+                "severityNumber": 9,
+                "eventName": "dom-state",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "emb.otel_log"
+                    }
+                  },
+                  {
+                    "key": "dom_state.element_count",
+                    "value": {
+                      "intValue": 17
+                    }
+                  },
+                  {
+                    "key": "dom_state.average_depth",
+                    "value": {
+                      "doubleValue": 3.176470588235294
+                    }
+                  },
+                  {
+                    "key": "dom_state.document_height",
+                    "value": {
+                      "intValue": 720
+                    }
+                  },
+                  {
+                    "key": "dom_state.document_width",
+                    "value": {
+                      "intValue": 1280
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "54E2CFE659A70E7B40E86EB8E52533B6"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "B9371EF624E5139AA03A590A7863448D"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "A66B44806B7AF59AEB49585DF6E88838"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "embrace-web-sdk"
+              }
+            },
+            {
+              "key": "app_version",
+              "value": {
+                "stringValue": "1.0.0"
+              }
+            },
+            {
+              "key": "app_framework",
+              "value": {
+                "intValue": 1
+              }
+            },
+            {
+              "key": "sdk_version",
+              "value": {
+                "stringValue": "2.33.0"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "2.33.0"
+              }
+            },
+            {
+              "key": "sdk_simple_version",
+              "value": {
+                "intValue": 1
+              }
+            },
+            {
+              "key": "sdk_platform",
+              "value": {
+                "stringValue": "web"
+              }
+            },
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "webjs"
+              }
+            },
+            {
+              "key": "emb.app_instance_id",
+              "value": {
+                "stringValue": "A6334814B90BC5019D3C9A12024A9309"
+              }
+            },
+            {
+              "key": "emb.is_sdk_loaded_from_cdn",
+              "value": {
+                "boolValue": false
+              }
+            },
+            {
+              "key": "user_agent.original",
+              "value": {
+                "stringValue": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0"
+              }
+            },
+            {
+              "key": "screen_resolution",
+              "value": {
+                "stringValue": "1920x1080"
+              }
+            },
+            {
+              "key": "viewport_resolution",
+              "value": {
+                "stringValue": "1280x720"
+              }
+            },
+            {
+              "key": "webdriver",
+              "value": {
+                "boolValue": true
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "embrace-web-sdk"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "embrace-web-sdk-session-parts"
+            },
+            "spans": [
+              {
+                "traceId": "00b197a87146f96e1c6524e91099a6c0",
+                "spanId": "d0c29e333254d21e",
+                "name": "emb-session-part",
+                "kind": 1,
+                "startTimeUnixNano": "1797429230040000000",
+                "endTimeUnixNano": "1797429232439000000",
+                "attributes": [
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "F2453A0491B49D613A4A6CD906272DB4"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": "B9371EF624E5139AA03A590A7863448D"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_number",
+                    "value": {
+                      "intValue": 2
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_part_index",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_number",
+                    "value": {
+                      "intValue": 2
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_start_ts",
+                    "value": {
+                      "intValue": 1797429230054
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_max_duration_seconds",
+                    "value": {
+                      "intValue": 43200
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_inactivity_timeout_seconds",
+                    "value": {
+                      "intValue": 1800
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_foreground_inactivity_timeout_seconds",
+                    "value": {
+                      "intValue": 1800
+                    }
+                  },
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "ux.session_part"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "44385069018FFAFCFAFF80A551A1EBC4"
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_start_reason",
+                    "value": {
+                      "stringValue": "user_session_rollover"
+                    }
+                  },
+                  {
+                    "key": "emb.cold_start",
+                    "value": {
+                      "boolValue": false
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_end_reason",
+                    "value": {
+                      "stringValue": "background"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_delta_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ],
+                "status": {},
+                "flags": 257
+              }
+            ]
+          },
+          {
+            "scope": {
+              "name": "DocumentLoadInstrumentation",
+              "version": "1.0.0"
+            },
+            "spans": [
+              {
+                "traceId": "22c7b97236fc38cf4636289693e6d6b7",
+                "spanId": "7a53b568b4eaa61d",
+                "parentSpanId": "38de7f6a553d35bb",
+                "name": "documentFetch",
+                "kind": 1,
+                "startTimeUnixNano": "1797429228639000000",
+                "endTimeUnixNano": "1797429228657000000",
+                "attributes": [
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "ux.resource_fetch"
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.initiator_type",
+                    "value": {
+                      "stringValue": "navigation"
+                    }
+                  },
+                  {
+                    "key": "http.response.status_code",
+                    "value": {
+                      "intValue": 200
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.transfer_size",
+                    "value": {
+                      "intValue": 1977
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.encoded_body_size",
+                    "value": {
+                      "intValue": 1677
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.decoded_body_size",
+                    "value": {
+                      "intValue": 1677
+                    }
+                  },
+                  {
+                    "key": "browser.navigation_timing.type",
+                    "value": {
+                      "stringValue": "navigate"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_delta_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": -1
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "attributes": [],
+                    "name": "fetchStart",
+                    "timeUnixNano": "1797429228639000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domainLookupStart",
+                    "timeUnixNano": "1797429228656000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domainLookupEnd",
+                    "timeUnixNano": "1797429228656000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "connectStart",
+                    "timeUnixNano": "1797429228656000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "connectEnd",
+                    "timeUnixNano": "1797429228656000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "requestStart",
+                    "timeUnixNano": "1797429228656000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "responseStart",
+                    "timeUnixNano": "1797429228657000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "responseEnd",
+                    "timeUnixNano": "1797429228657000000"
+                  }
+                ],
+                "status": {},
+                "flags": 257
+              },
+              {
+                "traceId": "22c7b97236fc38cf4636289693e6d6b7",
+                "spanId": "052be90b78ef7337",
+                "parentSpanId": "38de7f6a553d35bb",
+                "name": "resourceFetch",
+                "kind": 1,
+                "startTimeUnixNano": "1797429228689000000",
+                "endTimeUnixNano": "1797429228739000000",
+                "attributes": [
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js"
+                    }
+                  },
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "ux.resource_fetch"
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.initiator_type",
+                    "value": {
+                      "stringValue": "script"
+                    }
+                  },
+                  {
+                    "key": "http.response.status_code",
+                    "value": {
+                      "intValue": 200
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.transfer_size",
+                    "value": {
+                      "intValue": 243952
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.encoded_body_size",
+                    "value": {
+                      "intValue": 243652
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.decoded_body_size",
+                    "value": {
+                      "intValue": 243652
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_delta_ms",
+                    "value": {
+                      "intValue": -1
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": -1
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "attributes": [],
+                    "name": "fetchStart",
+                    "timeUnixNano": "1797429228689000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domainLookupStart",
+                    "timeUnixNano": "1797429228689000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domainLookupEnd",
+                    "timeUnixNano": "1797429228689000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "connectStart",
+                    "timeUnixNano": "1797429228689000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "connectEnd",
+                    "timeUnixNano": "1797429228689000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "requestStart",
+                    "timeUnixNano": "1797429228736000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "responseStart",
+                    "timeUnixNano": "1797429228739000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "responseEnd",
+                    "timeUnixNano": "1797429228739000000"
+                  }
+                ],
+                "status": {},
+                "flags": 257
+              },
+              {
+                "traceId": "22c7b97236fc38cf4636289693e6d6b7",
+                "spanId": "cb61679403aebaed",
+                "parentSpanId": "38de7f6a553d35bb",
+                "name": "resourceFetch",
+                "kind": 1,
+                "startTimeUnixNano": "1797429228858000000",
+                "endTimeUnixNano": "1797429228876000000",
+                "attributes": [
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/v2/config?appId=11111&osVersion=1&appVersion=1.0.0&deviceId=76DE6668392063E62094A1B99BEC1B69"
+                    }
+                  },
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "ux.resource_fetch"
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.initiator_type",
+                    "value": {
+                      "stringValue": "fetch"
+                    }
+                  },
+                  {
+                    "key": "http.response.status_code",
+                    "value": {
+                      "intValue": 200
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.transfer_size",
+                    "value": {
+                      "intValue": 446
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.encoded_body_size",
+                    "value": {
+                      "intValue": 146
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.decoded_body_size",
+                    "value": {
+                      "intValue": 146
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_delta_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "attributes": [],
+                    "name": "fetchStart",
+                    "timeUnixNano": "1797429228858000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domainLookupStart",
+                    "timeUnixNano": "1797429228858000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domainLookupEnd",
+                    "timeUnixNano": "1797429228858000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "connectStart",
+                    "timeUnixNano": "1797429228858000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "connectEnd",
+                    "timeUnixNano": "1797429228858000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "requestStart",
+                    "timeUnixNano": "1797429228876000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "responseStart",
+                    "timeUnixNano": "1797429228876000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "responseEnd",
+                    "timeUnixNano": "1797429228876000000"
+                  }
+                ],
+                "status": {},
+                "flags": 257
+              },
+              {
+                "traceId": "22c7b97236fc38cf4636289693e6d6b7",
+                "spanId": "90642d76854739a4",
+                "parentSpanId": "38de7f6a553d35bb",
+                "name": "resourceFetch",
+                "kind": 1,
+                "startTimeUnixNano": "1797429228881000000",
+                "endTimeUnixNano": "1797429228881000000",
+                "attributes": [
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden-hold-load.png"
+                    }
+                  },
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "ux.resource_fetch"
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.initiator_type",
+                    "value": {
+                      "stringValue": "img"
+                    }
+                  },
+                  {
+                    "key": "http.response.status_code",
+                    "value": {
+                      "intValue": 200
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.transfer_size",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.encoded_body_size",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.decoded_body_size",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "http.response.cors_opaque",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_delta_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "attributes": [],
+                    "name": "fetchStart",
+                    "timeUnixNano": "1797429228881000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domainLookupStart",
+                    "timeUnixNano": "1797429228881000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domainLookupEnd",
+                    "timeUnixNano": "1797429228881000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "connectStart",
+                    "timeUnixNano": "1797429228881000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "connectEnd",
+                    "timeUnixNano": "1797429228881000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "requestStart",
+                    "timeUnixNano": "1797429228881000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "responseStart",
+                    "timeUnixNano": "1797429228881000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "responseEnd",
+                    "timeUnixNano": "1797429228881000000"
+                  }
+                ],
+                "status": {},
+                "flags": 257
+              },
+              {
+                "traceId": "22c7b97236fc38cf4636289693e6d6b7",
+                "spanId": "8c33442a25c2f747",
+                "parentSpanId": "38de7f6a553d35bb",
+                "name": "resourceFetch",
+                "kind": 1,
+                "startTimeUnixNano": "1797429229894000000",
+                "endTimeUnixNano": "1797429229894000000",
+                "attributes": [
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/v2/logs"
+                    }
+                  },
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "ux.resource_fetch"
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.initiator_type",
+                    "value": {
+                      "stringValue": "fetch"
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.transfer_size",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.encoded_body_size",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.decoded_body_size",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "http.response.cors_opaque",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_delta_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "attributes": [],
+                    "name": "fetchStart",
+                    "timeUnixNano": "1797429229894000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domainLookupStart",
+                    "timeUnixNano": "1797429229894000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domainLookupEnd",
+                    "timeUnixNano": "1797429229894000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "connectStart",
+                    "timeUnixNano": "1797429229894000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "connectEnd",
+                    "timeUnixNano": "1797429229894000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "requestStart",
+                    "timeUnixNano": "1797429229894000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "responseStart",
+                    "timeUnixNano": "1797429229894000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "responseEnd",
+                    "timeUnixNano": "1797429229894000000"
+                  }
+                ],
+                "status": {},
+                "flags": 257
+              },
+              {
+                "traceId": "22c7b97236fc38cf4636289693e6d6b7",
+                "spanId": "6b248d0b85b54100",
+                "parentSpanId": "38de7f6a553d35bb",
+                "name": "resourceFetch",
+                "kind": 1,
+                "startTimeUnixNano": "1797429230056000000",
+                "endTimeUnixNano": "1797429230082000000",
+                "attributes": [
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/v2/config?appId=11111&osVersion=1&appVersion=1.0.0&deviceId=76DE6668392063E62094A1B99BEC1B69"
+                    }
+                  },
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "ux.resource_fetch"
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.initiator_type",
+                    "value": {
+                      "stringValue": "fetch"
+                    }
+                  },
+                  {
+                    "key": "http.response.status_code",
+                    "value": {
+                      "intValue": 304
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.transfer_size",
+                    "value": {
+                      "intValue": 300
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.encoded_body_size",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.decoded_body_size",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "http.response.cache_revalidated",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_delta_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "attributes": [],
+                    "name": "fetchStart",
+                    "timeUnixNano": "1797429230056000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domainLookupStart",
+                    "timeUnixNano": "1797429230056000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domainLookupEnd",
+                    "timeUnixNano": "1797429230056000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "connectStart",
+                    "timeUnixNano": "1797429230056000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "connectEnd",
+                    "timeUnixNano": "1797429230056000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "requestStart",
+                    "timeUnixNano": "1797429230082000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "responseStart",
+                    "timeUnixNano": "1797429230082000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "responseEnd",
+                    "timeUnixNano": "1797429230082000000"
+                  }
+                ],
+                "status": {},
+                "flags": 257
+              },
+              {
+                "traceId": "22c7b97236fc38cf4636289693e6d6b7",
+                "spanId": "fed1613ce137c624",
+                "parentSpanId": "38de7f6a553d35bb",
+                "name": "resourceFetch",
+                "kind": 1,
+                "startTimeUnixNano": "1797429230070000000",
+                "endTimeUnixNano": "1797429230070000000",
+                "attributes": [
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/v2/spans"
+                    }
+                  },
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "ux.resource_fetch"
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.initiator_type",
+                    "value": {
+                      "stringValue": "fetch"
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.transfer_size",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.encoded_body_size",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.decoded_body_size",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "http.response.cors_opaque",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_delta_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "attributes": [],
+                    "name": "fetchStart",
+                    "timeUnixNano": "1797429230070000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domainLookupStart",
+                    "timeUnixNano": "1797429230070000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domainLookupEnd",
+                    "timeUnixNano": "1797429230070000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "connectStart",
+                    "timeUnixNano": "1797429230070000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "connectEnd",
+                    "timeUnixNano": "1797429230070000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "requestStart",
+                    "timeUnixNano": "1797429230070000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "responseStart",
+                    "timeUnixNano": "1797429230070000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "responseEnd",
+                    "timeUnixNano": "1797429230070000000"
+                  }
+                ],
+                "status": {},
+                "flags": 257
+              },
+              {
+                "traceId": "22c7b97236fc38cf4636289693e6d6b7",
+                "spanId": "2f8870e3083bb050",
+                "parentSpanId": "38de7f6a553d35bb",
+                "name": "resourceFetch",
+                "kind": 1,
+                "startTimeUnixNano": "1797429231055000000",
+                "endTimeUnixNano": "1797429231055000000",
+                "attributes": [
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/v2/logs"
+                    }
+                  },
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "ux.resource_fetch"
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.initiator_type",
+                    "value": {
+                      "stringValue": "fetch"
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.transfer_size",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.encoded_body_size",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "browser.resource_timing.decoded_body_size",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "http.response.cors_opaque",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_delta_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "attributes": [],
+                    "name": "fetchStart",
+                    "timeUnixNano": "1797429231055000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domainLookupStart",
+                    "timeUnixNano": "1797429231055000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domainLookupEnd",
+                    "timeUnixNano": "1797429231055000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "connectStart",
+                    "timeUnixNano": "1797429231055000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "connectEnd",
+                    "timeUnixNano": "1797429231055000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "requestStart",
+                    "timeUnixNano": "1797429231055000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "responseStart",
+                    "timeUnixNano": "1797429231055000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "responseEnd",
+                    "timeUnixNano": "1797429231055000000"
+                  }
+                ],
+                "status": {},
+                "flags": 257
+              },
+              {
+                "traceId": "22c7b97236fc38cf4636289693e6d6b7",
+                "spanId": "38de7f6a553d35bb",
+                "name": "documentLoad",
+                "kind": 1,
+                "startTimeUnixNano": "1797429228639000000",
+                "endTimeUnixNano": "1797429231248000000",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "ux.document_load"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "user_agent.original",
+                    "value": {
+                      "stringValue": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_delta_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "attributes": [],
+                    "name": "fetchStart",
+                    "timeUnixNano": "1797429228639000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domInteractive",
+                    "timeUnixNano": "1797429228697000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domContentLoadedEventStart",
+                    "timeUnixNano": "1797429228880000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domContentLoadedEventEnd",
+                    "timeUnixNano": "1797429228883000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "domComplete",
+                    "timeUnixNano": "1797429231248000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "loadEventStart",
+                    "timeUnixNano": "1797429231248000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "loadEventEnd",
+                    "timeUnixNano": "1797429231248000000"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "firstContentfulPaint",
+                    "timeUnixNano": "1797429228722000000"
+                  }
+                ],
+                "status": {},
+                "flags": 257
+              }
+            ]
+          },
+          {
+            "scope": {
+              "name": "NavigationInstrumentation",
+              "version": "1.0.0"
+            },
+            "spans": [
+              {
+                "traceId": "ca236d9b51a89cb036b1130a02b16098",
+                "spanId": "c3501828adecd5fc",
+                "name": "/platforms/vite-7/golden/golden.html",
+                "kind": 1,
+                "startTimeUnixNano": "1797429230059000000",
+                "endTimeUnixNano": "1797429232443000000",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "ux.surface"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_delta_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ],
+                "status": {},
+                "flags": 257
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceLogs": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "embrace-web-sdk"
+              }
+            },
+            {
+              "key": "app_version",
+              "value": {
+                "stringValue": "1.0.0"
+              }
+            },
+            {
+              "key": "app_framework",
+              "value": {
+                "intValue": 1
+              }
+            },
+            {
+              "key": "sdk_version",
+              "value": {
+                "stringValue": "2.33.0"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "2.33.0"
+              }
+            },
+            {
+              "key": "sdk_simple_version",
+              "value": {
+                "intValue": 1
+              }
+            },
+            {
+              "key": "sdk_platform",
+              "value": {
+                "stringValue": "web"
+              }
+            },
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "webjs"
+              }
+            },
+            {
+              "key": "emb.app_instance_id",
+              "value": {
+                "stringValue": "A6334814B90BC5019D3C9A12024A9309"
+              }
+            },
+            {
+              "key": "emb.is_sdk_loaded_from_cdn",
+              "value": {
+                "boolValue": false
+              }
+            },
+            {
+              "key": "user_agent.original",
+              "value": {
+                "stringValue": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0"
+              }
+            },
+            {
+              "key": "screen_resolution",
+              "value": {
+                "stringValue": "1920x1080"
+              }
+            },
+            {
+              "key": "viewport_resolution",
+              "value": {
+                "stringValue": "1280x720"
+              }
+            },
+            {
+              "key": "webdriver",
+              "value": {
+                "boolValue": true
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "embrace-web-sdk"
+              }
+            }
+          ]
+        },
+        "scopeLogs": [
+          {
+            "scope": {
+              "name": "MaxScrollDepthInstrumentation",
+              "version": "1.0.0"
+            },
+            "logRecords": [
+              {
+                "timeUnixNano": "1797429232439000000",
+                "observedTimeUnixNano": "1797429232440000000",
+                "severityNumber": 9,
+                "eventName": "max-scroll-depth",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "emb.otel_log"
+                    }
+                  },
+                  {
+                    "key": "max_scroll_depth.pixels",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "max_scroll_depth.did_scroll",
+                    "value": {
+                      "boolValue": false
+                    }
+                  },
+                  {
+                    "key": "max_scroll_depth.percent",
+                    "value": {
+                      "intValue": 0
+                    }
+                  },
+                  {
+                    "key": "max_scroll_depth.document_height",
+                    "value": {
+                      "intValue": 720
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "9FF59C183D10EDD5E111DD7B962E7CF3"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "F2453A0491B49D613A4A6CD906272DB4"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": "B9371EF624E5139AA03A590A7863448D"
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "44385069018FFAFCFAFF80A551A1EBC4"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": false
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": -1
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "scope": {
+              "name": "DOMStateInstrumentation",
+              "version": "1.0.0"
+            },
+            "logRecords": [
+              {
+                "timeUnixNano": "1797429232442000000",
+                "observedTimeUnixNano": "1797429232442000000",
+                "severityNumber": 9,
+                "eventName": "dom-state",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "emb.otel_log"
+                    }
+                  },
+                  {
+                    "key": "dom_state.element_count",
+                    "value": {
+                      "intValue": 17
+                    }
+                  },
+                  {
+                    "key": "dom_state.average_depth",
+                    "value": {
+                      "doubleValue": 3.176470588235294
+                    }
+                  },
+                  {
+                    "key": "dom_state.document_height",
+                    "value": {
+                      "intValue": 720
+                    }
+                  },
+                  {
+                    "key": "dom_state.document_width",
+                    "value": {
+                      "intValue": 1280
+                    }
+                  },
+                  {
+                    "key": "dom_state.images_above_fold.count",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "dom_state.images_above_fold.viewport_height",
+                    "value": {
+                      "intValue": 720
+                    }
+                  },
+                  {
+                    "key": "dom_state.images_above_fold.viewport_width",
+                    "value": {
+                      "intValue": 1280
+                    }
+                  },
+                  {
+                    "key": "dom_state.images_above_fold.timestamp",
+                    "value": {
+                      "intValue": 1797429231248
+                    }
+                  },
+                  {
+                    "key": "dom_state.images_above_fold.capture_time",
+                    "value": {
+                      "intValue": 2606
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "5C1F7B4C67C092F5F9BF290F783D7C84"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "F2453A0491B49D613A4A6CD906272DB4"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": "B9371EF624E5139AA03A590A7863448D"
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "44385069018FFAFCFAFF80A551A1EBC4"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": false
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "B40B2884842DEFA6FB385BE345A8C001"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceLogs": []
+  }
+]

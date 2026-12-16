@@ -1,5 +1,5 @@
 // Headed-only test for the native soft navigation path. Run with:
-//   npx playwright test --config playwright.config.headed.ts
+//   npm run test:integration:headed
 //
 // Requires Chrome launched with --enable-features=SoftNavigationHeuristics so
 // that the browser reports soft-navigation PerformanceObserver entries. The

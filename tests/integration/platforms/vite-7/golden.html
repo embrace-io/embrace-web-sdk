@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Vite 7 Golden</title>
+    <!-- An empty icon keeps the browser from requesting /favicon.ico, whose
+         timing would otherwise race the part end. -->
+    <link rel="icon" href="data:," />
+    <!-- A scrollbar would narrow the viewport once a test adds a spacer, which
+         moves every click target and the scroll-depth percentages. -->
+    <style>
+      html {
+        scrollbar-width: none;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Fixed integer boxes, absolutely positioned outside #root, so click
+         coordinates and bounding rects do not depend on font metrics, which
+         differ between macOS and the Linux container. The targets are at least
+         100px apart, beyond the 50px rage-click radius. Text is on one line
+         with its tags so textContent carries no indentation. -->
+    <div id="root"><div style="width: 600px; height: 400px">Hello from the Vite 7 golden page!</div></div>
+    <section id="interactions">
+      <div class="target rage" style="position: absolute; left: 700px; top: 8px; width: 200px; height: 100px">Rage target</div>
+      <button class="b a" style="position: absolute; left: 700px; top: 160px; width: 200px; height: 40px">Classed button</button>
+      <div disabled style="position: absolute; left: 700px; top: 260px; width: 200px; height: 40px">Disabled div</div>
+      <svg aria-hidden="true" style="position: absolute; left: 700px; top: 360px" width="50" height="50"><rect width="50" height="50"></rect></svg>
+    </section>
+    <script type="module" src="/src/golden/main.ts"></script>
+  </body>
+</html>

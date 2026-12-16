@@ -275,6 +275,21 @@ type BaseSDKInitConfig = {
    * **default**: true
    */
   useDocumentTitleAsPageLabel?: boolean;
+
+  /**
+   * @experimental
+   * ignoreFocusForSessionParts drops the window focus requirement for session parts: a part starts and stays active
+   * while the tab is visible, whether or not its window has focus. Blur does not end the part, and user input on a
+   * visible but unfocused window counts as activity for `userSessionForegroundInactivityTimeoutSeconds`. Since more
+   * than one window can be visible at once, more than one tab can hold an active session part of the same user session,
+   * each with its own foreground inactivity timer. Known limitations: an idle visible window ends the user session after
+   * `userSessionForegroundInactivityTimeoutSeconds` even while the user is active in another window, and a tab that
+   * hides writes an inactivity deadline that a part still active in another tab does not refresh, so a tab that starts
+   * a part after that deadline starts a new user session.
+   *
+   * **default**: false
+   */
+  ignoreFocusForSessionParts?: boolean;
 };
 
 /*
@@ -359,6 +374,7 @@ export interface SetupUserSessionArgs {
   sdkLocalStorage: NamespacedStorage;
   visibilityDoc: VisibilityStateDocument;
   dynamicConfigManager: DynamicConfigManager;
+  ignoreFocusForSessionParts?: boolean;
 }
 
 export interface SetupTracesArgs {

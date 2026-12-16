@@ -1,0 +1,4864 @@
+[
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "embrace-web-sdk"
+              }
+            },
+            {
+              "key": "app_version",
+              "value": {
+                "stringValue": "1.0.0"
+              }
+            },
+            {
+              "key": "app_framework",
+              "value": {
+                "intValue": 1
+              }
+            },
+            {
+              "key": "sdk_version",
+              "value": {
+                "stringValue": "2.33.0"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "2.33.0"
+              }
+            },
+            {
+              "key": "sdk_simple_version",
+              "value": {
+                "intValue": 1
+              }
+            },
+            {
+              "key": "sdk_platform",
+              "value": {
+                "stringValue": "web"
+              }
+            },
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "webjs"
+              }
+            },
+            {
+              "key": "emb.app_instance_id",
+              "value": {
+                "stringValue": "B93DBEDAC57FC2778271931F4AB87A87"
+              }
+            },
+            {
+              "key": "emb.is_sdk_loaded_from_cdn",
+              "value": {
+                "boolValue": false
+              }
+            },
+            {
+              "key": "user_agent.original",
+              "value": {
+                "stringValue": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0"
+              }
+            },
+            {
+              "key": "screen_resolution",
+              "value": {
+                "stringValue": "1920x1080"
+              }
+            },
+            {
+              "key": "viewport_resolution",
+              "value": {
+                "stringValue": "1280x720"
+              }
+            },
+            {
+              "key": "webdriver",
+              "value": {
+                "boolValue": true
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "embrace-web-sdk"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "embrace-web-sdk-session-parts"
+            },
+            "spans": [
+              {
+                "traceId": "7e30fd15423090a25f0837dd759ca4cd",
+                "spanId": "4ec658580ebc9be3",
+                "name": "emb-session-part",
+                "kind": 1,
+                "startTimeUnixNano": "1797429178752000000",
+                "endTimeUnixNano": "1797429180108000000",
+                "attributes": [
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_number",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_part_index",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_number",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_start_ts",
+                    "value": {
+                      "intValue": 1797429178751
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_max_duration_seconds",
+                    "value": {
+                      "intValue": 43200
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_inactivity_timeout_seconds",
+                    "value": {
+                      "intValue": 1800
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_foreground_inactivity_timeout_seconds",
+                    "value": {
+                      "intValue": 1800
+                    }
+                  },
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "ux.session_part"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_start_reason",
+                    "value": {
+                      "stringValue": "init"
+                    }
+                  },
+                  {
+                    "key": "emb.cold_start",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_end_reason",
+                    "value": {
+                      "stringValue": "user_session_ended"
+                    }
+                  },
+                  {
+                    "key": "emb.error_log_count",
+                    "value": {
+                      "intValue": 2
+                    }
+                  },
+                  {
+                    "key": "emb.unhandled_exceptions_count",
+                    "value": {
+                      "intValue": 3
+                    }
+                  },
+                  {
+                    "key": "emb.app.applied_limit.warning_log.truncate_string.count",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "emb.app.applied_limit.info_log.truncate_attributes.count",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "emb.app.applied_limit.log_attribute_key.truncate_string.count",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "emb.app.applied_limit.log_attribute_value.truncate_string.count",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "emb.app.applied_limit.exception.truncate_string.count",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "emb.app.applied_limit.exception.truncate_attributes.count",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "emb.app.applied_limit.exception_attribute_key.truncate_string.count",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "emb.app.applied_limit.exception_attribute_value.truncate_string.count",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "emb.page_load",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.sdk_startup_duration",
+                    "value": {
+                      "intValue": 24
+                    }
+                  },
+                  {
+                    "key": "emb.sdk_load_origin_offset",
+                    "value": {
+                      "intValue": 90
+                    }
+                  },
+                  {
+                    "key": "emb.sdk_init_origin_offset",
+                    "value": {
+                      "intValue": 92
+                    }
+                  },
+                  {
+                    "key": "emb.is_final_session_part",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_termination_reason",
+                    "value": {
+                      "stringValue": "manual"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_delta_ms",
+                    "value": {
+                      "intValue": -1
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ],
+                "status": {},
+                "flags": 257
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceLogs": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "embrace-web-sdk"
+              }
+            },
+            {
+              "key": "app_version",
+              "value": {
+                "stringValue": "1.0.0"
+              }
+            },
+            {
+              "key": "app_framework",
+              "value": {
+                "intValue": 1
+              }
+            },
+            {
+              "key": "sdk_version",
+              "value": {
+                "stringValue": "2.33.0"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "2.33.0"
+              }
+            },
+            {
+              "key": "sdk_simple_version",
+              "value": {
+                "intValue": 1
+              }
+            },
+            {
+              "key": "sdk_platform",
+              "value": {
+                "stringValue": "web"
+              }
+            },
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "webjs"
+              }
+            },
+            {
+              "key": "emb.app_instance_id",
+              "value": {
+                "stringValue": "B93DBEDAC57FC2778271931F4AB87A87"
+              }
+            },
+            {
+              "key": "emb.is_sdk_loaded_from_cdn",
+              "value": {
+                "boolValue": false
+              }
+            },
+            {
+              "key": "user_agent.original",
+              "value": {
+                "stringValue": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0"
+              }
+            },
+            {
+              "key": "screen_resolution",
+              "value": {
+                "stringValue": "1920x1080"
+              }
+            },
+            {
+              "key": "viewport_resolution",
+              "value": {
+                "stringValue": "1280x720"
+              }
+            },
+            {
+              "key": "webdriver",
+              "value": {
+                "boolValue": true
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "embrace-web-sdk"
+              }
+            }
+          ]
+        },
+        "scopeLogs": [
+          {
+            "scope": {
+              "name": "embrace-web-sdk-logs"
+            },
+            "logRecords": [
+              {
+                "timeUnixNano": "1797429179944000000",
+                "observedTimeUnixNano": "1797429179945000000",
+                "severityNumber": 9,
+                "severityText": "INFO",
+                "body": {
+                  "stringValue": "golden before user"
+                },
+                "eventName": "emb-log",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.log"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "F9697554B41A0CBC0095853E424EBDF4"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179945000000",
+                "observedTimeUnixNano": "1797429179946000000",
+                "severityNumber": 9,
+                "severityText": "INFO",
+                "body": {
+                  "stringValue": "golden info"
+                },
+                "eventName": "emb-log",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.log"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "4DEDDADCBA97E73249670BE42F8DE9FD"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179946000000",
+                "observedTimeUnixNano": "1797429179946000000",
+                "severityNumber": 13,
+                "severityText": "WARNING",
+                "body": {
+                  "stringValue": "golden warning"
+                },
+                "eventName": "emb-log",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.log"
+                    }
+                  },
+                  {
+                    "key": "emb.stacktrace.js",
+                    "value": {
+                      "stringValue": "message@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:1:114878\n@debugger eval code line 370 > eval:10:11\nevaluate@debugger eval code:372:16\n@debugger eval code:1:44\n@debugger eval code:1:62\n"
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "671782FE73638E7522F41C9399670E07"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179946000000",
+                "observedTimeUnixNano": "1797429179947000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "golden error"
+                },
+                "eventName": "emb-log",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.log"
+                    }
+                  },
+                  {
+                    "key": "emb.stacktrace.js",
+                    "value": {
+                      "stringValue": "message@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:1:114878\n@debugger eval code line 370 > eval:11:11\nevaluate@debugger eval code:372:16\n@debugger eval code:1:44\n@debugger eval code:1:62\n"
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "A823F12B17124FF1F77269168270CA58"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179947000000",
+                "observedTimeUnixNano": "1797429179948000000",
+                "severityNumber": 13,
+                "severityText": "WARNING",
+                "body": {
+                  "stringValue": "golden warning without stack"
+                },
+                "eventName": "emb-log",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.log"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "C30D0444E909D4C8C876F4AF1D769E4E"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179947000000",
+                "observedTimeUnixNano": "1797429179948000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "golden error with caller stack"
+                },
+                "eventName": "emb-log",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.log"
+                    }
+                  },
+                  {
+                    "key": "emb.stacktrace.js",
+                    "value": {
+                      "stringValue": "at golden (golden.js:1:1)"
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "A77C602C708891BE39E45DAA267CAF58"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179948000000",
+                "observedTimeUnixNano": "1797429179949000000",
+                "severityNumber": 9,
+                "severityText": "INFO",
+                "body": {
+                  "stringValue": "golden trimmed"
+                },
+                "eventName": "emb-log",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.log"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "454EB7A8EE1791A3AF5F1F3324E1B29F"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179949000000",
+                "observedTimeUnixNano": "1797429179950000000",
+                "severityNumber": 9,
+                "severityText": "INFO",
+                "body": {
+                  "stringValue": "golden non-plain attributes"
+                },
+                "eventName": "emb-log",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.log"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "EEDA1D395C7040E94BA772D5FD273B9E"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179950000000",
+                "observedTimeUnixNano": "1797429179951000000",
+                "severityNumber": 9,
+                "severityText": "INFO",
+                "body": {
+                  "stringValue": "golden attributes"
+                },
+                "eventName": "emb-log",
+                "attributes": [
+                  {
+                    "key": "golden.string",
+                    "value": {
+                      "stringValue": "a"
+                    }
+                  },
+                  {
+                    "key": "golden.int",
+                    "value": {
+                      "stringValue": "42"
+                    }
+                  },
+                  {
+                    "key": "golden.bool",
+                    "value": {
+                      "stringValue": "true"
+                    }
+                  },
+                  {
+                    "key": "golden.array",
+                    "value": {
+                      "stringValue": "x,y"
+                    }
+                  },
+                  {
+                    "key": "golden.undefined",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.log"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "0317D96634D4518A43D99A776DD44EEF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179951000000",
+                "observedTimeUnixNano": "1797429179952000000",
+                "severityNumber": 9,
+                "severityText": "INFO",
+                "body": {
+                  "stringValue": "golden scrubbed attribute"
+                },
+                "eventName": "emb-log",
+                "attributes": [
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "https://REDACTED:REDACTED@example.test/api?token=REDACTED&keep=1"
+                    }
+                  },
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.log"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "47212789456F50C245518EC64CD80881"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179952000000",
+                "observedTimeUnixNano": "1797429179952000000",
+                "severityNumber": 13,
+                "severityText": "WARNING",
+                "body": {
+                  "stringValue": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+                },
+                "eventName": "emb-log",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.log"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "AAF85C4AAE81AFCD299CC7EAF6F10B8E"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179953000000",
+                "observedTimeUnixNano": "1797429179954000000",
+                "severityNumber": 9,
+                "severityText": "INFO",
+                "body": {
+                  "stringValue": "golden too many attributes"
+                },
+                "eventName": "emb-log",
+                "attributes": [
+                  {
+                    "key": "golden.attr.00",
+                    "value": {
+                      "stringValue": "0"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.01",
+                    "value": {
+                      "stringValue": "1"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.02",
+                    "value": {
+                      "stringValue": "2"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.03",
+                    "value": {
+                      "stringValue": "3"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.04",
+                    "value": {
+                      "stringValue": "4"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.05",
+                    "value": {
+                      "stringValue": "5"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.06",
+                    "value": {
+                      "stringValue": "6"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.07",
+                    "value": {
+                      "stringValue": "7"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.08",
+                    "value": {
+                      "stringValue": "8"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.09",
+                    "value": {
+                      "stringValue": "9"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.10",
+                    "value": {
+                      "stringValue": "10"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.11",
+                    "value": {
+                      "stringValue": "11"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.12",
+                    "value": {
+                      "stringValue": "12"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.13",
+                    "value": {
+                      "stringValue": "13"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.14",
+                    "value": {
+                      "stringValue": "14"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.15",
+                    "value": {
+                      "stringValue": "15"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.16",
+                    "value": {
+                      "stringValue": "16"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.17",
+                    "value": {
+                      "stringValue": "17"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.18",
+                    "value": {
+                      "stringValue": "18"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.19",
+                    "value": {
+                      "stringValue": "19"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.20",
+                    "value": {
+                      "stringValue": "20"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.21",
+                    "value": {
+                      "stringValue": "21"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.22",
+                    "value": {
+                      "stringValue": "22"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.23",
+                    "value": {
+                      "stringValue": "23"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.24",
+                    "value": {
+                      "stringValue": "24"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.25",
+                    "value": {
+                      "stringValue": "25"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.26",
+                    "value": {
+                      "stringValue": "26"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.27",
+                    "value": {
+                      "stringValue": "27"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.28",
+                    "value": {
+                      "stringValue": "28"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.29",
+                    "value": {
+                      "stringValue": "29"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.30",
+                    "value": {
+                      "stringValue": "30"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.31",
+                    "value": {
+                      "stringValue": "31"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.32",
+                    "value": {
+                      "stringValue": "32"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.33",
+                    "value": {
+                      "stringValue": "33"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.34",
+                    "value": {
+                      "stringValue": "34"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.35",
+                    "value": {
+                      "stringValue": "35"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.36",
+                    "value": {
+                      "stringValue": "36"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.37",
+                    "value": {
+                      "stringValue": "37"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.38",
+                    "value": {
+                      "stringValue": "38"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.39",
+                    "value": {
+                      "stringValue": "39"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.40",
+                    "value": {
+                      "stringValue": "40"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.41",
+                    "value": {
+                      "stringValue": "41"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.42",
+                    "value": {
+                      "stringValue": "42"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.43",
+                    "value": {
+                      "stringValue": "43"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.44",
+                    "value": {
+                      "stringValue": "44"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.45",
+                    "value": {
+                      "stringValue": "45"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.46",
+                    "value": {
+                      "stringValue": "46"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.47",
+                    "value": {
+                      "stringValue": "47"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.48",
+                    "value": {
+                      "stringValue": "48"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.49",
+                    "value": {
+                      "stringValue": "49"
+                    }
+                  },
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.log"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "574C322BA3F93FE4A32609309C1E945C"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179957000000",
+                "observedTimeUnixNano": "1797429179957000000",
+                "severityNumber": 9,
+                "severityText": "INFO",
+                "body": {
+                  "stringValue": "golden long attribute"
+                },
+                "eventName": "emb-log",
+                "attributes": [
+                  {
+                    "key": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+                    "value": {
+                      "stringValue": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+                    }
+                  },
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.log"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "CB498D8E6AD32CBC6A2BCE2F0F00494A"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179957000000",
+                "observedTimeUnixNano": "1797429179958000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "golden error exception"
+                },
+                "eventName": "emb-exception",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.exception"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_handling",
+                    "value": {
+                      "stringValue": "handled"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_cause",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "exception.type",
+                    "value": {
+                      "stringValue": "Error"
+                    }
+                  },
+                  {
+                    "key": "exception.name",
+                    "value": {
+                      "stringValue": "Error"
+                    }
+                  },
+                  {
+                    "key": "exception.message",
+                    "value": {
+                      "stringValue": "golden error exception"
+                    }
+                  },
+                  {
+                    "key": "exception.stacktrace",
+                    "value": {
+                      "stringValue": "@debugger eval code line 370 > eval:62:24\nevaluate@debugger eval code:372:16\n@debugger eval code:1:44\n@debugger eval code:1:62\n"
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_number",
+                    "value": {
+                      "intValue": 1
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "DE067E59F04117998CE03C16B3464416"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179958000000",
+                "observedTimeUnixNano": "1797429179959000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "golden type error"
+                },
+                "eventName": "emb-exception",
+                "attributes": [
+                  {
+                    "key": "golden.attr",
+                    "value": {
+                      "stringValue": "7"
+                    }
+                  },
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.exception"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_handling",
+                    "value": {
+                      "stringValue": "handled"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_cause",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "exception.type",
+                    "value": {
+                      "stringValue": "TypeError"
+                    }
+                  },
+                  {
+                    "key": "exception.name",
+                    "value": {
+                      "stringValue": "TypeError"
+                    }
+                  },
+                  {
+                    "key": "exception.message",
+                    "value": {
+                      "stringValue": "golden type error"
+                    }
+                  },
+                  {
+                    "key": "exception.stacktrace",
+                    "value": {
+                      "stringValue": "@debugger eval code line 370 > eval:64:24\nevaluate@debugger eval code:372:16\n@debugger eval code:1:44\n@debugger eval code:1:62\n"
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_number",
+                    "value": {
+                      "intValue": 2
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "E08BEF29302B678B1C987A48F4A1A5A6"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179958000000",
+                "observedTimeUnixNano": "1797429179959000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "golden subclass"
+                },
+                "eventName": "emb-exception",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.exception"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_handling",
+                    "value": {
+                      "stringValue": "handled"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_cause",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "exception.type",
+                    "value": {
+                      "stringValue": "GoldenError"
+                    }
+                  },
+                  {
+                    "key": "exception.name",
+                    "value": {
+                      "stringValue": "GoldenError"
+                    }
+                  },
+                  {
+                    "key": "exception.message",
+                    "value": {
+                      "stringValue": "golden subclass"
+                    }
+                  },
+                  {
+                    "key": "exception.stacktrace",
+                    "value": {
+                      "stringValue": "GoldenError@debugger eval code line 370 > eval:56:11\n@debugger eval code line 370 > eval:69:24\nevaluate@debugger eval code:372:16\n@debugger eval code:1:44\n@debugger eval code:1:62\n"
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_number",
+                    "value": {
+                      "intValue": 3
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "22C24B41DFDCDA67CC253E26B663A570"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179959000000",
+                "observedTimeUnixNano": "1797429179960000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "golden with cause"
+                },
+                "eventName": "emb-exception",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.exception"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_handling",
+                    "value": {
+                      "stringValue": "handled"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_cause",
+                    "value": {
+                      "stringValue": "present"
+                    }
+                  },
+                  {
+                    "key": "exception.type",
+                    "value": {
+                      "stringValue": "Error"
+                    }
+                  },
+                  {
+                    "key": "exception.name",
+                    "value": {
+                      "stringValue": "Error"
+                    }
+                  },
+                  {
+                    "key": "exception.message",
+                    "value": {
+                      "stringValue": "golden with cause"
+                    }
+                  },
+                  {
+                    "key": "exception.stacktrace",
+                    "value": {
+                      "stringValue": "@debugger eval code line 370 > eval:70:24\nevaluate@debugger eval code:372:16\n@debugger eval code:1:44\n@debugger eval code:1:62\n"
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_number",
+                    "value": {
+                      "intValue": 4
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "7D2011797BFECA4777041CB12BD1B69B"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179960000000",
+                "observedTimeUnixNano": "1797429179960000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "golden dom exception"
+                },
+                "eventName": "emb-exception",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.exception"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_handling",
+                    "value": {
+                      "stringValue": "handled"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_cause",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "exception.type",
+                    "value": {
+                      "stringValue": "DOMException"
+                    }
+                  },
+                  {
+                    "key": "exception.name",
+                    "value": {
+                      "stringValue": "AbortError"
+                    }
+                  },
+                  {
+                    "key": "exception.message",
+                    "value": {
+                      "stringValue": "golden dom exception"
+                    }
+                  },
+                  {
+                    "key": "exception.stacktrace",
+                    "value": {
+                      "stringValue": "@debugger eval code line 370 > eval:73:24\nevaluate@debugger eval code:372:16\n@debugger eval code:1:44\n@debugger eval code:1:62\n"
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_number",
+                    "value": {
+                      "intValue": 5
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "C1658C498F1A1138C7354747A3C1B099"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179960000000",
+                "observedTimeUnixNano": "1797429179961000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "{\"code\":42,\"reason\":\"golden\"}"
+                },
+                "eventName": "emb-exception",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.exception"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_handling",
+                    "value": {
+                      "stringValue": "handled"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_cause",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "exception.type",
+                    "value": {
+                      "stringValue": "Object"
+                    }
+                  },
+                  {
+                    "key": "exception.name",
+                    "value": {
+                      "stringValue": "Object"
+                    }
+                  },
+                  {
+                    "key": "exception.message",
+                    "value": {
+                      "stringValue": "{\"code\":42,\"reason\":\"golden\"}"
+                    }
+                  },
+                  {
+                    "key": "exception.stacktrace",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_number",
+                    "value": {
+                      "intValue": 6
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "0BFFFFBEC6AB008F13238256F52BA55C"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179961000000",
+                "observedTimeUnixNano": "1797429179961000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "[object Object]"
+                },
+                "eventName": "emb-exception",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.exception"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_handling",
+                    "value": {
+                      "stringValue": "handled"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_cause",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "exception.type",
+                    "value": {
+                      "stringValue": "Object"
+                    }
+                  },
+                  {
+                    "key": "exception.name",
+                    "value": {
+                      "stringValue": "Object"
+                    }
+                  },
+                  {
+                    "key": "exception.message",
+                    "value": {
+                      "stringValue": "[object Object]"
+                    }
+                  },
+                  {
+                    "key": "exception.stacktrace",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_number",
+                    "value": {
+                      "intValue": 7
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "0EC603DFCD04B40B4A54424E98DFEB2F"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179961000000",
+                "observedTimeUnixNano": "1797429179961000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "golden string exception"
+                },
+                "eventName": "emb-exception",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.exception"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_handling",
+                    "value": {
+                      "stringValue": "handled"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_cause",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "exception.type",
+                    "value": {
+                      "stringValue": "String"
+                    }
+                  },
+                  {
+                    "key": "exception.name",
+                    "value": {
+                      "stringValue": "String"
+                    }
+                  },
+                  {
+                    "key": "exception.message",
+                    "value": {
+                      "stringValue": "golden string exception"
+                    }
+                  },
+                  {
+                    "key": "exception.stacktrace",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_number",
+                    "value": {
+                      "intValue": 8
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "D05706B27F258A8836C7F5A65FD90784"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179961000000",
+                "observedTimeUnixNano": "1797429179962000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "42"
+                },
+                "eventName": "emb-exception",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.exception"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_handling",
+                    "value": {
+                      "stringValue": "handled"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_cause",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "exception.type",
+                    "value": {
+                      "stringValue": "Number"
+                    }
+                  },
+                  {
+                    "key": "exception.name",
+                    "value": {
+                      "stringValue": "Number"
+                    }
+                  },
+                  {
+                    "key": "exception.message",
+                    "value": {
+                      "stringValue": "42"
+                    }
+                  },
+                  {
+                    "key": "exception.stacktrace",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_number",
+                    "value": {
+                      "intValue": 9
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "20AF0227CFA38A73A459B47B0D179A96"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179961000000",
+                "observedTimeUnixNano": "1797429179962000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "null"
+                },
+                "eventName": "emb-exception",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.exception"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_handling",
+                    "value": {
+                      "stringValue": "handled"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_cause",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "exception.type",
+                    "value": {
+                      "stringValue": "object"
+                    }
+                  },
+                  {
+                    "key": "exception.name",
+                    "value": {
+                      "stringValue": "object"
+                    }
+                  },
+                  {
+                    "key": "exception.message",
+                    "value": {
+                      "stringValue": "null"
+                    }
+                  },
+                  {
+                    "key": "exception.stacktrace",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_number",
+                    "value": {
+                      "intValue": 10
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "0B30B35E3103DA714DFE3CA2EA66AC31"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179962000000",
+                "observedTimeUnixNano": "1797429179962000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "undefined"
+                },
+                "eventName": "emb-exception",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.exception"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_handling",
+                    "value": {
+                      "stringValue": "handled"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_cause",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "exception.type",
+                    "value": {
+                      "stringValue": "undefined"
+                    }
+                  },
+                  {
+                    "key": "exception.name",
+                    "value": {
+                      "stringValue": "undefined"
+                    }
+                  },
+                  {
+                    "key": "exception.message",
+                    "value": {
+                      "stringValue": "undefined"
+                    }
+                  },
+                  {
+                    "key": "exception.stacktrace",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_number",
+                    "value": {
+                      "intValue": 11
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "D87ECA3C54BAF4FA0F9D626BA357387A"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179963000000",
+                "observedTimeUnixNano": "1797429179964000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+                },
+                "eventName": "emb-exception",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.exception"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_handling",
+                    "value": {
+                      "stringValue": "handled"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_cause",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "exception.type",
+                    "value": {
+                      "stringValue": "Error"
+                    }
+                  },
+                  {
+                    "key": "exception.name",
+                    "value": {
+                      "stringValue": "Error"
+                    }
+                  },
+                  {
+                    "key": "exception.message",
+                    "value": {
+                      "stringValue": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+                    }
+                  },
+                  {
+                    "key": "exception.stacktrace",
+                    "value": {
+                      "stringValue": "@debugger eval code line 370 > eval:83:24\nevaluate@debugger eval code:372:16\n@debugger eval code:1:44\n@debugger eval code:1:62\n"
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_number",
+                    "value": {
+                      "intValue": 12
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "227061CBDFB5204300452722CC3B0604"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179966000000",
+                "observedTimeUnixNano": "1797429179966000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "golden exception attribute limits"
+                },
+                "eventName": "emb-exception",
+                "attributes": [
+                  {
+                    "key": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+                    "value": {
+                      "stringValue": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.00",
+                    "value": {
+                      "stringValue": "0"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.01",
+                    "value": {
+                      "stringValue": "1"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.02",
+                    "value": {
+                      "stringValue": "2"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.03",
+                    "value": {
+                      "stringValue": "3"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.04",
+                    "value": {
+                      "stringValue": "4"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.05",
+                    "value": {
+                      "stringValue": "5"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.06",
+                    "value": {
+                      "stringValue": "6"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.07",
+                    "value": {
+                      "stringValue": "7"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.08",
+                    "value": {
+                      "stringValue": "8"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.09",
+                    "value": {
+                      "stringValue": "9"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.10",
+                    "value": {
+                      "stringValue": "10"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.11",
+                    "value": {
+                      "stringValue": "11"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.12",
+                    "value": {
+                      "stringValue": "12"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.13",
+                    "value": {
+                      "stringValue": "13"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.14",
+                    "value": {
+                      "stringValue": "14"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.15",
+                    "value": {
+                      "stringValue": "15"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.16",
+                    "value": {
+                      "stringValue": "16"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.17",
+                    "value": {
+                      "stringValue": "17"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.18",
+                    "value": {
+                      "stringValue": "18"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.19",
+                    "value": {
+                      "stringValue": "19"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.20",
+                    "value": {
+                      "stringValue": "20"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.21",
+                    "value": {
+                      "stringValue": "21"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.22",
+                    "value": {
+                      "stringValue": "22"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.23",
+                    "value": {
+                      "stringValue": "23"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.24",
+                    "value": {
+                      "stringValue": "24"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.25",
+                    "value": {
+                      "stringValue": "25"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.26",
+                    "value": {
+                      "stringValue": "26"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.27",
+                    "value": {
+                      "stringValue": "27"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.28",
+                    "value": {
+                      "stringValue": "28"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.29",
+                    "value": {
+                      "stringValue": "29"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.30",
+                    "value": {
+                      "stringValue": "30"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.31",
+                    "value": {
+                      "stringValue": "31"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.32",
+                    "value": {
+                      "stringValue": "32"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.33",
+                    "value": {
+                      "stringValue": "33"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.34",
+                    "value": {
+                      "stringValue": "34"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.35",
+                    "value": {
+                      "stringValue": "35"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.36",
+                    "value": {
+                      "stringValue": "36"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.37",
+                    "value": {
+                      "stringValue": "37"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.38",
+                    "value": {
+                      "stringValue": "38"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.39",
+                    "value": {
+                      "stringValue": "39"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.40",
+                    "value": {
+                      "stringValue": "40"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.41",
+                    "value": {
+                      "stringValue": "41"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.42",
+                    "value": {
+                      "stringValue": "42"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.43",
+                    "value": {
+                      "stringValue": "43"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.44",
+                    "value": {
+                      "stringValue": "44"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.45",
+                    "value": {
+                      "stringValue": "45"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.46",
+                    "value": {
+                      "stringValue": "46"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.47",
+                    "value": {
+                      "stringValue": "47"
+                    }
+                  },
+                  {
+                    "key": "golden.attr.48",
+                    "value": {
+                      "stringValue": "48"
+                    }
+                  },
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.exception"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_handling",
+                    "value": {
+                      "stringValue": "handled"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_cause",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "exception.type",
+                    "value": {
+                      "stringValue": "Error"
+                    }
+                  },
+                  {
+                    "key": "exception.name",
+                    "value": {
+                      "stringValue": "Error"
+                    }
+                  },
+                  {
+                    "key": "exception.message",
+                    "value": {
+                      "stringValue": "golden exception attribute limits"
+                    }
+                  },
+                  {
+                    "key": "exception.stacktrace",
+                    "value": {
+                      "stringValue": "@debugger eval code line 370 > eval:84:24\nevaluate@debugger eval code:372:16\n@debugger eval code:1:44\n@debugger eval code:1:62\n"
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_number",
+                    "value": {
+                      "intValue": 13
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "1E6795760EAFEAA437E59F75DC6735A6"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179966000000",
+                "observedTimeUnixNano": "1797429179967000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "golden unhandled manual"
+                },
+                "eventName": "emb-exception",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.exception"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_handling",
+                    "value": {
+                      "stringValue": "unhandled"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_cause",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "exception.type",
+                    "value": {
+                      "stringValue": "Error"
+                    }
+                  },
+                  {
+                    "key": "exception.name",
+                    "value": {
+                      "stringValue": "Error"
+                    }
+                  },
+                  {
+                    "key": "exception.message",
+                    "value": {
+                      "stringValue": "golden unhandled manual"
+                    }
+                  },
+                  {
+                    "key": "exception.stacktrace",
+                    "value": {
+                      "stringValue": "@debugger eval code line 370 > eval:92:24\nevaluate@debugger eval code:372:16\n@debugger eval code:1:44\n@debugger eval code:1:62\n"
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_number",
+                    "value": {
+                      "intValue": 14
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "C9C4735987439389B5044715A73DEFE4"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179966000000",
+                "observedTimeUnixNano": "1797429179967000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "golden unhandled error"
+                },
+                "eventName": "emb-exception",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.exception"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_handling",
+                    "value": {
+                      "stringValue": "unhandled_error"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_cause",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "exception.type",
+                    "value": {
+                      "stringValue": "Error"
+                    }
+                  },
+                  {
+                    "key": "exception.name",
+                    "value": {
+                      "stringValue": "Error"
+                    }
+                  },
+                  {
+                    "key": "exception.message",
+                    "value": {
+                      "stringValue": "golden unhandled error"
+                    }
+                  },
+                  {
+                    "key": "exception.stacktrace",
+                    "value": {
+                      "stringValue": "@debugger eval code line 370 > eval:95:24\nevaluate@debugger eval code:372:16\n@debugger eval code:1:44\n@debugger eval code:1:62\n"
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_number",
+                    "value": {
+                      "intValue": 15
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "C953DE16677280E28435284C4786C627"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179967000000",
+                "observedTimeUnixNano": "1797429179967000000",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "body": {
+                  "stringValue": "golden unhandled rejection"
+                },
+                "eventName": "emb-exception",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.exception"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_handling",
+                    "value": {
+                      "stringValue": "unhandled_rejection"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_cause",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "exception.type",
+                    "value": {
+                      "stringValue": "Error"
+                    }
+                  },
+                  {
+                    "key": "exception.name",
+                    "value": {
+                      "stringValue": "Error"
+                    }
+                  },
+                  {
+                    "key": "exception.message",
+                    "value": {
+                      "stringValue": "golden unhandled rejection"
+                    }
+                  },
+                  {
+                    "key": "exception.stacktrace",
+                    "value": {
+                      "stringValue": "@debugger eval code line 370 > eval:99:24\nevaluate@debugger eval code:372:16\n@debugger eval code:1:44\n@debugger eval code:1:62\n"
+                    }
+                  },
+                  {
+                    "key": "emb.js_file_bundle_ids",
+                    "value": {
+                      "stringValue": "{\"@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:33\\n@http://localhost:3001/platforms/vite-7/golden/assets/golden-CcZ4WLqz.js:3:126\\n\":\"28b9327bc82caead50546a7ac204694b\"}"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "emb.exception_number",
+                    "value": {
+                      "intValue": 16
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "E2C5073B7ADE60A4BEE4B2B1FA1E3157"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "user.id",
+                    "value": {
+                      "stringValue": "golden-user"
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179967000000",
+                "observedTimeUnixNano": "1797429179967000000",
+                "severityNumber": 9,
+                "severityText": "INFO",
+                "body": {
+                  "stringValue": "golden after clear user"
+                },
+                "eventName": "emb-log",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.log"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "D7FC17736615E1638ACDBD9290B46DAB"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "timeUnixNano": "1797429179967000000",
+                "observedTimeUnixNano": "1797429179967000000",
+                "severityNumber": 9,
+                "severityText": "INFO",
+                "body": {
+                  "stringValue": "golden sentinel"
+                },
+                "eventName": "emb-log",
+                "attributes": [
+                  {
+                    "key": "emb.type",
+                    "value": {
+                      "stringValue": "sys.log"
+                    }
+                  },
+                  {
+                    "key": "emb.state",
+                    "value": {
+                      "stringValue": "foreground"
+                    }
+                  },
+                  {
+                    "key": "log.record.uid",
+                    "value": {
+                      "stringValue": "53483462EF5236641F992463D2C568F6"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_id",
+                    "value": {
+                      "stringValue": "0A9D2DCE98224CA06C0F78DA569DEECF"
+                    }
+                  },
+                  {
+                    "key": "emb.user_session_previous_id",
+                    "value": {
+                      "stringValue": ""
+                    }
+                  },
+                  {
+                    "key": "emb.session_part_id",
+                    "value": {
+                      "stringValue": "3BA5A4419F52A72DE94907C753EF876A"
+                    }
+                  },
+                  {
+                    "key": "browser.url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "url.full",
+                    "value": {
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "app.surface.id",
+                    "value": {
+                      "stringValue": "02E3D2130677489BDE05F5B1707B0911"
+                    }
+                  },
+                  {
+                    "key": "app.surface.label",
+                    "value": {
+                      "stringValue": "Vite 7 Golden"
+                    }
+                  },
+                  {
+                    "key": "emb.perf_clock_lag_ms",
+                    "value": {
+                      "intValue": 0
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]
