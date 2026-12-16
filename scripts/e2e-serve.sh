@@ -17,17 +17,19 @@ podman run -d \
   bash /workspace/scripts/test-integration-serve-startup.sh
 
 echo "Waiting for all servers to be ready (may take a few minutes on first run)..."
-if ! timeout 300 bash -c "
-  until podman logs \$1 2>&1 | grep -q 'All servers ready'; do
-    if ! podman ps -q --filter name=\$1 | grep -q .; then
-      echo 'Error: container exited unexpectedly' >&2
-      exit 1
-    fi
-    sleep 2
-  done
-" _ "${SERVE_CONTAINER}"; then
-  echo "Error: servers did not become ready within 5 minutes. Last 50 lines of logs:" >&2
-  podman logs --tail 50 "${SERVE_CONTAINER}" >&2
-  exit 124
-fi
+# macOS has no timeout command, so the deadline uses bash's SECONDS counter.
+READY_DEADLINE=$((SECONDS + 300))
+until podman logs "${SERVE_CONTAINER}" 2>&1 | grep -q 'All servers ready'; do
+  if ! podman ps -q --filter "name=${SERVE_CONTAINER}" | grep -q .; then
+    echo "Error: container exited unexpectedly. Last 50 lines of logs:" >&2
+    podman logs --tail 50 "${SERVE_CONTAINER}" >&2
+    exit 1
+  fi
+  if ((SECONDS >= READY_DEADLINE)); then
+    echo "Error: servers did not become ready within 5 minutes. Last 50 lines of logs:" >&2
+    podman logs --tail 50 "${SERVE_CONTAINER}" >&2
+    exit 124
+  fi
+  sleep 2
+done
 echo "Servers are up. Run tests with: npm run test:integration:test"
