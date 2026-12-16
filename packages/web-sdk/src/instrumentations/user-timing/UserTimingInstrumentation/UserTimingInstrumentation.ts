@@ -90,8 +90,9 @@ export class UserTimingInstrumentation extends EmbraceInstrumentationBase {
       }
     }
 
-    const key = `${location.href}::${entry.name}`;
-    // De-duplicate entries by name and page URL, only processing the first occurrence of each unique name on each page URL
+    // Only the first entry of each type, name and page URL is processed, so a
+    // mark and a measure that share a name are both captured.
+    const key = `${entry.entryType}::${location.href}::${entry.name}`;
     if (this._seenEntries.has(key)) {
       return;
     }
