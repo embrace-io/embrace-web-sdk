@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "check": "tsc",
-    "test": "npm run build --prefix ../.. && npm install && npx playwright install && npx playwright test"
+    "test": "node ../utils/require-container.ts && npm run build --prefix ../.. && npm install && npx playwright install && npx playwright test"
   },
   "dependencies": {
     "@embrace-io/web-cli": "file:../../packages/web-cli",
@@ -12,10 +12,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
-    "lighthouse": "13.6.0",
+    "lighthouse": "13.7.0",
     "playwright": "1.65.1"
-  },
-  "overrides": {
-    "@sentry/node": "file:./stubs/node"
   }
 }

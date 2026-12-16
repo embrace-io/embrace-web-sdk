@@ -1,0 +1,25 @@
+# Build context for the integration image (scripts/e2e-container-env.sh). The
+# image runs npm ci and every build itself, so host installs and outputs stay out.
+.git
+.claude
+.idea
+.vscode
+.playwright-mcp
+.tmp*
+docs
+**/.DS_Store
+**/.env
+**/.env.*
+!**/.env.template
+**/*.log
+**/*.tsbuildinfo
+**/node_modules
+**/.turbo
+**/.sonda
+**/.next
+**/dist
+**/dist-ssr
+**/build
+**/coverage
+**/test-results
+build-test-results

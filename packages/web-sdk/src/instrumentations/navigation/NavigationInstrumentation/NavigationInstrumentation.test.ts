@@ -31,6 +31,7 @@ import { NavigationInstrumentation } from './NavigationInstrumentation.ts';
 
 const { expect } = chai;
 
+// EmbraceExtendedSpan sets emb.perf_clock_lag_delta_ms on end, from two clocks, so its value varies by a millisecond.
 describe('NavigationInstrumentation', () => {
   let navigationInstrumentation: NavigationInstrumentation;
   let memoryExporter: InMemorySpanExporter;
@@ -113,6 +114,8 @@ describe('NavigationInstrumentation', () => {
       'app.surface.name': '/test/:id',
       'app.surface.id': pageId,
       'browser.url.full': window.location.href,
+      'emb.perf_clock_lag_delta_ms':
+        finishedSpans[0].attributes['emb.perf_clock_lag_delta_ms'],
     });
 
     expect(diagLogger.messages('debug')).to.deep.equal([

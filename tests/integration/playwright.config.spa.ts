@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { FIREFOX_PROJECT, GRACEFUL_SHUTDOWN } from './constants/test.ts';
+import '../utils/require-container.ts';
 
 export default defineConfig({
   timeout: 10 * 1000, // 10 seconds
