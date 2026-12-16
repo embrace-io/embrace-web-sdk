@@ -61,6 +61,30 @@ describe('EmbraceNetworkSpanProcessor', () => {
     });
   });
 
+  it('should add emb.type when the request got no response', () => {
+    tracer
+      .startSpan('network-request', {
+        attributes: {
+          'http.request.method': 'GET',
+          'url.full': 'https://example.com',
+          'error.type': 'error',
+        },
+      })
+      .end();
+
+    const finishedSpans = memoryExporter.getFinishedSpans();
+    expect(finishedSpans).to.have.lengthOf(1);
+    const networkRequest = finishedSpans[0];
+    expect(networkRequest.attributes).to.be.deep.equal({
+      'emb.type': 'perf.network_request',
+      'http.request.method': 'GET',
+      'url.full': 'https://example.com',
+      'error.type': 'error',
+      'emb.perf_clock_lag_delta_ms':
+        networkRequest.attributes['emb.perf_clock_lag_delta_ms'],
+    });
+  });
+
   it('should flag a request to an exporter endpoint as an Embrace export', () => {
     tracer
       .startSpan('network-request', {
