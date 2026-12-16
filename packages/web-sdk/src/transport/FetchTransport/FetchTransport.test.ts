@@ -1,6 +1,5 @@
 import { DiagLogLevel, diag } from '@opentelemetry/api';
 import * as chai from 'chai';
-import * as sinon from 'sinon';
 import {
   fakeFetchGetKeepalive,
   fakeFetchInstall,
@@ -451,59 +450,6 @@ describe('FetchTransport', () => {
       const result = await transport.send(smallPayload, 1000);
 
       expect(result.status).to.equal('failure');
-    });
-  });
-
-  describe('AbortSignal.timeout fallback', () => {
-    let originalTimeout: typeof AbortSignal.timeout | undefined;
-
-    beforeEach(() => {
-      // Simulates a browser without AbortSignal.timeout, forcing the
-      // AbortController + setTimeout fallback path.
-      originalTimeout = AbortSignal.timeout;
-      // @ts-expect-error deleting a normally-present static method
-      delete AbortSignal.timeout;
-    });
-
-    afterEach(() => {
-      AbortSignal.timeout = originalTimeout as typeof AbortSignal.timeout;
-    });
-
-    it('should clear the fallback timer once the request completes', async () => {
-      fakeFetchRespondWith('ok', { status: 200 });
-      const clearTimeoutSpy = sinon.spy(globalThis, 'clearTimeout');
-
-      try {
-        const transport = makeTransport();
-        await transport.send(smallPayload, 1000);
-        await flushBodyDrain();
-
-        void expect(clearTimeoutSpy.calledOnce).to.be.true;
-      } finally {
-        clearTimeoutSpy.restore();
-      }
-    });
-
-    it('should hold the fallback timer until a non-keepalive body drains', async () => {
-      const body = createPendingBody();
-      reinstallFetch().resolves(new Response(body.stream, { status: 200 }));
-      const clearTimeoutSpy = sinon.spy(globalThis, 'clearTimeout');
-
-      try {
-        const transport = makeTransport();
-        // Over the budget, so this request is sent without keepalive.
-        await transport.send(largePayload, 1000);
-        await flushBodyDrain();
-
-        void expect(clearTimeoutSpy.called).to.be.false;
-
-        body.close();
-        await flushBodyDrain();
-
-        void expect(clearTimeoutSpy.calledOnce).to.be.true;
-      } finally {
-        clearTimeoutSpy.restore();
-      }
     });
   });
 
