@@ -33,4 +33,7 @@ export { setupTestDiagLogger } from './setupTestDiagLogger.ts';
 export { setupTestLogExporter } from './setupTestLogExporter.ts';
 export { setupTestStorage } from './setupTestStorage.ts';
 export { setupTestTraceExporter } from './setupTestTraceExporter.ts';
-export { setupTestWebVitalListeners } from './setupTestWebVitalListeners.ts';
+export {
+  installTestWebVitalListeners,
+  restoreTestWebVitalListeners,
+} from './setupTestWebVitalListeners.ts';

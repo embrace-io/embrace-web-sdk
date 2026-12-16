@@ -29,8 +29,8 @@ import {
   testGolden as test,
 } from '../../utils/index.ts';
 
-const FETCH_SCOPE = '@opentelemetry/instrumentation-fetch';
-const XHR_SCOPE = '@opentelemetry/instrumentation-xml-http-request';
+const FETCH_SCOPE = '@opentelemetry/browser-instrumentation/fetch';
+const XHR_SCOPE = '@opentelemetry/browser-instrumentation/xhr';
 const DOCUMENT_LOAD_SCOPE = 'DocumentLoadInstrumentation';
 const SERVER_TIMING_SCOPE = 'ServerTimingInstrumentation';
 const USER_TIMING_SCOPE = 'UserTimingInstrumentation';
@@ -314,7 +314,7 @@ test.describe('Vite 7 golden page: network requests', () => {
     );
   });
 
-  test('normalizes request methods, redacts URLs and takes the server address after a redirect', async ({
+  test('normalizes request methods, redacts URLs and takes the server address from the requested URL of a redirect', async ({
     page,
     requests,
     openGoldenPage,

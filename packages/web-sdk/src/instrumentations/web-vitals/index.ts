@@ -1,5 +1,5 @@
 export {
   type WebVitalOnReport,
   WebVitalsInstrumentation,
-  type WebVitalsInstrumentationConfig,
+  type WebVitalsInstrumentationArgs,
 } from './WebVitalsInstrumentation/index.ts';

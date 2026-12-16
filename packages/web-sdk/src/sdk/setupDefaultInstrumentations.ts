@@ -1,7 +1,8 @@
 import type { Instrumentation } from '@opentelemetry/browser-api';
-import type { Instrumentation as OTelJSInstrumentation } from '@opentelemetry/instrumentation';
-import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
-import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request';
+import type { FetchInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/fetch';
+import { FetchInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/fetch';
+import type { XhrInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/xhr';
+import { XhrInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/xhr';
 import {
   ClicksInstrumentation,
   DOMStateInstrumentation,
@@ -21,110 +22,83 @@ import {
 } from '../instrumentations/index.ts';
 import type {
   DefaultInstrumentationConfig,
-  SetupDefaultInstrumentationsArgs,
+  DefaultInstrumentationEntry,
+  NetworkInstrumentationConfig,
 } from './types.ts';
 
 export const setupDefaultInstrumentations = (
   config: DefaultInstrumentationConfig = {},
-  { signalBuffer }: SetupDefaultInstrumentationsArgs,
-): Array<Instrumentation | OTelJSInstrumentation> => {
-  const instrumentations: Array<Instrumentation | OTelJSInstrumentation> = [];
-
-  if (!config.omit?.has('exception')) {
-    instrumentations.push(new GlobalExceptionInstrumentation());
-  }
-
-  if (!config.omit?.has('click')) {
-    instrumentations.push(new ClicksInstrumentation(config['click']));
-  }
-
-  if (!config.omit?.has('rage-click')) {
-    instrumentations.push(new RageClickInstrumentation());
-  }
-
-  if (!config.omit?.has('max-scroll-depth')) {
-    instrumentations.push(new MaxScrollDepthInstrumentation());
-  }
-
-  if (!config.omit?.has('first-interaction')) {
-    instrumentations.push(new FirstInteractionInstrumentation());
-  }
-
-  if (!config.omit?.has('web-vital')) {
-    instrumentations.push(new WebVitalsInstrumentation(config['web-vital']));
-  }
-
-  if (!config.omit?.has('loaf')) {
-    instrumentations.push(new LoafInstrumentation());
-  }
-
-  if (!config.omit?.has('user-timing')) {
-    instrumentations.push(new UserTimingInstrumentation(config['user-timing']));
-  }
-
-  if (!config.omit?.has('element-timing')) {
-    instrumentations.push(new ElementTimingInstrumentation());
-  }
-
-  if (!config.omit?.has('soft-navigation-performance')) {
-    instrumentations.push(
-      new SoftNavigationPerformanceInstrumentation({
-        signalBuffer,
-        ...config['soft-navigation-performance'],
-      }),
-    );
-  }
-
-  if (!config.omit?.has('document-load')) {
-    instrumentations.push(
+): Instrumentation[] => {
+  // Built before filtering: a constructor only stores config, so one whose
+  // entry has enabled: false is built and left out without patching or
+  // listening.
+  const instrumentations: Array<
+    [DefaultInstrumentationEntry | undefined, Instrumentation]
+  > = [
+    [config.exception, new GlobalExceptionInstrumentation()],
+    [config['click'], new ClicksInstrumentation(config['click'])],
+    [config['rage-click'], new RageClickInstrumentation()],
+    [config['max-scroll-depth'], new MaxScrollDepthInstrumentation()],
+    [config['first-interaction'], new FirstInteractionInstrumentation()],
+    [config['web-vital'], new WebVitalsInstrumentation(config['web-vital'])],
+    [config.loaf, new LoafInstrumentation()],
+    [
+      config['user-timing'],
+      new UserTimingInstrumentation(config['user-timing']),
+    ],
+    [config['element-timing'], new ElementTimingInstrumentation()],
+    [
+      config['soft-navigation-performance'],
+      new SoftNavigationPerformanceInstrumentation(),
+    ],
+    [
+      config['document-load'],
       new DocumentLoadInstrumentation(config['document-load']),
-    );
-  }
+    ],
+    [config['dom-state'], new DOMStateInstrumentation()],
+    [config['navigation'], new NavigationInstrumentation(config['navigation'])],
+    [config['server-timing'], new ServerTimingInstrumentation()],
+    [
+      config.fetch,
+      new FetchInstrumentation(
+        networkInstrumentationConfig(config.network, config.fetch),
+      ),
+    ],
+    [
+      config.xhr,
+      new XhrInstrumentation(
+        networkInstrumentationConfig(config.network, config.xhr),
+      ),
+    ],
+    [config['empty-root'], new EmptyRootInstrumentation(config['empty-root'])],
+  ];
 
-  if (!config.omit?.has('dom-state')) {
-    instrumentations.push(new DOMStateInstrumentation());
-  }
+  return instrumentations
+    .filter(([entry]) => entry?.enabled !== false)
+    .map(([, instrumentation]) => instrumentation);
+};
 
-  instrumentations.push(new NavigationInstrumentation(config['navigation']));
+const toList = <T>(value: T | T[] | null | undefined): T[] =>
+  value === undefined || value === null
+    ? []
+    : Array.isArray(value)
+      ? value
+      : [value];
 
-  if (!config.omit?.has('server-timing')) {
-    instrumentations.push(new ServerTimingInstrumentation());
-  }
-
-  // Upstream patches fetch and XHR in the constructor unless enabled is false; initSDK enables them once the providers exist.
-  // Upstream enable() never sets config.enabled, so it reads false for their lifetime.
-  if (!config.omit?.has('@opentelemetry/instrumentation-fetch')) {
-    instrumentations.push(
-      new FetchInstrumentation({
-        ...config['@opentelemetry/instrumentation-fetch'],
-        enabled: false,
-        ignoreUrls: [
-          ...(config['network']?.ignoreUrls ?? []),
-          ...(config['@opentelemetry/instrumentation-fetch']?.ignoreUrls ?? []),
-        ],
-      }),
-    );
-  }
-
-  if (!config.omit?.has('@opentelemetry/instrumentation-xml-http-request')) {
-    instrumentations.push(
-      new XMLHttpRequestInstrumentation({
-        ...config['@opentelemetry/instrumentation-xml-http-request'],
-        enabled: false,
-        ignoreUrls: [
-          ...(config['network']?.ignoreUrls ?? []),
-          ...(config['@opentelemetry/instrumentation-xml-http-request']
-            ?.ignoreUrls ?? []),
-        ],
-      }),
-    );
-  }
-
-  if (config['empty-root']) {
-    instrumentations.push(
-      new EmptyRootInstrumentation({ ...config['empty-root'] }),
-    );
-  }
-
-  return instrumentations;
+// The option types are lists, but a JavaScript caller can pass one string or
+// RegExp, and the instrumentations iterate both options with for...of: a single
+// string matches nothing and a single RegExp throws.
+export const networkInstrumentationConfig = <
+  Config extends FetchInstrumentationConfig | XhrInstrumentationConfig,
+>(
+  network: DefaultInstrumentationConfig['network'],
+  entry?: NetworkInstrumentationConfig<Config>,
+): Config => {
+  const { enabled, ignoreUrls, propagateTraceHeaderCorsUrls, ...options } =
+    entry ?? ({} as NetworkInstrumentationConfig<Config>);
+  return {
+    ...options,
+    ignoreUrls: [...toList(network?.ignoreUrls), ...toList(ignoreUrls)],
+    propagateTraceHeaderCorsUrls: toList(propagateTraceHeaderCorsUrls),
+  } as Config;
 };

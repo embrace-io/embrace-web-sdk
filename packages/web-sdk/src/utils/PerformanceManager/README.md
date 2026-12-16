@@ -165,9 +165,9 @@ which handles both:
 - **Epoch numbers, `Date`s and `HrTime`s** are kept as given.
 
 Spans default to `Date.now()` rather than `getNow()` because their other end is
-usually `Date.now()`: OTel's default end once a start is given, and the explicit
-end of the fetch and XHR instrumentations. A `getNow()` start would put the
-drift between the two clocks into the duration.
+usually `Date.now()`: OTel's default end once a start is given, which is how the
+fetch and XHR spans end. A `getNow()` start would put the drift between the two
+clocks into the duration.
 
 ### Logs
 
@@ -423,7 +423,7 @@ concept for a one-time page-load report.
 | `firstPaint` / `firstContentfulPaint` span events                             | paint entry `startTime`           | `offsetToAbsoluteTime`            |
 | network span events (`domainLookupStart`, `connectStart`, `responseStart`, …) | navigation/resource timing fields | `offsetToAbsoluteTime`, see below |
 
-The document-load `addSpanNetworkEvent(s)` helpers check for zero on the _raw_
+The `addSpanNetworkEvent(s)` helpers in `utils/addSpanNetworkEvents.ts` check for zero on the _raw_
 offset before converting: `0` means the mark did not happen or is hidden (e.g.
 `unloadEventStart` with no prior document, or network marks on opaque
 cross-origin resources), and converting it first would fabricate an event at
@@ -436,6 +436,22 @@ them. A number at or below `performance.now()` is anchored to `Date.now()` as of
 the span's creation (see `EmbraceTracerProvider` below). Span start and end are
 converted explicitly and never get that anchoring, so raw-offset events would
 drift out of their own span's bounds.
+
+#### Fetch and XHR
+
+The stock `FetchInstrumentation` and `XhrInstrumentation` pass no start or end
+time, so their spans start at the SDK's `Date.now()` default and end at OTel's.
+`EmbraceNetworkSpanProcessor` adds the request's resource timing marks as span
+events. Like an offset passed to `EmbraceExtendedSpan`, each mark is anchored
+to the wall clock as of the span's start, which keeps the events within the
+span's `Date.now()` bounds; `offsetToAbsoluteTime`, with the entry's
+`startTime` as `entryStart`, is used instead when the two differ by more than
+the drift threshold.
+
+| Telemetry field             | Source                 | Method                                                    |
+| --------------------------- | ---------------------- | --------------------------------------------------------- |
+| span start and end          | none                   | `Date.now()` defaults                                     |
+| resource timing span events | resource timing fields | anchored to the span's start, else `offsetToAbsoluteTime` |
 
 ### Instrumentations outside both frames
 

@@ -253,12 +253,14 @@ initSDK({
   appID: 'YOUR_EMBRACE_APP_ID',
   appVersion: 'YOUR_APP_VERSION',
   defaultInstrumentationConfig: {
-    omit: new Set(['@opentelemetry/instrumentation-fetch']),
+    fetch: { enabled: false },
+    'web-vital': { reportSoftNavs: false },
   },
 });
 ```
 
-View the type definition for `defaultInstrumentationConfig` to see the full set of configuration options.
+Every instrumentation entry accepts `enabled: false`, which leaves that instrumentation out. View the type
+definition for `defaultInstrumentationConfig` to see the full set of configuration options.
 
 For more advanced customization you can also include additional instrumentations. Each one must be an OpenTelemetry
 Browser instrumentation that extends `InstrumentationBase` from
@@ -277,7 +279,10 @@ initSDK({
 ```
 
 `initSDK` skips an instrumentation built on `@opentelemetry/instrumentation` and logs an error. It does not change the
-instrumentation, which enables itself when constructed and reports through the global providers.
+instrumentation, which enables itself when constructed and reports through the global providers. The default fetch and
+XHR instrumentations are the ones from
+[`@opentelemetry/browser-instrumentation`](https://www.npmjs.com/package/@opentelemetry/browser-instrumentation),
+configured through the `fetch` and `xhr` entries of `defaultInstrumentationConfig`.
 
 ## Custom exporters
 
@@ -332,6 +337,8 @@ initSDK({
 
 We recommend you include our SDK as a regular npm dependency (see [Quick Start](#quick-start)). If you prefer to include
 the SDK as a code snippet from CDN, you can do so by adding the following script tag to your generated HTML file:
+
+Upgrading from 2.x? Start with the [TL;DR for CDN apps](./UPGRADING.md#tldr-for-cdn-apps) in the upgrade guide: without TypeScript, nothing reports a removed or renamed option.
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/@embrace-io/web-sdk" crossorigin="anonymous"></script>
@@ -468,13 +475,13 @@ initSDK({
   appID: 'YOUR_EMBRACE_APP_ID',
   appVersion: 'YOUR_APP_VERSION',
   defaultInstrumentationConfig: {
-    '@opentelemetry/instrumentation-fetch': {
+    fetch: {
       propagateTraceHeaderCorsUrls: [
         /example\.com/, // propagates for any CORS requests with URLs that match the regex
         'https://www.example.com/foo', // propagates for CORS requests to URLs that exactly match the string
       ],
     },
-    '@opentelemetry/instrumentation-xml-http-request': {
+    xhr: {
       propagateTraceHeaderCorsUrls: [
         /example\.com/, // propagates for any CORS requests with URLs that match the regex
         'https://www.example.com/foo', // propagates for CORS requests to URLs that exactly match the string
@@ -501,12 +508,10 @@ initSDK({
   registerGlobally: false,
   // 2. Providing a custom propagator
   propagator: myCustomPropagator,
-  // 3. Omitting both network instrumentations
+  // 3. Turning both network instrumentations off
   defaultInstrumentationConfig: {
-    omit: new Set([
-      '@opentelemetry/instrumentation-fetch',
-      '@opentelemetry/instrumentation-xml-http-request',
-    ]),
+    fetch: { enabled: false },
+    xhr: { enabled: false },
   },
 });
 ```

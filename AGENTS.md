@@ -47,7 +47,7 @@ api-*/          Public APIs with no-op defaults (traces, logs, sessions, users, 
 managers/       Concrete implementations (EmbraceTraceManager, EmbraceLogManager, etc.)
 processors/     Span/Log processing chain (scrubbing, batching, session correlation)
 exporters/      OTLP serialization for Embrace backend
-instrumentations/  Auto-capture plugins (web-vitals, clicks, rage-click, navigation, exceptions, etc.); fetch/XHR use upstream OTel instrumentations
+instrumentations/  Auto-capture plugins (web-vitals, clicks, rage-click, navigation, exceptions, etc.); fetch and XHR come from `@opentelemetry/browser-instrumentation`
 sdk/            Entry point (initSDK) and configuration
 semconv/        Attribute constants weaver generates from the embrace-semconv registry; never hand-edit, run `make generate` in `packages/web-sdk/semconv/`
 transport/      HTTP transport with retry logic
