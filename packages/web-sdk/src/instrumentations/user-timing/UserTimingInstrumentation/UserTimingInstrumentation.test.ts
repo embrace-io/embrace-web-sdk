@@ -358,6 +358,46 @@ describe('UserTimingInstrumentation', () => {
     instrumentation.disable();
   });
 
+  it('should capture a mark and a later measure with the same name', () => {
+    const instrumentation = new UserTimingInstrumentation();
+    instrumentation.enable({ perf });
+
+    triggerMarkEntries([makeMark({ name: 'checkout' })]);
+    triggerMeasureEntries([makeMeasure({ name: 'checkout' })]);
+
+    expect(memoryExporter.getFinishedLogRecords()).to.have.length(1);
+    expect(spanExporter.getFinishedSpans()).to.have.length(1);
+
+    instrumentation.disable();
+  });
+
+  it('should capture a measure and a later mark with the same name', () => {
+    const instrumentation = new UserTimingInstrumentation();
+    instrumentation.enable({ perf });
+
+    triggerMeasureEntries([makeMeasure({ name: 'checkout' })]);
+    triggerMarkEntries([makeMark({ name: 'checkout' })]);
+
+    expect(memoryExporter.getFinishedLogRecords()).to.have.length(1);
+    expect(spanExporter.getFinishedSpans()).to.have.length(1);
+
+    instrumentation.disable();
+  });
+
+  it('should deduplicate measures with the same name on the same URL', () => {
+    const instrumentation = new UserTimingInstrumentation();
+    instrumentation.enable({ perf });
+
+    triggerMeasureEntries([
+      makeMeasure({ name: 'checkout' }),
+      makeMeasure({ name: 'checkout' }),
+    ]);
+
+    expect(spanExporter.getFinishedSpans()).to.have.length(1);
+
+    instrumentation.disable();
+  });
+
   it('should allow the same name after URL changes', () => {
     const instrumentation = new UserTimingInstrumentation();
     instrumentation.enable({ perf });
