@@ -582,7 +582,7 @@ describe('EmbraceLogManager', () => {
     expect(log.severityNumber).to.be.equal(SeverityNumber.ERROR);
     expect(log.severityText).to.be.equal('ERROR');
     void expect(hrTimeToMilliseconds(log.hrTime)).to.be.lessThanOrEqual(
-      Date.now(),
+      perf.getNow(),
     );
 
     expect(log.attributes).to.have.property(KEY_EMB_TYPE, 'sys.exception');
@@ -614,7 +614,7 @@ describe('EmbraceLogManager', () => {
     expect(log.severityNumber).to.be.equal(SeverityNumber.ERROR);
     expect(log.severityText).to.be.equal('ERROR');
     void expect(hrTimeToMilliseconds(log.hrTime)).to.be.lessThanOrEqual(
-      Date.now(),
+      perf.getNow(),
     );
 
     expect(log.attributes).to.have.property(KEY_EMB_TYPE, 'sys.exception');

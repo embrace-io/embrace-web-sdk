@@ -204,6 +204,20 @@ const getLastSessionExportedSpans = async (
   return otherScopeSpan?.spans ?? [];
 };
 
+// Spies on the listeners initSDK adds to window and document, which a failed
+// start must not leave behind.
+const spyOnPageListeners = () => {
+  const windowSpy = sinon.spy(window, 'addEventListener');
+  const documentSpy = sinon.spy(document, 'addEventListener');
+  return {
+    added: () => windowSpy.called || documentSpy.called,
+    restore: () => {
+      windowSpy.restore();
+      documentSpy.restore();
+    },
+  };
+};
+
 describe('initSDK', () => {
   let spanExporter: InMemorySpanExporter;
   let logExporter: InMemoryLogRecordExporter;
@@ -227,16 +241,23 @@ describe('initSDK', () => {
     fakeFetchRestore();
   });
 
-  it('should require an appID when not setting custom exporters', () => {
+  it('should require an appID when not setting custom exporters, and add no page listeners', () => {
     const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
-    // @ts-expect-error need to bypass type checking to test this invalid configuration
-    const result = initSDK({ diagLogger });
-    void expect(result).to.be.false;
+    const pageListeners = spyOnPageListeners();
 
-    expect(diagLogger.messages('error')).to.have.lengthOf(1);
-    expect(diagLogger.messages('error')[0]).to.equal(
-      'failed to initialize the SDK: when appID is omitted, at least one logExporter or spanExporter must be set',
-    );
+    try {
+      // @ts-expect-error need to bypass type checking to test this invalid configuration
+      const result = initSDK({ diagLogger });
+      void expect(result).to.be.false;
+
+      expect(diagLogger.messages('error')).to.have.lengthOf(1);
+      expect(diagLogger.messages('error')[0]).to.equal(
+        'failed to initialize the SDK: when appID is omitted, at least one logExporter or spanExporter must be set',
+      );
+      void expect(pageListeners.added()).to.be.false;
+    } finally {
+      pageListeners.restore();
+    }
   });
 
   describe('appVersion validation', () => {
@@ -1051,6 +1072,7 @@ describe('initSDK', () => {
 
   it('should not initialize on restricted protocols', () => {
     const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
+    const pageListeners = spyOnPageListeners();
     const result = initSDK({
       appID: 'app12',
       diagLogger,
@@ -1058,7 +1080,9 @@ describe('initSDK', () => {
       // rely on the fact that it runs under http:
       restrictedProtocols: new Set(['http:']),
     });
+    pageListeners.restore();
     void expect(result).to.be.false;
+    void expect(pageListeners.added()).to.be.false;
 
     expect(diagLogger.messages('error')).to.have.lengthOf(1);
     expect(diagLogger.messages('error')[0]).to.equal(
@@ -1221,7 +1245,6 @@ describe('initSDK', () => {
             value: { stringValue: window.navigator.userAgent },
           },
         ],
-        droppedAttributesCount: 0,
       });
 
       void expect(resourceSpan['scopeSpans']).not.to.be.undefined;
@@ -1924,6 +1947,7 @@ describe('initSDK', () => {
       };
 
       const diagLogger = setupTestDiagLogger({ namespace: 'embrace-sdk' });
+      const pageListeners = spyOnPageListeners();
       const result = initSDK({
         appID: 'abc12',
         diagLogger,
@@ -1932,7 +1956,9 @@ describe('initSDK', () => {
         logExporters: [logExporter],
         spanExporters: [spanExporter],
       });
+      pageListeners.restore();
       void expect(result).to.be.false;
+      void expect(pageListeners.added()).to.be.false;
       expect(diagLogger.messages('debug')).to.be.deep.equal([
         'No existing app instance ID found in session storage, creating a new one',
         'SDK is disabled, skipping initialization.',

@@ -68,10 +68,12 @@ describe('EmbraceTraceExporter', () => {
     expect((headers as Record<string, string>)['X-EM-DID']).to.equal(
       mockUserID,
     );
-    // Browser engines emit gzip streams that differ by a byte for the same input.
+    // Each browser engine's gzip output for this input has a different length:
+    // WebKit 224, Chromium 228, Firefox 230.
     expect((headers as Record<string, string>)['Content-Length']).to.be.oneOf([
-      '268',
-      '269',
+      '224',
+      '228',
+      '230',
     ]);
     expect(fakeFetchGetUrl()).to.equal(
       'https://a-testAppID.data.emb-api.com/v2/spans',
@@ -84,7 +86,6 @@ describe('EmbraceTraceExporter', () => {
         {
           resource: {
             attributes: [],
-            droppedAttributesCount: 0,
           },
           scopeSpans: [
             {
@@ -108,14 +109,9 @@ describe('EmbraceTraceExporter', () => {
                       },
                     },
                   ],
-                  droppedAttributesCount: 0,
-                  events: [],
-                  droppedEventsCount: 0,
                   status: {
                     code: 1,
                   },
-                  links: [],
-                  droppedLinksCount: 0,
                   flags: 257,
                 },
               ],

@@ -130,35 +130,13 @@ export class FetchTransport implements IExporterTransport {
       ...this._config.headers,
     };
 
-    // Use AbortSignal.timeout if available, otherwise fallback to AbortController
-    // https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static
-    let signal: AbortSignal;
-    let timeoutId: ReturnType<typeof setTimeout> | undefined;
-
-    if ('timeout' in AbortSignal) {
-      // ok to ignore because there is a guard
-      // eslint-disable-next-line baseline-js/use-baseline
-      signal = AbortSignal.timeout(timeoutMillis);
-    } else {
-      const controller = new AbortController();
-      signal = controller.signal;
-      timeoutId = setTimeout(() => {
-        controller.abort(new DOMException('TimeoutError', 'TimeoutError'));
-      }, timeoutMillis);
-    }
+    const signal = AbortSignal.timeout(timeoutMillis);
 
     let keepalive = false;
     let reservedBytes = 0;
 
-    const clearTimeoutIfSet = () => {
-      if (timeoutId !== undefined) {
-        clearTimeout(timeoutId);
-      }
-    };
-
     // The quota frees only once the body drains, so the drain releases it.
     const releaseKeepalive = () => {
-      clearTimeoutIfSet();
       inflightKeepaliveBytes -= reservedBytes;
       inflightKeepaliveCount--;
     };
@@ -210,9 +188,9 @@ export class FetchTransport implements IExporterTransport {
       // Set once the promise exists so an earlier throw still reaches the
       // cleanup in `finally`.
       drainOwnsCleanup = true;
-      // Trailing the drain keeps the abort signal armed, so a stalled body can
-      // hold neither the budget nor the timer forever.
-      void drained.finally(keepalive ? releaseKeepalive : clearTimeoutIfSet);
+      if (keepalive) {
+        void drained.finally(releaseKeepalive);
+      }
 
       if (response.ok) {
         return { status: 'success' };
@@ -246,12 +224,8 @@ export class FetchTransport implements IExporterTransport {
     } finally {
       // Only the paths that threw before a response reach this: once the drain
       // exists it does the cleanup.
-      if (!drainOwnsCleanup) {
-        if (keepalive) {
-          releaseKeepalive();
-        } else {
-          clearTimeoutIfSet();
-        }
+      if (!drainOwnsCleanup && keepalive) {
+        releaseKeepalive();
       }
     }
   }

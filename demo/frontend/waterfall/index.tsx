@@ -2,7 +2,9 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/index.css';
-import { log } from '@embrace-io/web-sdk';
+import './waterfall.css';
+import { log, trace } from '@embrace-io/web-sdk';
+import { context, SpanStatusCode } from '@opentelemetry/api';
 import { Layout } from '../src/Layout.tsx';
 import { NavPage } from '../src/NavPage.tsx';
 import { setupSDK } from '../src/otel-base.ts';
@@ -20,6 +22,39 @@ const emitLog = (severity: 'info' | 'warning' | 'error') => {
   });
 };
 
+// A parent span with attributes and events, an errored child under it, and an
+// exception log: enough variety to fill every section of the details panel.
+let customSpanCount = 0;
+const emitRichSpan = () => {
+  customSpanCount++;
+  const parent = trace.startSpan('demo-work', {
+    attributes: {
+      'demo.iteration': customSpanCount,
+      'demo.tags': ['waterfall', 'demo'],
+      'demo.flag': true,
+    },
+  });
+  parent.addEvent('work-started', { step: 1 });
+  const child = trace.startSpan(
+    'demo-step',
+    { attributes: { 'demo.step': 'validate' } },
+    trace.setSpan(context.active(), parent),
+  );
+  child.setStatus({ code: SpanStatusCode.ERROR, message: 'validation failed' });
+  child.recordException(new Error('demo validation failed'));
+  setTimeout(() => {
+    child.end();
+    parent.addEvent('work-finished', { step: 2, 'demo.ok': false });
+    parent.end();
+  }, 120);
+};
+
+const emitException = () => {
+  log.getLogManager().logException(new Error('Waterfall demo exception'), {
+    attributes: { source: 'waterfall-demo' },
+  });
+};
+
 type Route = 'home' | 'a' | 'b';
 
 const PAGES: Record<
@@ -30,7 +65,7 @@ const PAGES: Record<
     path: 'waterfall/',
     title: 'Home',
     description:
-      'Click a nav button to soft-navigate (history.pushState), or emit a log, and watch both appear on the waterfall below. Click a span to zoom in.',
+      'Click a nav button to soft-navigate (history.pushState), or emit a log, and watch both appear on the waterfall below. Click a span or log for its attributes and events, double-click a span to zoom.',
   },
   a: {
     path: 'waterfall/a',
@@ -89,6 +124,12 @@ const App = () => {
           </button>
           <button type="button" onClick={() => emitLog('error')}>
             Emit error log
+          </button>
+          <button type="button" onClick={emitRichSpan}>
+            Record span with events
+          </button>
+          <button type="button" onClick={emitException}>
+            Log exception
           </button>
         </div>
       </NavPage>

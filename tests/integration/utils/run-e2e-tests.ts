@@ -1,6 +1,7 @@
+import type { ILogRecord } from '../types.ts';
 import testWithMockApi, {
   expect as extendedMockApiTestExpect,
-  logRecordsOf,
+  logsThrough,
 } from './test-with-mock-api.ts';
 
 const EXPECTED_SPAN_ENDED_TEXT =
@@ -14,6 +15,12 @@ const MAX_SCROLL_DEPTH_EVENT_NAME = 'max-scroll-depth';
 const WEB_VITAL_NAME_ATTRIBUTE_KEY = 'browser.web_vital.name';
 const LCP_WEB_VITAL_NAME = 'lcp';
 const FIRST_INTERACTION_EVENT_NAME = 'first-interaction';
+
+const isMaxScrollDepth = (record: ILogRecord) =>
+  record.eventName === MAX_SCROLL_DEPTH_EVENT_NAME;
+
+const isManualLog = (record: ILogRecord) =>
+  record.body?.stringValue === TEST_LOG_MESSAGE;
 
 type E2ETestFixture = {
   waitUntilSpanLogged: () => Promise<void>;
@@ -147,6 +154,7 @@ const runE2ETests = ({
       async ({
         requests,
         waitForOTelRequestMatching,
+        waitForLogRecordMatching,
         navigateAndWaitUntilReady,
         page,
         browserName,
@@ -158,35 +166,29 @@ const runE2ETests = ({
         // Web vitals log requests may arrive first, so waiting for any OTel
         // request is not sufficient.
         await waitForOTelRequestMatching(/\/v2\/spans/);
-
-        // Give a short window for the concurrent log request (sent alongside the
-        // span flush) to finish being parsed from the gzip buffer.
-        if (!requests.find((req) => req.url.endsWith('/logs'))) {
-          await new Promise((resolve) => setTimeout(resolve, 500));
-        }
-
-        const sessionRequest = requests.find((req) =>
-          req.url.endsWith('/spans'),
+        await waitForLogRecordMatching(
+          'the part-end max-scroll-depth record',
+          isMaxScrollDepth,
         );
-        // Web vitals may have flushed a log request before session end; use the
-        // last log request which corresponds to the session end flush.
-        const logRequest = requests.find((req) => req.url.endsWith('/logs'));
+
+        // Non-session-part spans are held until the part ends, so the part end
+        // accounts for every span request in the run.
+        const sessionRequests = requests.filter((request) =>
+          request.url.endsWith('/spans'),
+        );
+        testE2E.expect(sessionRequests).toHaveLength(1);
 
         if (goldenFiles) {
-          if (!sessionRequest) {
-            throw new Error('Session request was not sent to the API');
-          }
-
-          if (!logRequest) {
-            throw new Error('Log request was not sent to the API');
-          }
-
-          extendedMockApiTestExpect(sessionRequest).toMatchGoldenFile(
+          extendedMockApiTestExpect(sessionRequests[0]).toMatchGoldenFile(
             `${browserName}-${codifiedName}-session.json`,
           );
-          extendedMockApiTestExpect(logRequest).toMatchGoldenFile(
-            `${browserName}-${codifiedName}-log.json`,
-          );
+          extendedMockApiTestExpect(
+            logsThrough(
+              requests,
+              'the part-end max-scroll-depth record',
+              isMaxScrollDepth,
+            ),
+          ).toMatchGoldenFile(`${browserName}-${codifiedName}-log.json`);
         }
       },
     );
@@ -204,25 +206,12 @@ const runE2ETests = ({
 
         const button = page.getByRole('button', { name: 'Send Log' });
         await button.click();
-        await waitForLogRecordMatching(
-          'the manual log',
-          (record) => record.body?.stringValue === TEST_LOG_MESSAGE,
-        );
+        await waitForLogRecordMatching('the manual log', isManualLog);
 
         if (goldenFiles) {
-          const logRequest = requests.find((request) =>
-            logRecordsOf(request).some(
-              (record) => record.body?.stringValue === TEST_LOG_MESSAGE,
-            ),
-          );
-
-          if (!logRequest) {
-            throw new Error('Log request was not sent to the API');
-          }
-
-          extendedMockApiTestExpect(logRequest).toMatchGoldenFile(
-            `${browserName}-${codifiedName}-send-log.json`,
-          );
+          extendedMockApiTestExpect(
+            logsThrough(requests, 'the manual log', isManualLog),
+          ).toMatchGoldenFile(`${browserName}-${codifiedName}-send-log.json`);
         }
       },
     );
@@ -402,7 +391,7 @@ const runE2ETests = ({
         await page.getByRole('button', { name: 'Send Log' }).click();
         const logRecord = await waitForLogRecordMatching(
           'the manual log',
-          (record) => record.body?.stringValue === TEST_LOG_MESSAGE,
+          isManualLog,
         );
 
         // A 204 with a body is not an error. The batch is FIFO, so the manual
@@ -450,7 +439,7 @@ const runE2ETests = ({
         await waitForOTelRequestMatching(/\/v2\/spans/);
         await waitForLogRecordMatching(
           'the part-end max-scroll-depth record',
-          (record) => record.eventName === MAX_SCROLL_DEPTH_EVENT_NAME,
+          isMaxScrollDepth,
         );
 
         // Non-session-part spans are held until the part ends, so the session end
@@ -461,21 +450,17 @@ const runE2ETests = ({
         testE2E.expect(sessionPartRequests).toHaveLength(1);
 
         if (goldenFiles) {
-          const partEndLogRequest = requests.find((request) =>
-            logRecordsOf(request).some(
-              (record) => record.eventName === MAX_SCROLL_DEPTH_EVENT_NAME,
-            ),
-          );
-
-          if (!partEndLogRequest) {
-            throw new Error('Part end log request was not sent to the API');
-          }
-
           // Should contain a span capturing the fetch request
           extendedMockApiTestExpect(sessionPartRequests[0]).toMatchGoldenFile(
             `${browserName}-${codifiedName}-handle-204-with-body-session.json`,
           );
-          extendedMockApiTestExpect(partEndLogRequest).toMatchGoldenFile(
+          extendedMockApiTestExpect(
+            logsThrough(
+              requests,
+              'the part-end max-scroll-depth record',
+              isMaxScrollDepth,
+            ),
+          ).toMatchGoldenFile(
             `${browserName}-${codifiedName}-handle-204-with-body-logs-after-part.json`,
           );
         }
