@@ -21,6 +21,85 @@ const filterBrowserLogs = ({ args, type }) => {
   return true;
 };
 
+const REVALIDATION_PREFIX = '/__revalidation__/';
+const REVALIDATION_BODY = 'x'.repeat(1000);
+const REVALIDATION_GIF = Buffer.from(
+  'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+  'base64',
+);
+const REVALIDATION_TYPES = {
+  script: 'js',
+  style: 'css',
+  image: 'gif',
+  xhr: 'json',
+  fetch: 'json',
+};
+const revalidationLogs = new Map();
+
+/**
+ * Serves real 304 responses for
+ * src/instrumentations/document-load/DocumentLoadInstrumentation/utils.test.ts.
+ * Paths are /__revalidation__/<token>/<file>, where the token keeps each test
+ * run out of the HTTP cache of earlier runs. <token>/log returns and clears
+ * the status the server sent for each request. The files have no extension,
+ * because the test runner gives every path with one a max-age of a year.
+ */
+const revalidationMiddleware = async (ctx, next) => {
+  if (!ctx.path.startsWith(REVALIDATION_PREFIX)) {
+    return next();
+  }
+  const [token, file] = ctx.path.slice(REVALIDATION_PREFIX.length).split('/');
+  const log = revalidationLogs.get(token) ?? [];
+  revalidationLogs.set(token, log);
+
+  if (file === 'log') {
+    ctx.set('Cache-Control', 'no-store');
+    ctx.body = log.splice(0);
+    return;
+  }
+
+  ctx.set('Cache-Control', 'no-cache');
+  if (file === 'frame') {
+    ctx.set('Cache-Control', 'no-store');
+    ctx.type = 'html';
+    ctx.body = `<!doctype html>
+<script src="script"></script>
+<link rel="stylesheet" href="style">
+<img src="image">
+<script src="cached"></script>
+<script>
+  const xhr = new XMLHttpRequest();
+  xhr.open('GET', 'xhr');
+  xhr.send();
+  Promise.all([
+    fetch('fetch'),
+    fetch('no-content'),
+    fetch('empty'),
+    new Promise((resolve) => { xhr.onloadend = resolve; }),
+  ]).then(() => setTimeout(() => parent.postMessage('${token}', '*'), 100));
+</script>`;
+  } else if (file === 'cached') {
+    ctx.set('Cache-Control', 'max-age=3600');
+    ctx.type = 'js';
+    ctx.body = REVALIDATION_BODY;
+  } else if (file === 'no-content') {
+    ctx.set('Cache-Control', 'no-store');
+    ctx.status = 204;
+  } else if (file === 'empty') {
+    ctx.set('Cache-Control', 'no-store');
+    ctx.type = 'text';
+    ctx.body = '';
+  } else if (ctx.get('If-None-Match') === '"v1"') {
+    ctx.set('ETag', '"v1"');
+    ctx.status = 304;
+  } else {
+    ctx.set('ETag', '"v1"');
+    ctx.type = REVALIDATION_TYPES[file] ?? 'text';
+    ctx.body = file === 'image' ? REVALIDATION_GIF : REVALIDATION_BODY;
+  }
+  log.push({ file, status: ctx.status });
+};
+
 /**
  * Web Test Runner configuration
  * @type {import('@web/test-runner').TestRunnerConfig}
@@ -29,6 +108,7 @@ export default {
   nodeResolve: true,
   testsFinishTimeout: 5000,
   files: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+  middleware: [revalidationMiddleware],
   plugins: [
     vitePlugin({
       optimizeDeps: {
