@@ -3,10 +3,25 @@
 #
 #   source "$(dirname "${BASH_SOURCE[0]}")/e2e-container-env.sh"
 
-PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright:v1.64.1-noble@sha256:47b510dd9230bf0b9bfc9b20102241e577ea7a99334ab4c3ca19f19770e9b8ea"
+PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579"
 WORKSPACE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SERVE_CONTAINER="embrace-integration-servers"
-IMAGE_TAG="embrace-web-sdk-integration"
+# The image bakes in a copy of the workspace, so each workspace and branch gets
+# its own image and serve container, and the tag changes with the checked-out source.
+WORKSPACE_ID="$(printf '%s' "${WORKSPACE}" | shasum -a 256 | cut -c1-12)"
+BRANCH_ID="$(git -C "${WORKSPACE}" branch --show-current | shasum -a 256 | cut -c1-8)"
+SERVE_CONTAINER_PREFIX="embrace-integration-servers-${WORKSPACE_ID}"
+SERVE_CONTAINER="${SERVE_CONTAINER_PREFIX}-${BRANCH_ID}"
+IMAGE_REPO_PREFIX="embrace-web-sdk-integration-${WORKSPACE_ID}"
+IMAGE_REPO="${IMAGE_REPO_PREFIX}-${BRANCH_ID}"
+SOURCE_ID="$(
+  cd "${WORKSPACE}" &&
+    {
+      git rev-parse HEAD
+      git diff HEAD --binary
+      git ls-files --others --exclude-standard -z | xargs -0 shasum -a 256
+    } | shasum -a 256 | cut -c1-12
+)"
+IMAGE_TAG="${IMAGE_REPO}:${SOURCE_ID}"
 UPDATE_GOLDEN="${UPDATE_GOLDEN:-0}"
 
 # Auto-detect the host architecture to avoid QEMU emulation on Apple Silicon.
@@ -45,7 +60,7 @@ add_proxy_var PLAYWRIGHT_DOWNLOAD_HOST "${PLAYWRIGHT_DOWNLOAD_HOST:-}"
 
 build_integration_image() {
   if podman image exists "${IMAGE_TAG}" 2>/dev/null; then
-    echo "Image '${IMAGE_TAG}' already exists (use e2e-reset-deps.sh to force rebuild)"
+    echo "Image '${IMAGE_TAG}' matches the workspace source (use e2e-reset-deps.sh to force rebuild)"
     return 0
   fi
   # Podman/Buildah validates symlinks during build context preparation, before
@@ -54,13 +69,29 @@ build_integration_image() {
   echo "Cleaning locally-built platform artifacts before image build..."
   find "${WORKSPACE}/tests/integration/platforms" -maxdepth 2 -name ".next" -type d \
     -exec rm -rf {} + 2>/dev/null || true
+  # Networks whose TLS inspection re-signs traffic with a corporate root need
+  # that root trusted by apt, curl and Node inside the image. Unset, this adds
+  # no flag and no Dockerfile line, like the mirror variables above.
+  local extra_ca_flags=() extra_ca_steps=""
+  if [[ -n "${E2E_EXTRA_CA_CERTS:-}" ]]; then
+    if [[ ! -f "${E2E_EXTRA_CA_CERTS}" ]]; then
+      echo "Error: E2E_EXTRA_CA_CERTS is not a file: ${E2E_EXTRA_CA_CERTS}" >&2
+      return 1
+    fi
+    extra_ca_flags=(--build-context "extra-ca=$(cd "$(dirname "${E2E_EXTRA_CA_CERTS}")" && pwd)")
+    extra_ca_steps="COPY --from=extra-ca $(basename "${E2E_EXTRA_CA_CERTS}") /usr/local/share/ca-certificates/e2e-extra-ca.crt
+RUN update-ca-certificates
+ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
+"
+  fi
   echo "Building integration image (${IMAGE_TAG})..."
   if ! podman build --platform "${PLATFORM}" \
     ${PROXY_BUILD_ARGS[@]+"${PROXY_BUILD_ARGS[@]}"} \
+    ${extra_ca_flags[@]+"${extra_ca_flags[@]}"} \
     -t "${IMAGE_TAG}" \
     -f - "${WORKSPACE}" <<DOCKERFILE
 FROM ${PLAYWRIGHT_IMAGE}
-${PROXY_DOCKERFILE_ARGS}WORKDIR /workspace
+${PROXY_DOCKERFILE_ARGS}${extra_ca_steps}WORKDIR /workspace
 COPY . .
 RUN mkdir -p /root/.cache && ln -sf /ms-playwright /root/.cache/ms-playwright
 # The image's Node is older than package.json requires. Installs the latest release of the required
@@ -75,6 +106,16 @@ DOCKERFILE
     echo "Error: failed to build integration image '${IMAGE_TAG}'" >&2
     return 1
   fi
+  remove_integration_images "${IMAGE_REPO}" "${IMAGE_TAG}"
+}
+
+# Removes the integration images matching reference pattern $1, except image $2.
+remove_integration_images() {
+  local reference="$1" keep="${2:-}" image
+  while read -r image; do
+    [[ "${image}" == "localhost/${keep}" ]] && continue
+    podman rmi "${image}" >/dev/null 2>&1 || echo "Could not remove '${image}'. Is a container still using it?"
+  done < <(podman images --filter "reference=${reference}" --format '{{.Repository}}:{{.Tag}}')
 }
 
 run_with_golden_copy() {

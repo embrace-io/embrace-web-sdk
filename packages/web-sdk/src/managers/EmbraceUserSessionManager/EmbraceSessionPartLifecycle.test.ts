@@ -1,4 +1,4 @@
-import { logs } from '@opentelemetry/api';
+import { logs, trace } from '@opentelemetry/api';
 import { hrTimeToMilliseconds } from '@opentelemetry/core';
 import {
   InMemorySpanExporter,
@@ -45,12 +45,10 @@ describe('EmbraceUserSessionManager session part lifecycle', () => {
   let clock: sinon.SinonFakeTimers;
 
   before(() => {
-    memoryExporter = setupTestTraceExporter();
     inMemoryStorage = new InMemoryStorage();
   });
 
   beforeEach(() => {
-    memoryExporter.reset();
     // The manager reads properties and user-session state from storage, so
     // leftover state from a previous test would otherwise leak in.
     inMemoryStorage.clear();
@@ -58,6 +56,9 @@ describe('EmbraceUserSessionManager session part lifecycle', () => {
     storage = new NamespacedStorage({ storage: inMemoryStorage, diag });
     clock = sinon.useFakeTimers({ now: 0 });
     perf = new MockPerformanceManager(clock);
+    // The provider converts span times with the fake-clock perf, as initSDK shares one perf.
+    trace.disable();
+    memoryExporter = setupTestTraceExporter([], perf);
     limitManager = new EmbraceLimitManager({
       diag,
       ...DEFAULT_LIMITS,

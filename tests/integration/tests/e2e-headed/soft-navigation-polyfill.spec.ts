@@ -1,10 +1,10 @@
 // Headed-only test for the soft navigation polyfill. Run with:
-//   npx playwright test --config playwright.config.headed.ts
+//   npm run test:integration:headed
 //
 // The polyfill is active when the browser does not support the native
-// soft-navigation PerformanceObserver entry type. Chrome requires the
-// --enable-features=SoftNavigationHeuristics flag for native support, so the
-// polyfill fires automatically in a standard browser window.
+// soft-navigation PerformanceObserver entry type. Chromium 159 supports it even
+// with --disable-features=SoftNavigationHeuristics, so the page hides it from
+// supportedEntryTypes, as a browser without native support reports.
 //
 // Headless Chromium does not generate PerformanceEventTiming entries for
 // Playwright synthetic clicks, so this test must run in headed mode where real
@@ -22,6 +22,15 @@ type SPAFixture = {
 const test = testWithMockApi.extend<SPAFixture>({
   loadHome: async ({ page }, use) => {
     await use(async () => {
+      await page.addInitScript(() => {
+        const supportedEntryTypes =
+          PerformanceObserver.supportedEntryTypes.filter(
+            (type) => type !== 'soft-navigation',
+          );
+        Object.defineProperty(PerformanceObserver, 'supportedEntryTypes', {
+          get: () => supportedEntryTypes,
+        });
+      });
       await page.goto(BASE_URL);
       await page.waitForFunction(() =>
         window.EMBRACE_SDK?.session.getUserSessionId(),

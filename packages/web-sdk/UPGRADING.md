@@ -7,7 +7,7 @@ The sections before [Other behavior changes](#other-behavior-changes) list what 
 ### Requirements
 
 - The package is ESM only. Load it with `import` or a bundler; from a CommonJS file, use dynamic `import()`. `require('@embrace-io/web-sdk')` fails with `ERR_REQUIRE_ESM` on Node versions that cannot `require()` ES modules, and is unsupported where it loads. TypeScript projects need `moduleResolution` set to `bundler`, `node16` or `nodenext` to resolve the package's types.
-- OpenTelemetry JS 3 calls `Object.hasOwn`, so the SDK needs Chrome and Edge 93, Firefox 92, Safari 15.4 and Samsung Internet 17 or later, from npm and from the CDN. On older versions, setting a span or log record attribute can throw `TypeError: Object.hasOwn is not a function`, and exporters send nothing. Sending to Embrace also needs Firefox 113 and Safari 16.4, as with 2.x.
+- The SDK supports browsers with [Baseline Widely available](https://web.dev/baseline) features, from npm and from the CDN: Chrome, Edge, Firefox and Safari versions released in roughly the 30 months before the SDK release. 2.x gave no minimum and its CDN bundle targeted ES6, so an older browser that ran 2.x may not run 3.0.
 - The CDN bundle (`embrace-web-sdk.js`) is built for ES2022 instead of ES6.
 - Installs need Node.js 22.15 or later. On earlier versions, npm reports `EBADENGINE`, installs fail when `engine-strict` is set, and Yarn 1 fails them by default.
 - Your bundler and test runner must support the `imports` and `exports` fields of `package.json`: webpack 5.54, Jest 29.4 and Metro 0.81.3 or later. The OpenTelemetry packages select their browser code with `#platform` subpath imports, and `@embrace-io/web-sdk` and `@opentelemetry/browser-api` have no `main` or `module` field. Metro before 0.82 needs `resolver.unstable_enablePackageExports` set to `true`, and Parcel needs [package exports enabled](https://parceljs.org/features/dependency-resolution/#enabling-package-exports).
@@ -51,9 +51,20 @@ The `instrumentations` option of `initSDK` uses the `Instrumentation` interface 
 
 `createReactRouterNavigationInstrumentation()` is removed from `@embrace-io/web-sdk/react-instrumentation`. From 2.24.0 it was deprecated and did nothing, because the SDK captures soft navigations by default. Remove it from the `instrumentations` option of `initSDK`. If you passed it `shouldCleanupPathOptionsFromRouteName`, set that option in `defaultInstrumentationConfig.navigation` instead. For templated route names, use `withEmbraceRouting`, `withEmbraceRoutingLegacy` or `listenToRouterChanges`, as described in [REACT.md](./REACT.md).
 
-### Removed HTTP response size attributes
+### Renamed and removed resource fetch attributes
 
-The document fetch and resource fetch spans no longer set `http.response_content_length` and `http.response_content_length_uncompressed`. Read `http.response.body.size` and `http.response.decoded_body_size` instead, which carry the same values. 2.x set `http.response_content_length_uncompressed` only when it differed from `http.response_content_length`, while `http.response.decoded_body_size` is always set.
+The document fetch and resource fetch spans use the [client-side semantic conventions](https://github.com/open-telemetry/semantic-conventions-client-side/blob/main/docs/attributes/browser.md) names for six attributes. The values do not change.
+
+| Removed                               | Replacement                                      |
+| ------------------------------------- | ------------------------------------------------ |
+| `http.request.initiator_type`         | `browser.resource_timing.initiator_type`         |
+| `http.response.size`                  | `browser.resource_timing.transfer_size`          |
+| `http.response.body.size`             | `browser.resource_timing.encoded_body_size`      |
+| `http.response.decoded_body_size`     | `browser.resource_timing.decoded_body_size`      |
+| `http.request.render_blocking_status` | `browser.resource_timing.render_blocking_status` |
+| `http.response.delivery_type`         | `browser.resource_timing.delivery_type`          |
+
+The spans no longer set `http.response_content_length` and `http.response_content_length_uncompressed`. Read `browser.resource_timing.encoded_body_size` and `browser.resource_timing.decoded_body_size` instead, which carry the same values. 2.x set `http.response_content_length_uncompressed` only when it differed from `http.response_content_length`, while `browser.resource_timing.decoded_body_size` is always set.
 
 ### Removed `session` methods
 

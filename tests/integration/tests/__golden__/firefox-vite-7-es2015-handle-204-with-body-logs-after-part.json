@@ -54,7 +54,7 @@
           {
             "key": "emb.app_instance_id",
             "value": {
-              "stringValue": "10125AF78BC4402A166065A2533EF737"
+              "stringValue": "773137F0906FBB835522E1BF94D8486E"
             }
           },
           {
@@ -87,10 +87,673 @@
               "stringValue": "embrace-web-sdk"
             }
           }
-        ],
-        "droppedAttributesCount": 0
+        ]
       },
       "scopeLogs": [
+        {
+          "scope": {
+            "name": "WebVitalsInstrumentation",
+            "version": "1.0.0"
+          },
+          "logRecords": [
+            {
+              "timeUnixNano": "1797424555646000000",
+              "observedTimeUnixNano": "1797424555648000000",
+              "severityNumber": 9,
+              "body": {
+                "stringValue": "{\"waitingDuration\":0,\"cacheDuration\":14,\"dnsDuration\":0,\"connectionDuration\":0,\"requestDuration\":3}"
+              },
+              "eventName": "browser.web_vital",
+              "attributes": [
+                {
+                  "key": "emb.type",
+                  "value": {
+                    "stringValue": "ux.web_vital"
+                  }
+                },
+                {
+                  "key": "browser.web_vital.name",
+                  "value": {
+                    "stringValue": "ttfb"
+                  }
+                },
+                {
+                  "key": "browser.web_vital.value",
+                  "value": {
+                    "intValue": 17
+                  }
+                },
+                {
+                  "key": "browser.web_vital.delta",
+                  "value": {
+                    "intValue": 17
+                  }
+                },
+                {
+                  "key": "browser.web_vital.rating",
+                  "value": {
+                    "stringValue": "good"
+                  }
+                },
+                {
+                  "key": "browser.web_vital.id",
+                  "value": {
+                    "stringValue": "v6-1797424555629-6107575579596"
+                  }
+                },
+                {
+                  "key": "browser.web_vital.navigation_type",
+                  "value": {
+                    "stringValue": "navigate"
+                  }
+                },
+                {
+                  "key": "browser.web_vital.navigation_id",
+                  "value": {
+                    "intValue": 0
+                  }
+                },
+                {
+                  "key": "emb.session_part_id",
+                  "value": {
+                    "stringValue": "0487623478C336715372B64F7677B897"
+                  }
+                },
+                {
+                  "key": "browser.url.full",
+                  "value": {
+                    "stringValue": "http://localhost:3001/platforms/vite-7/es2015/index.html"
+                  }
+                },
+                {
+                  "key": "app.surface.id",
+                  "value": {
+                    "stringValue": "31E753CFFC523FA0F165CEE053A8EDED"
+                  }
+                },
+                {
+                  "key": "app.surface.label",
+                  "value": {
+                    "stringValue": "React + TS + Vite"
+                  }
+                },
+                {
+                  "key": "emb.web_vital.attribution.redirect",
+                  "value": {
+                    "intValue": 0
+                  }
+                },
+                {
+                  "key": "emb.web_vital.attribution.domainLookup",
+                  "value": {
+                    "intValue": 0
+                  }
+                },
+                {
+                  "key": "emb.web_vital.attribution.tcpConnection",
+                  "value": {
+                    "intValue": 0
+                  }
+                },
+                {
+                  "key": "emb.web_vital.attribution.tlsNegotiation",
+                  "value": {
+                    "intValue": 0
+                  }
+                },
+                {
+                  "key": "emb.web_vital.attribution.serverResponse",
+                  "value": {
+                    "intValue": 3
+                  }
+                },
+                {
+                  "key": "emb.web_vital.attribution.unattributed",
+                  "value": {
+                    "intValue": 14
+                  }
+                },
+                {
+                  "key": "log.record.uid",
+                  "value": {
+                    "stringValue": "F8E18E90C8B12D246E64E511C04093EE"
+                  }
+                },
+                {
+                  "key": "emb.user_session_id",
+                  "value": {
+                    "stringValue": "36181D99330E70A41A7B442ADADA6679"
+                  }
+                },
+                {
+                  "key": "emb.user_session_previous_id",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "url.full",
+                  "value": {
+                    "stringValue": "http://localhost:3001/platforms/vite-7/es2015/index.html"
+                  }
+                },
+                {
+                  "key": "emb.is_visible",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.is_focused",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_ms",
+                  "value": {
+                    "intValue": 2
+                  }
+                }
+              ]
+            },
+            {
+              "timeUnixNano": "1797424555647000000",
+              "observedTimeUnixNano": "1797424555651000000",
+              "severityNumber": 9,
+              "body": {
+                "stringValue": "{\"timeToFirstByte\":17,\"firstByteToFCP\":207,\"loadState\":\"complete\"}"
+              },
+              "eventName": "browser.web_vital",
+              "attributes": [
+                {
+                  "key": "emb.type",
+                  "value": {
+                    "stringValue": "ux.web_vital"
+                  }
+                },
+                {
+                  "key": "browser.web_vital.name",
+                  "value": {
+                    "stringValue": "fcp"
+                  }
+                },
+                {
+                  "key": "browser.web_vital.value",
+                  "value": {
+                    "intValue": 224
+                  }
+                },
+                {
+                  "key": "browser.web_vital.delta",
+                  "value": {
+                    "intValue": 224
+                  }
+                },
+                {
+                  "key": "browser.web_vital.rating",
+                  "value": {
+                    "stringValue": "good"
+                  }
+                },
+                {
+                  "key": "browser.web_vital.id",
+                  "value": {
+                    "stringValue": "v6-1797424555629-3671696270765"
+                  }
+                },
+                {
+                  "key": "browser.web_vital.navigation_type",
+                  "value": {
+                    "stringValue": "navigate"
+                  }
+                },
+                {
+                  "key": "browser.web_vital.navigation_id",
+                  "value": {
+                    "intValue": 0
+                  }
+                },
+                {
+                  "key": "emb.session_part_id",
+                  "value": {
+                    "stringValue": "0487623478C336715372B64F7677B897"
+                  }
+                },
+                {
+                  "key": "browser.url.full",
+                  "value": {
+                    "stringValue": "http://localhost:3001/platforms/vite-7/es2015/index.html"
+                  }
+                },
+                {
+                  "key": "app.surface.id",
+                  "value": {
+                    "stringValue": "31E753CFFC523FA0F165CEE053A8EDED"
+                  }
+                },
+                {
+                  "key": "app.surface.label",
+                  "value": {
+                    "stringValue": "React + TS + Vite"
+                  }
+                },
+                {
+                  "key": "log.record.uid",
+                  "value": {
+                    "stringValue": "55ED5D990E30BE43CF9B62748B3581A1"
+                  }
+                },
+                {
+                  "key": "emb.user_session_id",
+                  "value": {
+                    "stringValue": "36181D99330E70A41A7B442ADADA6679"
+                  }
+                },
+                {
+                  "key": "emb.user_session_previous_id",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "url.full",
+                  "value": {
+                    "stringValue": "http://localhost:3001/platforms/vite-7/es2015/index.html"
+                  }
+                },
+                {
+                  "key": "emb.is_visible",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.is_focused",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_ms",
+                  "value": {
+                    "intValue": 2
+                  }
+                }
+              ]
+            },
+            {
+              "timeUnixNano": "1797424555647000000",
+              "observedTimeUnixNano": "1797424555950000000",
+              "severityNumber": 9,
+              "body": {
+                "stringValue": "{\"timeToFirstByte\":17,\"resourceLoadDelay\":0,\"resourceLoadDuration\":0,\"elementRenderDelay\":207,\"target\":\"#root>div\"}"
+              },
+              "eventName": "browser.web_vital",
+              "attributes": [
+                {
+                  "key": "emb.type",
+                  "value": {
+                    "stringValue": "ux.web_vital"
+                  }
+                },
+                {
+                  "key": "browser.web_vital.name",
+                  "value": {
+                    "stringValue": "lcp"
+                  }
+                },
+                {
+                  "key": "browser.web_vital.value",
+                  "value": {
+                    "intValue": 224
+                  }
+                },
+                {
+                  "key": "browser.web_vital.delta",
+                  "value": {
+                    "intValue": 224
+                  }
+                },
+                {
+                  "key": "browser.web_vital.rating",
+                  "value": {
+                    "stringValue": "good"
+                  }
+                },
+                {
+                  "key": "browser.web_vital.id",
+                  "value": {
+                    "stringValue": "v6-1797424555629-5347606590972"
+                  }
+                },
+                {
+                  "key": "browser.web_vital.navigation_type",
+                  "value": {
+                    "stringValue": "navigate"
+                  }
+                },
+                {
+                  "key": "browser.web_vital.navigation_id",
+                  "value": {
+                    "intValue": 0
+                  }
+                },
+                {
+                  "key": "emb.session_part_id",
+                  "value": {
+                    "stringValue": "0487623478C336715372B64F7677B897"
+                  }
+                },
+                {
+                  "key": "browser.url.full",
+                  "value": {
+                    "stringValue": "http://localhost:3001/platforms/vite-7/es2015/index.html"
+                  }
+                },
+                {
+                  "key": "app.surface.id",
+                  "value": {
+                    "stringValue": "31E753CFFC523FA0F165CEE053A8EDED"
+                  }
+                },
+                {
+                  "key": "app.surface.label",
+                  "value": {
+                    "stringValue": "React + TS + Vite"
+                  }
+                },
+                {
+                  "key": "emb.web_vital.attribution.elementType",
+                  "value": {
+                    "stringValue": "div"
+                  }
+                },
+                {
+                  "key": "emb.web_vital.attribution.elementBoundingRect",
+                  "value": {
+                    "stringValue": "{\"x\":8,\"y\":8,\"width\":600,\"height\":400}"
+                  }
+                },
+                {
+                  "key": "log.record.uid",
+                  "value": {
+                    "stringValue": "789CF6A46EADEBF115FA2A554E0CC86C"
+                  }
+                },
+                {
+                  "key": "emb.user_session_id",
+                  "value": {
+                    "stringValue": "36181D99330E70A41A7B442ADADA6679"
+                  }
+                },
+                {
+                  "key": "emb.user_session_previous_id",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "url.full",
+                  "value": {
+                    "stringValue": "http://localhost:3001/platforms/vite-7/es2015/index.html"
+                  }
+                },
+                {
+                  "key": "emb.is_visible",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.is_focused",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_ms",
+                  "value": {
+                    "intValue": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "FirstInteractionInstrumentation",
+            "version": "1.0.0"
+          },
+          "logRecords": [
+            {
+              "timeUnixNano": "1797424555927000000",
+              "observedTimeUnixNano": "1797424555933000000",
+              "severityNumber": 9,
+              "eventName": "first-interaction",
+              "attributes": [
+                {
+                  "key": "emb.type",
+                  "value": {
+                    "stringValue": "emb.otel_log"
+                  }
+                },
+                {
+                  "key": "first_interaction.interaction_type",
+                  "value": {
+                    "stringValue": "click"
+                  }
+                },
+                {
+                  "key": "first_interaction.element_type",
+                  "value": {
+                    "stringValue": "button"
+                  }
+                },
+                {
+                  "key": "first_interaction.element_selector",
+                  "value": {
+                    "stringValue": "#root>section>button"
+                  }
+                },
+                {
+                  "key": "first_interaction.time",
+                  "value": {
+                    "intValue": 281
+                  }
+                },
+                {
+                  "key": "first_interaction.x",
+                  "value": {
+                    "intValue": 383
+                  }
+                },
+                {
+                  "key": "first_interaction.y",
+                  "value": {
+                    "intValue": 419
+                  }
+                },
+                {
+                  "key": "log.record.uid",
+                  "value": {
+                    "stringValue": "1FBCF73B857E16A27D4378819F0E7430"
+                  }
+                },
+                {
+                  "key": "emb.user_session_id",
+                  "value": {
+                    "stringValue": "36181D99330E70A41A7B442ADADA6679"
+                  }
+                },
+                {
+                  "key": "emb.user_session_previous_id",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "emb.session_part_id",
+                  "value": {
+                    "stringValue": "0487623478C336715372B64F7677B897"
+                  }
+                },
+                {
+                  "key": "browser.url.full",
+                  "value": {
+                    "stringValue": "http://localhost:3001/platforms/vite-7/es2015/index.html"
+                  }
+                },
+                {
+                  "key": "url.full",
+                  "value": {
+                    "stringValue": "http://localhost:3001/platforms/vite-7/es2015/index.html"
+                  }
+                },
+                {
+                  "key": "emb.is_visible",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.is_focused",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "app.surface.id",
+                  "value": {
+                    "stringValue": "31E753CFFC523FA0F165CEE053A8EDED"
+                  }
+                },
+                {
+                  "key": "app.surface.label",
+                  "value": {
+                    "stringValue": "React + TS + Vite"
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_ms",
+                  "value": {
+                    "intValue": 0
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "embrace-web-sdk-logs"
+          },
+          "logRecords": [
+            {
+              "timeUnixNano": "1797424556493000000",
+              "observedTimeUnixNano": "1797424556493000000",
+              "severityNumber": 13,
+              "severityText": "WARNING",
+              "body": {
+                "stringValue": "This is a test log message"
+              },
+              "eventName": "emb-log",
+              "attributes": [
+                {
+                  "key": "emb.type",
+                  "value": {
+                    "stringValue": "sys.log"
+                  }
+                },
+                {
+                  "key": "emb.stacktrace.js",
+                  "value": {
+                    "stringValue": "message@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:9:155220\nmessage@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:9:66234\niD</As/get/<@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:9:65775\niD</eD/a/<@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:9:283031\nYt/<@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:1:999\nYt@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:1:819\na@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:9:283005\n_m@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:8:140503\niD</M0/Fc/<@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:8:145290\ngh@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:8:15259\nFc@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:8:141738\n_f@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:9:42688\nc0@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:9:42504\nEventListener.handleEvent*gm@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:8:141299\nXc@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:8:140699\niD</M0/kc/<@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:8:140865\nkc@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:8:140810\niD</M0/os.createRoot@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:9:50578\niD<@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:9:283654\nE0/<@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:1:691\n@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:9:283708\n"
+                  }
+                },
+                {
+                  "key": "emb.js_file_bundle_ids",
+                  "value": {
+                    "stringValue": "{\"@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:11:33\\n@http://localhost:3001/platforms/vite-7/es2015/assets/index-Bvfcyqw9.js:11:126\\n\":\"6f8b1ef5ba479ae3db8fc18640993cd8\"}"
+                  }
+                },
+                {
+                  "key": "emb.state",
+                  "value": {
+                    "stringValue": "foreground"
+                  }
+                },
+                {
+                  "key": "log.record.uid",
+                  "value": {
+                    "stringValue": "6C9C15432E70F7C748C1442B19A7996D"
+                  }
+                },
+                {
+                  "key": "emb.user_session_id",
+                  "value": {
+                    "stringValue": "36181D99330E70A41A7B442ADADA6679"
+                  }
+                },
+                {
+                  "key": "emb.user_session_previous_id",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "emb.session_part_id",
+                  "value": {
+                    "stringValue": "0487623478C336715372B64F7677B897"
+                  }
+                },
+                {
+                  "key": "browser.url.full",
+                  "value": {
+                    "stringValue": "http://localhost:3001/platforms/vite-7/es2015/index.html"
+                  }
+                },
+                {
+                  "key": "url.full",
+                  "value": {
+                    "stringValue": "http://localhost:3001/platforms/vite-7/es2015/index.html"
+                  }
+                },
+                {
+                  "key": "emb.is_visible",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.is_focused",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "app.surface.id",
+                  "value": {
+                    "stringValue": "31E753CFFC523FA0F165CEE053A8EDED"
+                  }
+                },
+                {
+                  "key": "app.surface.label",
+                  "value": {
+                    "stringValue": "React + TS + Vite"
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_ms",
+                  "value": {
+                    "intValue": 0
+                  }
+                }
+              ]
+            }
+          ]
+        },
         {
           "scope": {
             "name": "MaxScrollDepthInstrumentation",
@@ -98,10 +761,9 @@
           },
           "logRecords": [
             {
-              "timeUnixNano": "1796910907688000000",
-              "observedTimeUnixNano": "1796910907689000000",
+              "timeUnixNano": "1797424556951000000",
+              "observedTimeUnixNano": "1797424556953000000",
               "severityNumber": 9,
-              "body": {},
               "eventName": "max-scroll-depth",
               "attributes": [
                 {
@@ -137,13 +799,13 @@
                 {
                   "key": "log.record.uid",
                   "value": {
-                    "stringValue": "5556D5EA957F5AF46DE219C03B5FEF13"
+                    "stringValue": "CC06BECC55B1F6B4CCD9DC85A1BDC221"
                   }
                 },
                 {
                   "key": "emb.user_session_id",
                   "value": {
-                    "stringValue": "F2A4C71ABDE6093F8718574EC8F17E7A"
+                    "stringValue": "36181D99330E70A41A7B442ADADA6679"
                   }
                 },
                 {
@@ -155,7 +817,7 @@
                 {
                   "key": "emb.session_part_id",
                   "value": {
-                    "stringValue": "58ADEC9E58D618FCF32D0694F4CBE861"
+                    "stringValue": "0487623478C336715372B64F7677B897"
                   }
                 },
                 {
@@ -185,7 +847,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "7CE7F019ADA7AECE6C1247C9D41AA662"
+                    "stringValue": "31E753CFFC523FA0F165CEE053A8EDED"
                   }
                 },
                 {
@@ -197,11 +859,10 @@
                 {
                   "key": "emb.perf_clock_lag_ms",
                   "value": {
-                    "intValue": 1
+                    "intValue": 0
                   }
                 }
-              ],
-              "droppedAttributesCount": 0
+              ]
             }
           ]
         },
@@ -212,10 +873,9 @@
           },
           "logRecords": [
             {
-              "timeUnixNano": "1796910907689000000",
-              "observedTimeUnixNano": "1796910907690000000",
+              "timeUnixNano": "1797424556953000000",
+              "observedTimeUnixNano": "1797424556954000000",
               "severityNumber": 9,
-              "body": {},
               "eventName": "dom-state",
               "attributes": [
                 {
@@ -269,25 +929,25 @@
                 {
                   "key": "dom_state.images_above_fold.timestamp",
                   "value": {
-                    "intValue": 1796910906620
+                    "intValue": 1797424555645
                   }
                 },
                 {
                   "key": "dom_state.images_above_fold.capture_time",
                   "value": {
-                    "intValue": 145
+                    "intValue": 222
                   }
                 },
                 {
                   "key": "log.record.uid",
                   "value": {
-                    "stringValue": "24F55BE6EF1935C40D3CCBDCDD0F38EE"
+                    "stringValue": "27DF755AC4841A53E23F18E8A86CDDDE"
                   }
                 },
                 {
                   "key": "emb.user_session_id",
                   "value": {
-                    "stringValue": "F2A4C71ABDE6093F8718574EC8F17E7A"
+                    "stringValue": "36181D99330E70A41A7B442ADADA6679"
                   }
                 },
                 {
@@ -299,7 +959,7 @@
                 {
                   "key": "emb.session_part_id",
                   "value": {
-                    "stringValue": "58ADEC9E58D618FCF32D0694F4CBE861"
+                    "stringValue": "0487623478C336715372B64F7677B897"
                   }
                 },
                 {
@@ -329,7 +989,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "7CE7F019ADA7AECE6C1247C9D41AA662"
+                    "stringValue": "31E753CFFC523FA0F165CEE053A8EDED"
                   }
                 },
                 {
@@ -344,8 +1004,7 @@
                     "intValue": 1
                   }
                 }
-              ],
-              "droppedAttributesCount": 0
+              ]
             }
           ]
         }

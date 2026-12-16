@@ -3,7 +3,10 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "allowJs": true,
-    "checkJs": true
+    "checkJs": true,
+    // ESNext types let the type-aware baseline-js rule resolve ES2023 and later
+    // methods in bundled code; the rule's Baseline level sets the floor
+    "lib": ["ESNext", "DOM"]
   },
   "include": ["dist/**/*.js", "dist/**/*.mjs"],
   "exclude": [""]

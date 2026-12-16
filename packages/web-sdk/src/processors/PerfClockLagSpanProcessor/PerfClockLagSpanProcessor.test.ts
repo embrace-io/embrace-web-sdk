@@ -102,6 +102,7 @@ describe('PerfClockLagSpanProcessor', () => {
   });
 
   it('should round the lag to whole milliseconds', () => {
+    // Date.now() has not counted the 0.4ms awake yet, so the raw lag is 999.6
     perfNow = 0.4;
     advanceAsleep(1000);
 
