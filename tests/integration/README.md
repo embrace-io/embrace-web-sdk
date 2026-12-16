@@ -102,6 +102,7 @@ The comparison drops or normalizes only values that change from run to run:
 - Stack traces (`emb.stacktrace.js`, `exception.stacktrace`): only whether one was captured is compared.
 - Long animation frame script summaries (the `emb-loaf-scripts` body and `emb.web_vital.attribution.loaf_scripts`): only their script URLs are compared, without the hashed bundle's, which load-time frames add on some runs only.
 - A log record's span is compared by name, or as `<external>` when the span is not in the compared payloads, or `<none>` without a span context.
+- A network span's `emb.w3c_traceparent` is compared by whether it names the span's own context (`<own span context>`) or another one, with its trace flags.
 
 A missing golden file fails the test unless `UPDATE_GOLDEN=1` is set.
 
@@ -119,7 +120,7 @@ Golden files are still recorded with actual values so you can verify the changes
 
 - Its markup is static, with fixed-size, absolutely positioned targets, so click coordinates, selectors and bounding rects do not depend on fonts.
 - `src/golden/otel.ts` initializes the SDK with the options in `src/sdkConfig.ts`, which the shared runner's `src/otel.ts` also uses, plus a span processor that lists every ended span on `window.GOLDEN.endedSpans`, and lets user-timing entries named `golden-*` through.
-- Query flags turn on one configuration variant each: `keep-path-options` keeps path options in route names, `no-title-label` stops using the document title as the page label, `click-options` skips clicks on `.rage` and replaces each clicked element's text with `golden <tag>`, `loaf` turns on the long animation frame instrumentation, which the page otherwise omits because load-time frames pass its threshold on some runs only, and `empty-root` watches `#root` with the empty-root instrumentation. `openGoldenPage(flags, { query })` appends any other query string, such as a sensitive parameter for the scrubbers.
+- Query flags turn on one configuration variant each: `keep-path-options` keeps path options in route names, `no-title-label` stops using the document title as the page label, `click-options` skips clicks on `.rage` and replaces each clicked element's text with `golden <tag>`, `loaf` turns on the long animation frame instrumentation, which the page otherwise omits because load-time frames pass its threshold on some runs only, `empty-root` watches `#root` with the empty-root instrumentation, and `propagate-cross-origin` sends trace headers to `127.0.0.1:3001`, the cross-origin network URLs. `openGoldenPage(flags, { query })` appends any other query string, such as a sensitive parameter for the scrubbers.
 - `window.GOLDEN` also exposes the global `@opentelemetry/api` (`logs`, `trace`) and helpers that throw or reject in a task of the page's own bundle.
 - `golden-public/` is served next to the page at fixed, unhashed URLs. `golden-helpers.js` is a classic script that `loadHelpers()` adds to the page, so long animation frames attribute its work to its own URL rather than to the hashed bundle. It defines long frames, a button whose handler blocks or makes a soft navigation, and a box to shift for CLS. `golden-element.svg` is a 40x30 image for element timing, and `golden-resource.css` is a stylesheet that requests it as a background image, for resource fetch spans.
 

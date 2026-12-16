@@ -35,6 +35,8 @@ const endedSpanRecorder: SpanProcessor = {
 // Each flag turns on one configuration variant, so a test opts into it with a
 // query parameter and every other test keeps the default page.
 const flags = new URLSearchParams(location.search);
+// The mock server under its other host name, which is a different origin.
+const CROSS_ORIGIN_NETWORK = /^http:\/\/127\.0\.0\.1:3001\//;
 
 const sdkControl = initSDK({
   ...sharedSDKConfig(),
@@ -52,6 +54,12 @@ const sdkControl = initSDK({
       : {}),
     ...(flags.has('keep-path-options')
       ? { navigation: { shouldCleanupPathOptionsFromRouteName: false } }
+      : {}),
+    ...(flags.has('propagate-cross-origin')
+      ? {
+          fetch: { propagateTraceHeaderCorsUrls: [CROSS_ORIGIN_NETWORK] },
+          xhr: { propagateTraceHeaderCorsUrls: [CROSS_ORIGIN_NETWORK] },
+        }
       : {}),
     ...(flags.has('click-options')
       ? {
