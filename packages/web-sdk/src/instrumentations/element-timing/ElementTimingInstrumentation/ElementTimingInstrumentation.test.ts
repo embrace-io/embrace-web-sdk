@@ -19,6 +19,10 @@ import type { PerformanceElementTiming } from './types.ts';
 
 const { expect } = chai;
 
+// The SDK's tracer provider reads a span time up to its performance.now() as an
+// offset, so a fake clock near epoch 0 makes span times ambiguous.
+const TIME_ORIGIN = 1_700_000_000_000;
+
 const makeEntry = (
   overrides: Partial<PerformanceElementTiming> = {},
 ): PerformanceElementTiming =>
@@ -79,7 +83,7 @@ describe('ElementTimingInstrumentation', () => {
 
   beforeEach(() => {
     spanExporter.reset();
-    clock = sinon.useFakeTimers();
+    clock = sinon.useFakeTimers({ now: TIME_ORIGIN });
     perf = new MockPerformanceManager(clock);
     limitManager = new EmbraceLimitManager(DEFAULT_LIMITS);
 
@@ -180,13 +184,11 @@ describe('ElementTimingInstrumentation', () => {
   });
 
   it('anchors span start and time attributes to the SDK zero time, not the original navigation, after a reset', () => {
-    const timeOrigin = 1_700_000_000_000;
-    clock.setSystemTime(timeOrigin);
-    const timeOriginPerf = new MockPerformanceManager(clock); // timeOrigin = 1_700_000_000_000
+    const timeOriginPerf = new MockPerformanceManager(clock);
 
-    const resetEpoch = timeOrigin + 500; // e.g. a bfcache restore or soft navigation happens 500ms later
+    const resetEpoch = TIME_ORIGIN + 500; // e.g. a bfcache restore or soft navigation happens 500ms later
     clock.setSystemTime(resetEpoch);
-    timeOriginPerf.setZeroTimeOffset(resetEpoch - timeOrigin);
+    timeOriginPerf.setZeroTimeOffset(resetEpoch - TIME_ORIGIN);
 
     const instrumentation = new ElementTimingInstrumentation();
     instrumentation.enable({ perf: timeOriginPerf, limitManager });
@@ -221,7 +223,9 @@ describe('ElementTimingInstrumentation', () => {
 
     const span = spanExporter.getFinishedSpans()[0];
     // The render happened after waking, so it is stamped on the wall clock.
-    expect(hrTimeToMilliseconds(span.endTime)).to.equal(60 * 60 * 1000 + 800);
+    expect(hrTimeToMilliseconds(span.endTime)).to.equal(
+      TIME_ORIGIN + 60 * 60 * 1000 + 800,
+    );
     expect(
       hrTimeToMilliseconds(span.endTime) - hrTimeToMilliseconds(span.startTime),
     ).to.equal(600);

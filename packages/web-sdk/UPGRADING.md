@@ -4,6 +4,18 @@
 
 The sections before [Other behavior changes](#other-behavior-changes) list what an integration has to change.
 
+### TL;DR for CDN apps
+
+A TypeScript project gets a compile error for every removed or renamed option below. A CDN app (`window.EmbraceWebSdk`) gets none: `initSDK` ignores an option it does not know, and only the cases marked as logged report an error through `diag`, which reaches the console at the default `logLevel`.
+
+- `defaultInstrumentationConfig.omit`: logged and ignored, so every instrumentation the set names is on again, and a set that named both fetch and XHR no longer turns Network Span Forwarding off. `omit: new Set(['web-vital', '@opentelemetry/instrumentation-fetch'])` becomes `'web-vital': { enabled: false }, fetch: { enabled: false }`.
+- The `'@opentelemetry/instrumentation-fetch'` and `'@opentelemetry/instrumentation-xml-http-request'` entries: logged and ignored. Fetch and XHR spans are still recorded, with the instrumentations' defaults, so options set there, such as `ignoreUrls`, `propagateTraceHeaderCorsUrls` and `applyCustomAttributesOnSpan`, do not apply: a request listed only in that `ignoreUrls` is recorded, and a request to another origin listed only in that `propagateTraceHeaderCorsUrls` is sent without the `traceparent` header. Move the options to the `fetch` and `xhr` entries.
+- `defaultInstrumentationConfig.network`: logged and ignored, so fetch and XHR spans are recorded for its URLs. When those are your exporters' URLs, each export then creates a span that is exported in turn. Add them to the `ignoreUrls` of both the `fetch` and `xhr` entries. An entry's `ignoreUrls` must be an array of strings and RegExps: any other value except `null`, or any other item, makes `initSDK` log an error and return `false`.
+- `diag`, `perf`, `limitManager`, `pageManager`, `listeners`, `urlDocument`, `trackingLevel`, `navigationHost` and `signalBuffer` on any entry: ignored silently. The instrumentations log through the global `diag` and get the SDK's managers from `initSDK`.
+- An instrumentation from `@opentelemetry/instrumentation` in `instrumentations`: logged and skipped, left as it is. One constructed with `enabled: false` stays off. One constructed enabled is built before `initSDK` with its own copy of `@opentelemetry/api`, so if it patches `fetch` or `XMLHttpRequest` it still wraps them but records nothing. Remove it.
+- `session.getSessionId()`, `getSessionStartTime()`, `endSessionSpan()`, `getSessionSpan()`, `getPreviousSessionId()`, `startSessionSpan()`, `currentSessionAsReadableSpan()`, `addSessionStartedListener()` and `addSessionEndedListener()`: a call throws `TypeError: ... is not a function`. Use the replacements in [Removed `session` methods](#removed-session-methods); the last four have none.
+- Browsers below the floor in [Requirements](#requirements): the CDN bundle has no build step to lower it. A browser that cannot parse the ES2022 bundle leaves `window.EmbraceWebSdk` undefined, so call `window.EmbraceWebSdk?.initSDK`. On one that parses it but lacks a newer API the SDK calls, such as `Object.hasOwn`, `initSDK` returns normally and SDK calls can throw `TypeError` into your code.
+
 ### Requirements
 
 - The package is ESM only. Load it with `import` or a bundler; from a CommonJS file, use dynamic `import()`. `require('@embrace-io/web-sdk')` fails with `ERR_REQUIRE_ESM` on Node versions that cannot `require()` ES modules, and is unsupported where it loads. TypeScript projects need `moduleResolution` set to `bundler`, `node16` or `nodenext` to resolve the package's types.
@@ -15,7 +27,7 @@ The sections before [Other behavior changes](#other-behavior-changes) list what 
 
 ### OpenTelemetry JS 3
 
-The SDK depends on OpenTelemetry JS 3.x (`@opentelemetry/api` 1.10, the 3.1 SDK packages and the 0.301 experimental packages). See the [OpenTelemetry JS 3.x migration guide](https://github.com/open-telemetry/opentelemetry-js/blob/main/doc/3.x/migration-guide.md) for the upstream changes.
+The SDK depends on OpenTelemetry JS 3.x (`@opentelemetry/api` 1.10, the 3.1 SDK packages and the 0.302 experimental packages). See the [OpenTelemetry JS 3.x migration guide](https://github.com/open-telemetry/opentelemetry-js/blob/main/doc/3.x/migration-guide.md) for the upstream changes.
 
 - Upgrade the other OpenTelemetry packages in your app to OpenTelemetry JS 3.x. Span and log processors, exporters and resources that you pass to `initSDK` must be built on it, such as those from `@opentelemetry/sdk-trace`, `@opentelemetry/sdk-logs`, `@opentelemetry/resources`, `@opentelemetry/exporter-trace-otlp-http` and `@opentelemetry/exporter-logs-otlp-http`. When `@opentelemetry/api` 1.9 or earlier registers anything before `initSDK`, the SDK's providers, propagator and context manager are not global; see [OpenTelemetry JS 2.x in the same app](#opentelemetry-js-2x-in-the-same-app).
 - `@opentelemetry/api-logs` is removed. Import `logs`, `SeverityNumber` and the other Logs API types from `@opentelemetry/api`, with `Attributes` replacing `LogAttributes` and `AnyValueMap`, and `AnyValue` replacing `LogBody`. A logger from `@opentelemetry/api-logs` does not reach Embrace.
@@ -23,16 +35,18 @@ The SDK depends on OpenTelemetry JS 3.x (`@opentelemetry/api` 1.10, the 3.1 SDK 
 
 ### Exported telemetry
 
-- The spans of `@opentelemetry/instrumentation-fetch` and `@opentelemetry/instrumentation-xml-http-request` have a `0.301.x` instrumentation scope version instead of `0.2xx`, such as `0.223.0`. Update queries and filters that match on it.
+- The spans of `@opentelemetry/instrumentation-fetch` and `@opentelemetry/instrumentation-xml-http-request` have a `0.302.x` instrumentation scope version instead of `0.2xx`, such as `0.223.0`. Update queries and filters that match on it.
 - The SDK APIs (`trace`, `log`) and the instrumentations that `initSDK` enables always use the SDK's own tracer and logger providers. With 2.x under `registerGlobally: true`, they used the global providers, so when another `TracerProvider` or `LoggerProvider` was already registered, their telemetry went there. To keep sending it there too, pass that provider's processors in the `spanProcessors` and `logProcessors` options. Only `trace.getTracer()` and `logs.getLogger()` from `@opentelemetry/api` reach the global provider.
 - Span attributes keep plain object, mixed-type array, `Uint8Array` and `null` values, which 2.x dropped, and export them as OTLP `kvlistValue`, `arrayValue`, `bytesValue` and empty values. Attribute scrubbing (the default scrubbers and `attributeScrubbers`) changes only string values, as with 2.x, so strings inside an object or array value are exported unscrubbed. Set values that need scrubbing as string attributes.
+- An XHR that fails with a network error, times out or is aborted reaches Embrace as a network request and counts against the network request limit, still without `http.response.status_code`. With 2.x it arrived as a plain span named after the HTTP method, such as `GET`, and counted against the span limit.
+- Any span with `http.request.method` and an absolute `url.full` reaches Embrace as a network request, including a span your code creates. With 2.x it also needed a numeric `http.response.status_code`.
 
 ### Custom instrumentations
 
 The `instrumentations` option of `initSDK` uses the `Instrumentation` interface from `@opentelemetry/browser-api` instead of the one from `@opentelemetry/instrumentation`:
 
 - Build a custom instrumentation by extending `InstrumentationBase` from [`@opentelemetry/browser-api`](https://www.npmjs.com/package/@opentelemetry/browser-api). `initSDK` calls `enable()` on each one with its tracer provider, logger provider and a propagator: the `propagator` option when you set it, or the SDK's W3C trace context propagator when Network Span Forwarding is on. Otherwise, the instrumentation uses the global propagator.
-- `initSDK` skips an instrumentation built on `@opentelemetry/instrumentation` and logs an error, and the option type rejects one. Remove it from `instrumentations`, and use its OpenTelemetry Browser equivalent from `@opentelemetry/browser-instrumentation` where one exists. To keep using it outside `instrumentations`: it enables itself when constructed and reports through the global providers, which reach the SDK under `registerGlobally: true`. With 2.x, `initSDK` enabled one constructed with `enabled: false`; enable it yourself with `registerInstrumentations` from `@opentelemetry/instrumentation` after `initSDK`.
+- `initSDK` skips an instrumentation built on `@opentelemetry/instrumentation` and logs an error, and the option type rejects one. Remove it from `instrumentations`, and use its OpenTelemetry Browser equivalent from `@opentelemetry/browser-instrumentation` where one exists. To keep using it, create it yourself outside `instrumentations`: it turns itself on and sends its spans to the SDK when `registerGlobally` is `true`. If your app has its own copy of `@opentelemetry/api`, as it always does with the CDN build, create the instrumentation after calling `initSDK`. Created before, it records nothing. With 2.x, `initSDK` enabled one constructed with `enabled: false`; enable it yourself with `registerInstrumentations` from `@opentelemetry/instrumentation` after `initSDK`.
 
 ### `diagLogger` and `logLevel`
 
@@ -42,10 +56,15 @@ The `instrumentations` option of `initSDK` uses the `Instrumentation` interface 
 
 - `diag` is removed from every entry that configures an Embrace instrumentation, such as `document-load` and `web-vital`. Instrumentations log through the global `diag` channel, so set the verbosity with the `logLevel` option of `initSDK`. To send them to your own logger, pass it as the `diagLogger` option of `initSDK`.
 - The SDK passes its own managers to its instrumentations, so the entries no longer accept them:
-  - `perf` is removed from the `click`, `document-load`, `empty-root`, `soft-navigation-performance`, `user-timing` and `web-vital` entries.
-  - `limitManager` is removed from the `soft-navigation-performance` and `user-timing` entries.
+  - `perf` is removed from the `click`, `document-load`, `dom-state`, `element-timing`, `empty-root`, `exception`, `first-interaction`, `loaf`, `max-scroll-depth`, `rage-click`, `server-timing`, `soft-navigation-performance`, `user-timing` and `web-vital` entries.
+  - `limitManager` is removed from the `element-timing`, `server-timing`, `soft-navigation-performance` and `user-timing` entries.
   - `pageManager` is removed from the `navigation` and `web-vital` entries.
-- The `exception`, `rage-click`, `max-scroll-depth`, `first-interaction`, `loaf`, `element-timing`, `server-timing` and `dom-state` entries are removed, because these instrumentations have no options left. To turn one of them off, add its name to `defaultInstrumentationConfig.omit`.
+- `listeners`, `urlDocument` and `trackingLevel` are removed from the `web-vital` entry. `trackingLevel` did nothing.
+- `navigationHost` and `signalBuffer` are removed from the `soft-navigation-performance` entry, so it accepts only `enabled`. The instrumentation reads the Navigation API from `window` and gets the SDK's correlation buffer from `initSDK`.
+- The `'@opentelemetry/instrumentation-fetch'` and `'@opentelemetry/instrumentation-xml-http-request'` entries are renamed `fetch` and `xhr`, with the same options. The package-name keys are typed `never`, and `initSDK` logs an error through `diag` when it finds them and ignores them.
+- `network` is removed. Add its `ignoreUrls` to the `ignoreUrls` of both the `fetch` and `xhr` entries: `network: { ignoreUrls: [a] }, '@opentelemetry/instrumentation-fetch': { ignoreUrls: [b] }` becomes `fetch: { ignoreUrls: [a, b] }, xhr: { ignoreUrls: [a] }`. An entry's `ignoreUrls` must be an array of strings and RegExps: any other value except `null`, or any other item, makes `initSDK` log an error and return `false`. `network` is typed `never`, and `initSDK` logs an error through `diag` when it finds it and ignores it.
+- `omit` is removed. Every instrumentation entry accepts `enabled: false` instead, so `omit: new Set(['web-vital', '@opentelemetry/instrumentation-fetch'])` becomes `'web-vital': { enabled: false }, fetch: { enabled: false }`. `omit` is typed `never`, so TypeScript reports it, and `initSDK` logs an error through `diag` when it finds it and ignores it, so every instrumentation the set names is on. The `exception`, `rage-click`, `max-scroll-depth`, `first-interaction`, `loaf`, `element-timing`, `server-timing` and `dom-state` entries accept only `enabled`.
+- `navigation` accepts `enabled: false` too; with 2.x it could not be turned off. `empty-root` still runs only when its entry is set, and the entry needs `rootNode`.
 
 ### Removed `createReactRouterNavigationInstrumentation`
 
@@ -89,12 +108,16 @@ The deprecated `session` methods from 2.21.0 are removed. Methods with a replace
 - `@opentelemetry/api` 1.10 makes `AttributeValue` an alias of `AnyValue` (`unknown`), so the `attributes` option of `log.message()` and `log.logException()` accepts objects, mixed-type arrays, `Uint8Array` and `null` without a type error. The SDK converts each value to a string with `toString()`: an object becomes `'[object Object]'`, an array or `Uint8Array` becomes its elements separated by commas, and `null` becomes an empty string.
 - An attribute whose value is `undefined` is dropped from log records that you emit through `logs.getLogger()` and from attributes that the SDK sets. With 2.x, the log record kept it and the SDK exported it with an empty value, for example `app.surface.name` on the web vital logs of a page without a route. The `attributes` option of `log.message()` and `log.logException()` still exports `undefined` as an empty string.
 - `@opentelemetry/instrumentation-fetch` and `@opentelemetry/instrumentation-xml-http-request` replace the credentials and the sensitive query parameter values that the [URL semantic conventions](https://opentelemetry.io/docs/specs/semconv/registry/attributes/url/) list, such as `X-Amz-Signature`, with `REDACTED` in `url.full`, even when `enableDefaultAttributeScrubbing` is `false`. With 2.x, only their 0.223.2 release did this, which no 2.x CDN bundle includes.
+- The SDK's default attribute scrubbers also redact the `X-Amz-Signature`, `X-Amz-Credential` and `X-Amz-Security-Token` query values in every `url.full`, such as on the document load and resource fetch spans, whose URL the fetch and XHR instrumentations do not redact. 2.x did not redact these three there. With `enableDefaultAttributeScrubbing: false`, only the fetch and XHR spans redact them.
+
+- Log records carry `emb.is_visible` and `emb.is_focused`, read when the record is emitted, in place of `emb.is_tab_engaged`, which 2.x set. Session part spans carry the same two attributes, read when the part starts.
 
 #### Diagnostics
 
 - On a browser that does not support navigation entries, the document load instrumentation stays off and logs a debug message through `diag`. When the browser supports them but the instrumentation cannot create its observer, it logs an error and stays off. With 2.x, both cases logged a warning.
-- When the `rootNode` of `defaultInstrumentationConfig['empty-root']` is null, the SDK logs an error through `diag` instead of a warning.
+- When the `empty-root` entry has no `rootNode`, or it is null, the SDK logs an error through `diag` instead of a warning.
 - When the SDK cannot register its global `TracerProvider` or `LoggerProvider`, such as when another provider is already registered, it logs a warning through `diag`.
+- `initSDK` logs one error through `diag` that names the removed `defaultInstrumentationConfig` options it finds, `omit`, `network` and the `'@opentelemetry/instrumentation-fetch'` and `'@opentelemetry/instrumentation-xml-http-request'` entries, and ignores them.
 
 #### Instrumentations
 

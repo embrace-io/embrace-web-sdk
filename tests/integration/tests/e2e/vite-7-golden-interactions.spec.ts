@@ -14,6 +14,12 @@ import {
 } from '../../utils/index.ts';
 
 const EXCEPTION_LIMIT = 500;
+// The same throwing script from the page's origin and from the mock server
+// under its other host name, which is a different origin.
+const SAME_ORIGIN_THROWING_SCRIPT_URL =
+  'http://localhost:3001/platforms/vite-7/golden/golden-throw.js';
+const CROSS_ORIGIN_THROWING_SCRIPT_URL =
+  'http://127.0.0.1:3001/platforms/vite-7/golden/golden-throw.js';
 // The rage-click window is 500ms, so after this long a window the part end
 // failed to clear would have emitted a second record.
 const PAST_RAGE_CLICK_WINDOW_MS = 600;
@@ -32,6 +38,34 @@ test.describe('Vite 7 golden page: interactions', () => {
     expect(requests).toHaveLength(0);
     await openGoldenPage();
     await waitUntilSettled();
+  });
+
+  test('records the error of a cross-origin script without the details the browser hides', async ({
+    page,
+    waitForLogRecordMatching,
+    browserName,
+  }) => {
+    // biome-ignore lint/suspicious/noSkippedTests: skips at runtime, in the browser that does not mute the error
+    test.skip(
+      browserName === 'firefox',
+      "Playwright's Firefox reports the error of a cross-origin script with its message and error object, so there is no muted error to record",
+    );
+    // Each script tag resolves once its script has run and the SDK's listener
+    // has handled the error, so the order of emb.exception_number is fixed.
+    await page.addScriptTag({ url: SAME_ORIGIN_THROWING_SCRIPT_URL });
+    const sameOrigin = await waitForLogRecordMatching(
+      'the same-origin script error',
+      isException('golden script error'),
+    );
+    await page.addScriptTag({ url: CROSS_ORIGIN_THROWING_SCRIPT_URL });
+    const crossOrigin = await waitForLogRecordMatching(
+      'the muted cross-origin script error',
+      isException('Script error.'),
+    );
+
+    expect([sameOrigin, crossOrigin]).toMatchGoldenLogRecords(
+      interactionsFile(browserName, 'script-errors-records'),
+    );
   });
 
   test('records uncaught errors and unhandled rejections as unhandled exceptions', async ({
