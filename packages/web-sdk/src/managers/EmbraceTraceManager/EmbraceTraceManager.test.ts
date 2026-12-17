@@ -1,4 +1,4 @@
-import { context } from '@opentelemetry/api';
+import { context, SpanStatusCode } from '@opentelemetry/api';
 import { hrTimeToMilliseconds } from '@opentelemetry/core';
 import {
   InMemorySpanExporter,
@@ -47,6 +47,7 @@ describe('EmbraceTraceManager', () => {
     expect(hrTimeToMilliseconds(perfSpan.endTime)).to.be.greaterThanOrEqual(
       hrTimeToMilliseconds(perfSpan.startTime),
     );
+    expect(perfSpan.status.code).to.equal(SpanStatusCode.UNSET);
   });
 
   it('should offer a method for ending a failed perf span', () => {
@@ -59,6 +60,17 @@ describe('EmbraceTraceManager', () => {
     expect(perfSpan.name).to.equal('perf-span');
     expect(perfSpan.attributes).to.have.property(KEY_EMB_TYPE, 'perf');
     expect(perfSpan.attributes).to.have.property(KEY_EMB_ERROR_CODE, 'FAILURE');
+    expect(perfSpan.status.code).to.equal(SpanStatusCode.ERROR);
+  });
+
+  it('should end a failed perf span without a code with status Error', () => {
+    manager.startSpan('perf-span').fail({});
+    const finishedSpans = memoryExporter.getFinishedSpans();
+    expect(finishedSpans).to.have.lengthOf(1);
+    expect(finishedSpans[0].attributes).to.not.have.property(
+      KEY_EMB_ERROR_CODE,
+    );
+    expect(finishedSpans[0].status.code).to.equal(SpanStatusCode.ERROR);
   });
 
   it('should allow the code and end time of a failed perf span to be overwritten', () => {
@@ -80,6 +92,7 @@ describe('EmbraceTraceManager', () => {
       'USER_ABANDON',
     );
     expect(hrTimeToMilliseconds(perfSpan.endTime)).to.be.equal(1741651200000);
+    expect(perfSpan.status.code).to.equal(SpanStatusCode.ERROR);
   });
 
   it('should allow perf spans to be created in parent-child relationships', () => {
