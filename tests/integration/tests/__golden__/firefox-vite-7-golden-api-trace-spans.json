@@ -54,7 +54,7 @@
           {
             "key": "emb.app_instance_id",
             "value": {
-              "stringValue": "FBF422FA9C7B0375BADAF6F577724CB0"
+              "stringValue": "339F367AF04F6801D499007B852DD52B"
             }
           },
           {
@@ -96,17 +96,17 @@
           },
           "spans": [
             {
-              "traceId": "dc7f72d8350242abb8f0d0aedade2f77",
-              "spanId": "bc0e9b119fd4a4ba",
+              "traceId": "541f9a2de87cb98343e54e462f48f314",
+              "spanId": "00c1cac8c2c8e7b1",
               "name": "emb-session-part",
               "kind": 1,
-              "startTimeUnixNano": "1797408801102000000",
-              "endTimeUnixNano": "1797408802232000000",
+              "startTimeUnixNano": "1797535105755000000",
+              "endTimeUnixNano": "1797535106919000000",
               "attributes": [
                 {
                   "key": "emb.user_session_id",
                   "value": {
-                    "stringValue": "1BDC5DAF0009E69BD4560F0513C8D933"
+                    "stringValue": "8E7DAC32EC307A8D07FB95811C8D5177"
                   }
                 },
                 {
@@ -136,7 +136,7 @@
                 {
                   "key": "emb.user_session_start_ts",
                   "value": {
-                    "intValue": 1797408801102
+                    "intValue": 1797535105755
                   }
                 },
                 {
@@ -172,7 +172,7 @@
                 {
                   "key": "emb.session_part_id",
                   "value": {
-                    "stringValue": "D35441DF25EBC4D688312DF0C3C6984A"
+                    "stringValue": "1E2612C4A4D233BF47272235903AD574"
                   }
                 },
                 {
@@ -183,6 +183,18 @@
                 },
                 {
                   "key": "emb.cold_start",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.is_visible",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.is_focused",
                   "value": {
                     "boolValue": true
                   }
@@ -202,19 +214,19 @@
                 {
                   "key": "emb.sdk_startup_duration",
                   "value": {
-                    "intValue": 7
+                    "intValue": 15
                   }
                 },
                 {
                   "key": "emb.sdk_load_origin_offset",
                   "value": {
-                    "intValue": 32
+                    "intValue": 293
                   }
                 },
                 {
                   "key": "emb.sdk_init_origin_offset",
                   "value": {
-                    "intValue": 32
+                    "intValue": 295
                   }
                 },
                 {
@@ -250,7 +262,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
                   }
                 },
                 {
@@ -277,12 +289,12 @@
           },
           "spans": [
             {
-              "traceId": "ec9b473258553e4b9f3233b218cb39f7",
-              "spanId": "82bf2b2ed89305e9",
+              "traceId": "faa0eb3a9f45722b32df75ae7e414875",
+              "spanId": "30eeeca33d508cb3",
               "name": "golden-before-user",
               "kind": 1,
-              "startTimeUnixNano": "1797408802230000000",
-              "endTimeUnixNano": "1797408802230000000",
+              "startTimeUnixNano": "1797535106913000000",
+              "endTimeUnixNano": "1797535106913000000",
               "attributes": [
                 {
                   "key": "emb.type",
@@ -305,7 +317,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
                   }
                 },
                 {
@@ -325,13 +337,13 @@
               "flags": 257
             },
             {
-              "traceId": "08a3799aacdc02bf8be99cd7c18ba4f2",
-              "spanId": "f3b02b892c63f63a",
-              "parentSpanId": "8d9fd93b6d01ddae",
+              "traceId": "69dfc7fc5bec8eba063c2253b57aa7e7",
+              "spanId": "77cb2ac0f7c59ad0",
+              "parentSpanId": "620045bc5c75b819",
               "name": "golden-child-renamed",
               "kind": 1,
-              "startTimeUnixNano": "1797408802231000000",
-              "endTimeUnixNano": "1797408802231000000",
+              "startTimeUnixNano": "1797535106914000000",
+              "endTimeUnixNano": "1797535106914000000",
               "attributes": [
                 {
                   "key": "emb.type",
@@ -342,7 +354,7 @@
                 {
                   "key": "emb.perf_clock_lag_delta_ms",
                   "value": {
-                    "intValue": 0
+                    "intValue": -1
                   }
                 },
                 {
@@ -360,7 +372,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
                   }
                 },
                 {
@@ -372,7 +384,7 @@
                 {
                   "key": "emb.perf_clock_lag_ms",
                   "value": {
-                    "intValue": 1
+                    "intValue": 0
                   }
                 }
               ],
@@ -393,25 +405,25 @@
                     }
                   ],
                   "name": "golden-event",
-                  "timeUnixNano": "1797408802231000000"
+                  "timeUnixNano": "1797535106914000000"
                 },
                 {
                   "attributes": [],
                   "name": "golden-event-no-attributes",
-                  "timeUnixNano": "1797408802231000000"
+                  "timeUnixNano": "1797535106914000000"
                 }
               ],
               "status": {},
               "flags": 257
             },
             {
-              "traceId": "08a3799aacdc02bf8be99cd7c18ba4f2",
-              "spanId": "a1f73758f3036c45",
-              "parentSpanId": "f3b02b892c63f63a",
+              "traceId": "69dfc7fc5bec8eba063c2253b57aa7e7",
+              "spanId": "4b2bfa64554b6e61",
+              "parentSpanId": "77cb2ac0f7c59ad0",
               "name": "golden-grandchild",
               "kind": 1,
-              "startTimeUnixNano": "1797408802231000000",
-              "endTimeUnixNano": "1797408802231000000",
+              "startTimeUnixNano": "1797535106914000000",
+              "endTimeUnixNano": "1797535106915000000",
               "attributes": [
                 {
                   "key": "emb.type",
@@ -422,7 +434,7 @@
                 {
                   "key": "emb.perf_clock_lag_delta_ms",
                   "value": {
-                    "intValue": 0
+                    "intValue": 1
                   }
                 },
                 {
@@ -440,7 +452,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
                   }
                 },
                 {
@@ -452,7 +464,7 @@
                 {
                   "key": "emb.perf_clock_lag_ms",
                   "value": {
-                    "intValue": 0
+                    "intValue": 1
                   }
                 }
               ],
@@ -460,12 +472,12 @@
               "flags": 257
             },
             {
-              "traceId": "08a3799aacdc02bf8be99cd7c18ba4f2",
-              "spanId": "8d9fd93b6d01ddae",
+              "traceId": "69dfc7fc5bec8eba063c2253b57aa7e7",
+              "spanId": "620045bc5c75b819",
               "name": "golden-parent",
               "kind": 1,
-              "startTimeUnixNano": "1797408802231000000",
-              "endTimeUnixNano": "1797408802231000000",
+              "startTimeUnixNano": "1797535106914000000",
+              "endTimeUnixNano": "1797535106915000000",
               "attributes": [
                 {
                   "key": "golden.string",
@@ -515,7 +527,7 @@
                 {
                   "key": "emb.perf_clock_lag_delta_ms",
                   "value": {
-                    "intValue": -1
+                    "intValue": 0
                   }
                 },
                 {
@@ -533,7 +545,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
                   }
                 },
                 {
@@ -545,7 +557,7 @@
                 {
                   "key": "emb.perf_clock_lag_ms",
                   "value": {
-                    "intValue": 0
+                    "intValue": 1
                   }
                 }
               ],
@@ -553,210 +565,12 @@
               "flags": 257
             },
             {
-              "traceId": "59bed6325f80653b2cbe6689a04d0d5e",
-              "spanId": "2cafbb8681fb9b30",
+              "traceId": "c483e7691e9f1b236618791ba05d9333",
+              "spanId": "f59f955990282e71",
               "name": "golden-link-target",
               "kind": 1,
-              "startTimeUnixNano": "1797408802231000000",
-              "endTimeUnixNano": "1797408802231000000",
-              "attributes": [
-                {
-                  "key": "emb.type",
-                  "value": {
-                    "stringValue": "perf"
-                  }
-                },
-                {
-                  "key": "emb.perf_clock_lag_delta_ms",
-                  "value": {
-                    "intValue": 0
-                  }
-                },
-                {
-                  "key": "browser.url.full",
-                  "value": {
-                    "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
-                  }
-                },
-                {
-                  "key": "user.id",
-                  "value": {
-                    "stringValue": "golden-user"
-                  }
-                },
-                {
-                  "key": "app.surface.id",
-                  "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
-                  }
-                },
-                {
-                  "key": "app.surface.label",
-                  "value": {
-                    "stringValue": "Vite 7 Golden"
-                  }
-                },
-                {
-                  "key": "emb.perf_clock_lag_ms",
-                  "value": {
-                    "intValue": 0
-                  }
-                }
-              ],
-              "status": {},
-              "flags": 257
-            },
-            {
-              "traceId": "0c8995e579036929418aca80e34fe6c1",
-              "spanId": "57aeb888c06d5b49",
-              "name": "golden-linked-at-start",
-              "kind": 1,
-              "startTimeUnixNano": "1797408802231000000",
-              "endTimeUnixNano": "1797408802231000000",
-              "attributes": [
-                {
-                  "key": "emb.type",
-                  "value": {
-                    "stringValue": "perf"
-                  }
-                },
-                {
-                  "key": "emb.perf_clock_lag_delta_ms",
-                  "value": {
-                    "intValue": 0
-                  }
-                },
-                {
-                  "key": "browser.url.full",
-                  "value": {
-                    "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
-                  }
-                },
-                {
-                  "key": "user.id",
-                  "value": {
-                    "stringValue": "golden-user"
-                  }
-                },
-                {
-                  "key": "app.surface.id",
-                  "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
-                  }
-                },
-                {
-                  "key": "app.surface.label",
-                  "value": {
-                    "stringValue": "Vite 7 Golden"
-                  }
-                },
-                {
-                  "key": "emb.perf_clock_lag_ms",
-                  "value": {
-                    "intValue": 0
-                  }
-                }
-              ],
-              "status": {},
-              "links": [
-                {
-                  "attributes": [
-                    {
-                      "key": "golden.link",
-                      "value": {
-                        "stringValue": "start"
-                      }
-                    }
-                  ],
-                  "spanId": "2cafbb8681fb9b30",
-                  "traceId": "59bed6325f80653b2cbe6689a04d0d5e",
-                  "flags": 257
-                }
-              ],
-              "flags": 257
-            },
-            {
-              "traceId": "2041165d73e353d63d170a5aa373e087",
-              "spanId": "ec74fd1927d5cc24",
-              "name": "golden-linked-later",
-              "kind": 1,
-              "startTimeUnixNano": "1797408802231000000",
-              "endTimeUnixNano": "1797408802231000000",
-              "attributes": [
-                {
-                  "key": "emb.type",
-                  "value": {
-                    "stringValue": "perf"
-                  }
-                },
-                {
-                  "key": "emb.perf_clock_lag_delta_ms",
-                  "value": {
-                    "intValue": 0
-                  }
-                },
-                {
-                  "key": "browser.url.full",
-                  "value": {
-                    "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
-                  }
-                },
-                {
-                  "key": "user.id",
-                  "value": {
-                    "stringValue": "golden-user"
-                  }
-                },
-                {
-                  "key": "app.surface.id",
-                  "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
-                  }
-                },
-                {
-                  "key": "app.surface.label",
-                  "value": {
-                    "stringValue": "Vite 7 Golden"
-                  }
-                },
-                {
-                  "key": "emb.perf_clock_lag_ms",
-                  "value": {
-                    "intValue": 0
-                  }
-                }
-              ],
-              "status": {},
-              "links": [
-                {
-                  "attributes": [
-                    {
-                      "key": "golden.link",
-                      "value": {
-                        "stringValue": "added"
-                      }
-                    }
-                  ],
-                  "spanId": "2cafbb8681fb9b30",
-                  "traceId": "59bed6325f80653b2cbe6689a04d0d5e",
-                  "flags": 257
-                },
-                {
-                  "attributes": [],
-                  "spanId": "b7ad6b7169203331",
-                  "traceId": "0af7651916cd43dd8448eb211c80319c",
-                  "flags": 257
-                }
-              ],
-              "flags": 257
-            },
-            {
-              "traceId": "fbbc0c95b3d1208e1c856f893c1afafb",
-              "spanId": "3a482fc14a9f9d22",
-              "name": "golden-exception",
-              "kind": 1,
-              "startTimeUnixNano": "1797408802231000000",
-              "endTimeUnixNano": "1797408802232000000",
+              "startTimeUnixNano": "1797535106915000000",
+              "endTimeUnixNano": "1797535106916000000",
               "attributes": [
                 {
                   "key": "emb.type",
@@ -785,7 +599,205 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
+                  }
+                },
+                {
+                  "key": "app.surface.label",
+                  "value": {
+                    "stringValue": "Vite 7 Golden"
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_ms",
+                  "value": {
+                    "intValue": 1
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 257
+            },
+            {
+              "traceId": "427d5804074337ffb818a2fa7a865afa",
+              "spanId": "ccba4436b22dfb57",
+              "name": "golden-linked-at-start",
+              "kind": 1,
+              "startTimeUnixNano": "1797535106916000000",
+              "endTimeUnixNano": "1797535106916000000",
+              "attributes": [
+                {
+                  "key": "emb.type",
+                  "value": {
+                    "stringValue": "perf"
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_delta_ms",
+                  "value": {
+                    "intValue": 0
+                  }
+                },
+                {
+                  "key": "browser.url.full",
+                  "value": {
+                    "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                  }
+                },
+                {
+                  "key": "user.id",
+                  "value": {
+                    "stringValue": "golden-user"
+                  }
+                },
+                {
+                  "key": "app.surface.id",
+                  "value": {
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
+                  }
+                },
+                {
+                  "key": "app.surface.label",
+                  "value": {
+                    "stringValue": "Vite 7 Golden"
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_ms",
+                  "value": {
+                    "intValue": 1
+                  }
+                }
+              ],
+              "status": {},
+              "links": [
+                {
+                  "attributes": [
+                    {
+                      "key": "golden.link",
+                      "value": {
+                        "stringValue": "start"
+                      }
+                    }
+                  ],
+                  "spanId": "f59f955990282e71",
+                  "traceId": "c483e7691e9f1b236618791ba05d9333",
+                  "flags": 257
+                }
+              ],
+              "flags": 257
+            },
+            {
+              "traceId": "8e5dd901d91cd72dbdecc52543ea2492",
+              "spanId": "aa0622f625fbd195",
+              "name": "golden-linked-later",
+              "kind": 1,
+              "startTimeUnixNano": "1797535106916000000",
+              "endTimeUnixNano": "1797535106916000000",
+              "attributes": [
+                {
+                  "key": "emb.type",
+                  "value": {
+                    "stringValue": "perf"
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_delta_ms",
+                  "value": {
+                    "intValue": 0
+                  }
+                },
+                {
+                  "key": "browser.url.full",
+                  "value": {
+                    "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                  }
+                },
+                {
+                  "key": "user.id",
+                  "value": {
+                    "stringValue": "golden-user"
+                  }
+                },
+                {
+                  "key": "app.surface.id",
+                  "value": {
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
+                  }
+                },
+                {
+                  "key": "app.surface.label",
+                  "value": {
+                    "stringValue": "Vite 7 Golden"
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_ms",
+                  "value": {
+                    "intValue": 1
+                  }
+                }
+              ],
+              "status": {},
+              "links": [
+                {
+                  "attributes": [
+                    {
+                      "key": "golden.link",
+                      "value": {
+                        "stringValue": "added"
+                      }
+                    }
+                  ],
+                  "spanId": "f59f955990282e71",
+                  "traceId": "c483e7691e9f1b236618791ba05d9333",
+                  "flags": 257
+                },
+                {
+                  "attributes": [],
+                  "spanId": "b7ad6b7169203331",
+                  "traceId": "0af7651916cd43dd8448eb211c80319c",
+                  "flags": 257
+                }
+              ],
+              "flags": 257
+            },
+            {
+              "traceId": "97bdb8577c17515721e01e0435767a59",
+              "spanId": "ecff408d3134506b",
+              "name": "golden-exception",
+              "kind": 1,
+              "startTimeUnixNano": "1797535106916000000",
+              "endTimeUnixNano": "1797535106917000000",
+              "attributes": [
+                {
+                  "key": "emb.type",
+                  "value": {
+                    "stringValue": "perf"
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_delta_ms",
+                  "value": {
+                    "intValue": 1
+                  }
+                },
+                {
+                  "key": "browser.url.full",
+                  "value": {
+                    "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                  }
+                },
+                {
+                  "key": "user.id",
+                  "value": {
+                    "stringValue": "golden-user"
+                  }
+                },
+                {
+                  "key": "app.surface.id",
+                  "value": {
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
                   }
                 },
                 {
@@ -824,7 +836,7 @@
                     }
                   ],
                   "name": "exception",
-                  "timeUnixNano": "1797408802232000000"
+                  "timeUnixNano": "1797535106916000000"
                 },
                 {
                   "attributes": [
@@ -842,7 +854,7 @@
                     }
                   ],
                   "name": "exception",
-                  "timeUnixNano": "1797408802232000000"
+                  "timeUnixNano": "1797535106916000000"
                 },
                 {
                   "attributes": [
@@ -854,7 +866,7 @@
                     }
                   ],
                   "name": "exception",
-                  "timeUnixNano": "1797408802232000000"
+                  "timeUnixNano": "1797535106916000000"
                 },
                 {
                   "attributes": [
@@ -878,7 +890,7 @@
                     }
                   ],
                   "name": "exception",
-                  "timeUnixNano": "1797408802232000000"
+                  "timeUnixNano": "1797535106917000000"
                 }
               ],
               "status": {
@@ -888,12 +900,12 @@
               "flags": 257
             },
             {
-              "traceId": "edb116231ae2012c34f51e57d55733dc",
-              "spanId": "4a80681239ba2bbe",
+              "traceId": "c0616edd50bbd912eb476f144acac8cc",
+              "spanId": "fc0e28462adc363e",
               "name": "golden-fail",
               "kind": 1,
-              "startTimeUnixNano": "1797408802232000000",
-              "endTimeUnixNano": "1797408802232000000",
+              "startTimeUnixNano": "1797535106917000000",
+              "endTimeUnixNano": "1797535106917000000",
               "attributes": [
                 {
                   "key": "emb.type",
@@ -928,7 +940,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
                   }
                 },
                 {
@@ -950,12 +962,12 @@
               "flags": 257
             },
             {
-              "traceId": "0d9584142aad13ddd4a52a929493f508",
-              "spanId": "a717cfb8475b5a85",
+              "traceId": "5e6d0aeea10b8e574936e72097eab453",
+              "spanId": "17dec75dee07dadd",
               "name": "golden-abandon",
               "kind": 1,
-              "startTimeUnixNano": "1797408802232000000",
-              "endTimeUnixNano": "1797408802232000000",
+              "startTimeUnixNano": "1797535106918000000",
+              "endTimeUnixNano": "1797535106918000000",
               "attributes": [
                 {
                   "key": "emb.type",
@@ -990,7 +1002,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
                   }
                 },
                 {
@@ -1012,12 +1024,12 @@
               "flags": 257
             },
             {
-              "traceId": "6a296a689317a82070ae65b659c493ad",
-              "spanId": "cbad0007dbf1b375",
+              "traceId": "954e869d321d7eb168fdc3aa292e32db",
+              "spanId": "346668fc92638f8d",
               "name": "golden-fail-no-code",
               "kind": 1,
-              "startTimeUnixNano": "1797408802232000000",
-              "endTimeUnixNano": "1797408802232000000",
+              "startTimeUnixNano": "1797535106918000000",
+              "endTimeUnixNano": "1797535106918000000",
               "attributes": [
                 {
                   "key": "emb.type",
@@ -1046,7 +1058,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
                   }
                 },
                 {
@@ -1068,12 +1080,12 @@
               "flags": 257
             },
             {
-              "traceId": "a271d2f4d52a5ab6dd157cd8f3b0fa48",
-              "spanId": "cd4e130652a04b12",
+              "traceId": "9d6589a6bbd8e147ef65716ccf9e6649",
+              "spanId": "a857708d957f3bc2",
               "name": "golden-kind-1",
               "kind": 2,
-              "startTimeUnixNano": "1797408802232000000",
-              "endTimeUnixNano": "1797408802232000000",
+              "startTimeUnixNano": "1797535106918000000",
+              "endTimeUnixNano": "1797535106918000000",
               "attributes": [
                 {
                   "key": "emb.type",
@@ -1102,7 +1114,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
                   }
                 },
                 {
@@ -1122,12 +1134,12 @@
               "flags": 257
             },
             {
-              "traceId": "673a21e077aca472a5df33f335c10f7e",
-              "spanId": "505588be8cfe6648",
+              "traceId": "7f6e922b732c00d81124e44c10f8a6b9",
+              "spanId": "7f45796f91e6cc0c",
               "name": "golden-kind-2",
               "kind": 3,
-              "startTimeUnixNano": "1797408802232000000",
-              "endTimeUnixNano": "1797408802232000000",
+              "startTimeUnixNano": "1797535106918000000",
+              "endTimeUnixNano": "1797535106918000000",
               "attributes": [
                 {
                   "key": "emb.type",
@@ -1156,7 +1168,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
                   }
                 },
                 {
@@ -1176,12 +1188,12 @@
               "flags": 257
             },
             {
-              "traceId": "a6cac879d515b4d14b229adef650b088",
-              "spanId": "ea37e58a2a432f33",
+              "traceId": "6a42d2b730515777e68955c80700f163",
+              "spanId": "62e06b423fa197f3",
               "name": "golden-kind-3",
               "kind": 4,
-              "startTimeUnixNano": "1797408802232000000",
-              "endTimeUnixNano": "1797408802232000000",
+              "startTimeUnixNano": "1797535106919000000",
+              "endTimeUnixNano": "1797535106919000000",
               "attributes": [
                 {
                   "key": "emb.type",
@@ -1210,7 +1222,61 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
+                  }
+                },
+                {
+                  "key": "app.surface.label",
+                  "value": {
+                    "stringValue": "Vite 7 Golden"
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_ms",
+                  "value": {
+                    "intValue": 2
+                  }
+                }
+              ],
+              "status": {},
+              "flags": 257
+            },
+            {
+              "traceId": "59ccade8877375f5a0371e0f95bbe962",
+              "spanId": "5f5fe97152fb1095",
+              "name": "golden-kind-4",
+              "kind": 5,
+              "startTimeUnixNano": "1797535106919000000",
+              "endTimeUnixNano": "1797535106919000000",
+              "attributes": [
+                {
+                  "key": "emb.type",
+                  "value": {
+                    "stringValue": "perf"
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_delta_ms",
+                  "value": {
+                    "intValue": 0
+                  }
+                },
+                {
+                  "key": "browser.url.full",
+                  "value": {
+                    "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                  }
+                },
+                {
+                  "key": "user.id",
+                  "value": {
+                    "stringValue": "golden-user"
+                  }
+                },
+                {
+                  "key": "app.surface.id",
+                  "value": {
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
                   }
                 },
                 {
@@ -1230,66 +1296,12 @@
               "flags": 257
             },
             {
-              "traceId": "e85c79c5e5421b4ad28251f2157a91e1",
-              "spanId": "365dca8be8b9f94d",
-              "name": "golden-kind-4",
-              "kind": 5,
-              "startTimeUnixNano": "1797408802232000000",
-              "endTimeUnixNano": "1797408802232000000",
-              "attributes": [
-                {
-                  "key": "emb.type",
-                  "value": {
-                    "stringValue": "perf"
-                  }
-                },
-                {
-                  "key": "emb.perf_clock_lag_delta_ms",
-                  "value": {
-                    "intValue": -1
-                  }
-                },
-                {
-                  "key": "browser.url.full",
-                  "value": {
-                    "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
-                  }
-                },
-                {
-                  "key": "user.id",
-                  "value": {
-                    "stringValue": "golden-user"
-                  }
-                },
-                {
-                  "key": "app.surface.id",
-                  "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
-                  }
-                },
-                {
-                  "key": "app.surface.label",
-                  "value": {
-                    "stringValue": "Vite 7 Golden"
-                  }
-                },
-                {
-                  "key": "emb.perf_clock_lag_ms",
-                  "value": {
-                    "intValue": 0
-                  }
-                }
-              ],
-              "status": {},
-              "flags": 257
-            },
-            {
-              "traceId": "14f632b342275631d144d2923350ac3a",
-              "spanId": "62625647cd6de167",
+              "traceId": "69eca738d5acb1c463899832a1bc8712",
+              "spanId": "67aece501f5ca86c",
               "name": "golden-manual-http",
               "kind": 3,
-              "startTimeUnixNano": "1797408802232000000",
-              "endTimeUnixNano": "1797408802232000000",
+              "startTimeUnixNano": "1797535106919000000",
+              "endTimeUnixNano": "1797535106919000000",
               "attributes": [
                 {
                   "key": "http.request.method",
@@ -1336,7 +1348,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
                   }
                 },
                 {
@@ -1348,7 +1360,7 @@
                 {
                   "key": "emb.perf_clock_lag_ms",
                   "value": {
-                    "intValue": 0
+                    "intValue": 1
                   }
                 }
               ],
@@ -1356,12 +1368,12 @@
               "flags": 257
             },
             {
-              "traceId": "254015d5ceb11d731c8f97026ea9da30",
-              "spanId": "d339820f2d262165",
+              "traceId": "6ce24fc50302745c9c1fc3ca89c44f41",
+              "spanId": "b98a4747b378ab90",
               "name": "golden-offset-times",
               "kind": 1,
-              "startTimeUnixNano": "1797408802232000000",
-              "endTimeUnixNano": "1797408802232000000",
+              "startTimeUnixNano": "1797535106920000000",
+              "endTimeUnixNano": "1797535106920000000",
               "attributes": [
                 {
                   "key": "emb.type",
@@ -1390,7 +1402,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "3CE5E3414BCCAA1CEB04BDA967593FAA"
+                    "stringValue": "F4841008386EDFF6A7DFD66784B1595F"
                   }
                 },
                 {
@@ -1402,7 +1414,7 @@
                 {
                   "key": "emb.perf_clock_lag_ms",
                   "value": {
-                    "intValue": 0
+                    "intValue": 1
                   }
                 }
               ],
@@ -1410,7 +1422,7 @@
                 {
                   "attributes": [],
                   "name": "golden-offset-event",
-                  "timeUnixNano": "1797408802232000000"
+                  "timeUnixNano": "1797535106920000000"
                 }
               ],
               "status": {},

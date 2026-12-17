@@ -55,7 +55,7 @@
             {
               "key": "emb.app_instance_id",
               "value": {
-                "stringValue": "F7CD1C1F2FF106D90D207E0F0CC3A3DC"
+                "stringValue": "5DB405761FA4B1F6355A30215B70AF1A"
               }
             },
             {
@@ -85,7 +85,7 @@
             {
               "key": "device_memory",
               "value": {
-                "intValue": 8
+                "intValue": 32
               }
             },
             {
@@ -100,8 +100,7 @@
                 "stringValue": "embrace-web-sdk"
               }
             }
-          ],
-          "droppedAttributesCount": 0
+          ]
         },
         "scopeSpans": [
           {
@@ -110,17 +109,17 @@
             },
             "spans": [
               {
-                "traceId": "635a23f1fc5ead2d5977cd822d9317a9",
-                "spanId": "5437972960a48a90",
+                "traceId": "e668a2ecfe289c08ebf49c4b5ae49a8c",
+                "spanId": "16887f0eb9324bf3",
                 "name": "emb-session-part",
                 "kind": 1,
-                "startTimeUnixNano": "1797282346634100098",
-                "endTimeUnixNano": "1797282348862000000",
+                "startTimeUnixNano": "1797424443943000000",
+                "endTimeUnixNano": "1797424446224399902",
                 "attributes": [
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "AA50660160E6C84ECC5FDC3CAB41D6A7"
+                      "stringValue": "96270F31F07ED5958A033584CB0080A1"
                     }
                   },
                   {
@@ -150,7 +149,7 @@
                   {
                     "key": "emb.user_session_start_ts",
                     "value": {
-                      "doubleValue": 1797282346633.8
+                      "doubleValue": 1797424443941.7
                     }
                   },
                   {
@@ -186,7 +185,7 @@
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "8EFCBE26273176A50C439FBCEEA60A44"
+                      "stringValue": "6BEFC0AFEF86539AD2F7EDEB1ED08BBC"
                     }
                   },
                   {
@@ -197,6 +196,18 @@
                   },
                   {
                     "key": "emb.cold_start",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
                     "value": {
                       "boolValue": true
                     }
@@ -216,25 +227,25 @@
                   {
                     "key": "emb.sdk_startup_duration",
                     "value": {
-                      "intValue": 6
+                      "intValue": 24
                     }
                   },
                   {
                     "key": "emb.sdk_load_origin_offset",
                     "value": {
-                      "doubleValue": 20.399999999965075
+                      "doubleValue": 74.90000003576279
                     }
                   },
                   {
                     "key": "emb.sdk_init_origin_offset",
                     "value": {
-                      "doubleValue": 27.5
+                      "doubleValue": 103.5
                     }
                   },
                   {
                     "key": "emb.perf_clock_lag_delta_ms",
                     "value": {
-                      "intValue": -1
+                      "intValue": 0
                     }
                   },
                   {
@@ -246,7 +257,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "ADF4C097998E03FD8E9C7685811C940A"
+                      "stringValue": "CFE9C84E47454DB40A3EC3616546183D"
                     }
                   },
                   {
@@ -258,18 +269,11 @@
                   {
                     "key": "emb.perf_clock_lag_ms",
                     "value": {
-                      "intValue": -1
+                      "intValue": 0
                     }
                   }
                 ],
-                "droppedAttributesCount": 0,
-                "events": [],
-                "droppedEventsCount": 0,
-                "status": {
-                  "code": 0
-                },
-                "links": [],
-                "droppedLinksCount": 0,
+                "status": {},
                 "flags": 257
               }
             ]
@@ -281,13 +285,13 @@
             },
             "spans": [
               {
-                "traceId": "0f5a7fb9c08998e79cea84ca1a17d3e0",
-                "spanId": "766f2667b5bd2d7a",
-                "parentSpanId": "4701a1cee1164ae2",
+                "traceId": "12244e045369be733365f02f6a5aa418",
+                "spanId": "f0dda60606c76533",
+                "parentSpanId": "5242fa61708402ec",
                 "name": "documentFetch",
                 "kind": 1,
-                "startTimeUnixNano": "1797282346603900146",
-                "endTimeUnixNano": "1797282346606600098",
+                "startTimeUnixNano": "1797424443827299805",
+                "endTimeUnixNano": "1797424443835500000",
                 "attributes": [
                   {
                     "key": "url.full",
@@ -358,7 +362,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "ADF4C097998E03FD8E9C7685811C940A"
+                      "stringValue": "CFE9C84E47454DB40A3EC3616546183D"
                     }
                   },
                   {
@@ -370,82 +374,68 @@
                   {
                     "key": "emb.perf_clock_lag_ms",
                     "value": {
-                      "intValue": -1
+                      "intValue": 0
                     }
                   }
                 ],
-                "droppedAttributesCount": 0,
                 "events": [
                   {
                     "attributes": [],
                     "name": "fetchStart",
-                    "timeUnixNano": "1797282346603900146",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443827299805"
                   },
                   {
                     "attributes": [],
                     "name": "domainLookupStart",
-                    "timeUnixNano": "1797282346605699951",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443832599854"
                   },
                   {
                     "attributes": [],
                     "name": "domainLookupEnd",
-                    "timeUnixNano": "1797282346605800049",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443832599854"
                   },
                   {
                     "attributes": [],
                     "name": "connectStart",
-                    "timeUnixNano": "1797282346605800049",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443832599854"
                   },
                   {
                     "attributes": [],
                     "name": "connectEnd",
-                    "timeUnixNano": "1797282346605900146",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443832799805"
                   },
                   {
                     "attributes": [],
                     "name": "requestStart",
-                    "timeUnixNano": "1797282346606000000",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443832899902"
                   },
                   {
                     "attributes": [],
                     "name": "responseStart",
-                    "timeUnixNano": "1797282346606199951",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443834399902"
                   },
                   {
                     "attributes": [],
                     "name": "responseEnd",
-                    "timeUnixNano": "1797282346606600098",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443835500000"
                   }
                 ],
-                "droppedEventsCount": 0,
-                "status": {
-                  "code": 0
-                },
-                "links": [],
-                "droppedLinksCount": 0,
+                "status": {},
                 "flags": 257
               },
               {
-                "traceId": "0f5a7fb9c08998e79cea84ca1a17d3e0",
-                "spanId": "32d68eb5101bbc0c",
-                "parentSpanId": "4701a1cee1164ae2",
+                "traceId": "12244e045369be733365f02f6a5aa418",
+                "spanId": "c97dd7034d96ef5c",
+                "parentSpanId": "5242fa61708402ec",
                 "name": "resourceFetch",
                 "kind": 1,
-                "startTimeUnixNano": "1797282346609900146",
-                "endTimeUnixNano": "1797282346614300049",
+                "startTimeUnixNano": "1797424443844500000",
+                "endTimeUnixNano": "1797424443861099854",
                 "attributes": [
                   {
                     "key": "url.full",
                     "value": {
-                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/assets/golden-B3VjYYdi.js"
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/assets/golden-7jECxop5.js"
                     }
                   },
                   {
@@ -475,19 +465,19 @@
                   {
                     "key": "browser.resource_timing.transfer_size",
                     "value": {
-                      "intValue": 242635
+                      "intValue": 243912
                     }
                   },
                   {
                     "key": "browser.resource_timing.encoded_body_size",
                     "value": {
-                      "intValue": 242335
+                      "intValue": 243612
                     }
                   },
                   {
                     "key": "browser.resource_timing.decoded_body_size",
                     "value": {
-                      "intValue": 242335
+                      "intValue": 243612
                     }
                   },
                   {
@@ -505,7 +495,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "ADF4C097998E03FD8E9C7685811C940A"
+                      "stringValue": "CFE9C84E47454DB40A3EC3616546183D"
                     }
                   },
                   {
@@ -521,72 +511,58 @@
                     }
                   }
                 ],
-                "droppedAttributesCount": 0,
                 "events": [
                   {
                     "attributes": [],
                     "name": "fetchStart",
-                    "timeUnixNano": "1797282346609900146",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443844500000"
                   },
                   {
                     "attributes": [],
                     "name": "domainLookupStart",
-                    "timeUnixNano": "1797282346609900146",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443844500000"
                   },
                   {
                     "attributes": [],
                     "name": "domainLookupEnd",
-                    "timeUnixNano": "1797282346609900146",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443844500000"
                   },
                   {
                     "attributes": [],
                     "name": "connectStart",
-                    "timeUnixNano": "1797282346609900146",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443844500000"
                   },
                   {
                     "attributes": [],
                     "name": "connectEnd",
-                    "timeUnixNano": "1797282346609900146",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443844500000"
                   },
                   {
                     "attributes": [],
                     "name": "requestStart",
-                    "timeUnixNano": "1797282346613300049",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443856199951"
                   },
                   {
                     "attributes": [],
                     "name": "responseStart",
-                    "timeUnixNano": "1797282346613800049",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443858599854"
                   },
                   {
                     "attributes": [],
                     "name": "responseEnd",
-                    "timeUnixNano": "1797282346614300049",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443861099854"
                   }
                 ],
-                "droppedEventsCount": 0,
-                "status": {
-                  "code": 0
-                },
-                "links": [],
-                "droppedLinksCount": 0,
+                "status": {},
                 "flags": 257
               },
               {
-                "traceId": "0f5a7fb9c08998e79cea84ca1a17d3e0",
-                "spanId": "4701a1cee1164ae2",
+                "traceId": "12244e045369be733365f02f6a5aa418",
+                "spanId": "5242fa61708402ec",
                 "name": "documentLoad",
                 "kind": 1,
-                "startTimeUnixNano": "1797282346603900146",
-                "endTimeUnixNano": "1797282346637100098",
+                "startTimeUnixNano": "1797424443827299805",
+                "endTimeUnixNano": "1797424443955099854",
                 "attributes": [
                   {
                     "key": "emb.type",
@@ -621,7 +597,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "ADF4C097998E03FD8E9C7685811C940A"
+                      "stringValue": "CFE9C84E47454DB40A3EC3616546183D"
                     }
                   },
                   {
@@ -637,57 +613,54 @@
                     }
                   }
                 ],
-                "droppedAttributesCount": 0,
                 "events": [
                   {
                     "attributes": [],
                     "name": "fetchStart",
-                    "timeUnixNano": "1797282346603900146",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443827299805"
                   },
                   {
                     "attributes": [],
                     "name": "domInteractive",
-                    "timeUnixNano": "1797282346611300049",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443855500000"
                   },
                   {
                     "attributes": [],
                     "name": "domContentLoadedEventStart",
-                    "timeUnixNano": "1797282346637000000",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443954599854"
                   },
                   {
                     "attributes": [],
                     "name": "domContentLoadedEventEnd",
-                    "timeUnixNano": "1797282346637000000",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443954599854"
                   },
                   {
                     "attributes": [],
                     "name": "domComplete",
-                    "timeUnixNano": "1797282346637000000",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443954699951"
                   },
                   {
                     "attributes": [],
                     "name": "loadEventStart",
-                    "timeUnixNano": "1797282346637000000",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443954699951"
                   },
                   {
                     "attributes": [],
                     "name": "loadEventEnd",
-                    "timeUnixNano": "1797282346637100098",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424443955099854"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "firstPaint",
+                    "timeUnixNano": "1797424443874899902"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "firstContentfulPaint",
+                    "timeUnixNano": "1797424443874899902"
                   }
                 ],
-                "droppedEventsCount": 0,
-                "status": {
-                  "code": 0
-                },
-                "links": [],
-                "droppedLinksCount": 0,
+                "status": {},
                 "flags": 257
               }
             ]
@@ -699,12 +672,12 @@
             },
             "spans": [
               {
-                "traceId": "e6afb601c76d1fa2091fd64c6202173a",
-                "spanId": "3275837b6875c513",
+                "traceId": "e5bd1deb9fa7c52ae1a1a462de3cc612",
+                "spanId": "2a028fcc1c03131c",
                 "name": "/platforms/vite-7/golden/golden.html",
                 "kind": 1,
-                "startTimeUnixNano": "1797282346636500000",
-                "endTimeUnixNano": "1797282348862800049",
+                "startTimeUnixNano": "1797424443952099854",
+                "endTimeUnixNano": "1797424446228899902",
                 "attributes": [
                   {
                     "key": "emb.type",
@@ -715,7 +688,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "ADF4C097998E03FD8E9C7685811C940A"
+                      "stringValue": "CFE9C84E47454DB40A3EC3616546183D"
                     }
                   },
                   {
@@ -739,18 +712,11 @@
                   {
                     "key": "emb.perf_clock_lag_ms",
                     "value": {
-                      "intValue": -1
+                      "intValue": 0
                     }
                   }
                 ],
-                "droppedAttributesCount": 0,
-                "events": [],
-                "droppedEventsCount": 0,
-                "status": {
-                  "code": 0
-                },
-                "links": [],
-                "droppedLinksCount": 0,
+                "status": {},
                 "flags": 257
               }
             ]
@@ -815,7 +781,7 @@
             {
               "key": "emb.app_instance_id",
               "value": {
-                "stringValue": "F7CD1C1F2FF106D90D207E0F0CC3A3DC"
+                "stringValue": "5DB405761FA4B1F6355A30215B70AF1A"
               }
             },
             {
@@ -845,7 +811,7 @@
             {
               "key": "device_memory",
               "value": {
-                "intValue": 8
+                "intValue": 32
               }
             },
             {
@@ -860,8 +826,7 @@
                 "stringValue": "embrace-web-sdk"
               }
             }
-          ],
-          "droppedAttributesCount": 0
+          ]
         },
         "scopeLogs": [
           {
@@ -871,11 +836,11 @@
             },
             "logRecords": [
               {
-                "timeUnixNano": "1797282346627800049",
-                "observedTimeUnixNano": "1797282346645000000",
+                "timeUnixNano": "1797424443874899902",
+                "observedTimeUnixNano": "1797424443957000000",
                 "severityNumber": 9,
                 "body": {
-                  "stringValue": "{\"timeToFirstByte\":2.3999999999650754,\"firstByteToFCP\":21.600000000034925,\"loadState\":\"dom-interactive\"}"
+                  "stringValue": "{\"timeToFirstByte\":7.5,\"firstByteToFCP\":40.5,\"loadState\":\"dom-interactive\"}"
                 },
                 "eventName": "browser.web_vital",
                 "attributes": [
@@ -894,13 +859,13 @@
                   {
                     "key": "browser.web_vital.value",
                     "value": {
-                      "intValue": 24
+                      "intValue": 48
                     }
                   },
                   {
                     "key": "browser.web_vital.delta",
                     "value": {
-                      "intValue": 24
+                      "intValue": 48
                     }
                   },
                   {
@@ -912,7 +877,7 @@
                   {
                     "key": "browser.web_vital.id",
                     "value": {
-                      "stringValue": "v6-1797282346636-2673874505860"
+                      "stringValue": "v6-1797424443950-7659769012727"
                     }
                   },
                   {
@@ -924,13 +889,13 @@
                   {
                     "key": "browser.web_vital.navigation_id",
                     "value": {
-                      "intValue": 5661
+                      "intValue": 9062
                     }
                   },
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "8EFCBE26273176A50C439FBCEEA60A44"
+                      "stringValue": "6BEFC0AFEF86539AD2F7EDEB1ED08BBC"
                     }
                   },
                   {
@@ -942,7 +907,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "ADF4C097998E03FD8E9C7685811C940A"
+                      "stringValue": "CFE9C84E47454DB40A3EC3616546183D"
                     }
                   },
                   {
@@ -954,13 +919,13 @@
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "7AD9005C8440434AECBA1BFA91A37B12"
+                      "stringValue": "CF1724B98C9F5FC34F9ECDA19332988D"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "AA50660160E6C84ECC5FDC3CAB41D6A7"
+                      "stringValue": "96270F31F07ED5958A033584CB0080A1"
                     }
                   },
                   {
@@ -976,7 +941,13 @@
                     }
                   },
                   {
-                    "key": "emb.is_tab_engaged",
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
                     "value": {
                       "boolValue": true
                     }
@@ -984,18 +955,17 @@
                   {
                     "key": "emb.perf_clock_lag_ms",
                     "value": {
-                      "intValue": -1
+                      "intValue": 0
                     }
                   }
-                ],
-                "droppedAttributesCount": 0
+                ]
               },
               {
-                "timeUnixNano": "1797282346627800049",
-                "observedTimeUnixNano": "1797282347756000000",
+                "timeUnixNano": "1797424443874899902",
+                "observedTimeUnixNano": "1797424445170000000",
                 "severityNumber": 9,
                 "body": {
-                  "stringValue": "{\"timeToFirstByte\":2.3999999999650754,\"resourceLoadDelay\":0,\"resourceLoadDuration\":0,\"elementRenderDelay\":21.600000000034925,\"target\":\"#root>div\"}"
+                  "stringValue": "{\"timeToFirstByte\":7.5,\"resourceLoadDelay\":0,\"resourceLoadDuration\":0,\"elementRenderDelay\":40.5,\"target\":\"#root>div\"}"
                 },
                 "eventName": "browser.web_vital",
                 "attributes": [
@@ -1014,13 +984,13 @@
                   {
                     "key": "browser.web_vital.value",
                     "value": {
-                      "intValue": 24
+                      "intValue": 48
                     }
                   },
                   {
                     "key": "browser.web_vital.delta",
                     "value": {
-                      "intValue": 24
+                      "intValue": 48
                     }
                   },
                   {
@@ -1032,7 +1002,7 @@
                   {
                     "key": "browser.web_vital.id",
                     "value": {
-                      "stringValue": "v6-1797282346635-8862597774465"
+                      "stringValue": "v6-1797424443950-3078598196085"
                     }
                   },
                   {
@@ -1044,13 +1014,13 @@
                   {
                     "key": "browser.web_vital.navigation_id",
                     "value": {
-                      "intValue": 5661
+                      "intValue": 9062
                     }
                   },
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "8EFCBE26273176A50C439FBCEEA60A44"
+                      "stringValue": "6BEFC0AFEF86539AD2F7EDEB1ED08BBC"
                     }
                   },
                   {
@@ -1062,7 +1032,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "ADF4C097998E03FD8E9C7685811C940A"
+                      "stringValue": "CFE9C84E47454DB40A3EC3616546183D"
                     }
                   },
                   {
@@ -1086,13 +1056,13 @@
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "39C259DAC4380E756657EE705E4B7677"
+                      "stringValue": "539D131CC6FD0F66190D885445604D43"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "AA50660160E6C84ECC5FDC3CAB41D6A7"
+                      "stringValue": "96270F31F07ED5958A033584CB0080A1"
                     }
                   },
                   {
@@ -1108,7 +1078,13 @@
                     }
                   },
                   {
-                    "key": "emb.is_tab_engaged",
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
                     "value": {
                       "boolValue": true
                     }
@@ -1119,12 +1095,11 @@
                       "intValue": 0
                     }
                   }
-                ],
-                "droppedAttributesCount": 0
+                ]
               },
               {
-                "timeUnixNano": "1797282348861100098",
-                "observedTimeUnixNano": "1797282348861000000",
+                "timeUnixNano": "1797424446211199951",
+                "observedTimeUnixNano": "1797424446211000000",
                 "severityNumber": 9,
                 "body": {
                   "stringValue": "{}"
@@ -1164,7 +1139,7 @@
                   {
                     "key": "browser.web_vital.id",
                     "value": {
-                      "stringValue": "v6-1797282346645-7536539973298"
+                      "stringValue": "v6-1797424443956-2728642011916"
                     }
                   },
                   {
@@ -1176,13 +1151,13 @@
                   {
                     "key": "browser.web_vital.navigation_id",
                     "value": {
-                      "intValue": 5661
+                      "intValue": 9062
                     }
                   },
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "8EFCBE26273176A50C439FBCEEA60A44"
+                      "stringValue": "6BEFC0AFEF86539AD2F7EDEB1ED08BBC"
                     }
                   },
                   {
@@ -1194,7 +1169,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "ADF4C097998E03FD8E9C7685811C940A"
+                      "stringValue": "CFE9C84E47454DB40A3EC3616546183D"
                     }
                   },
                   {
@@ -1206,13 +1181,13 @@
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "74B8CBC89EB3B1755542FAAEFD061C6C"
+                      "stringValue": "229026C219CEAC59BFD04295AC548587"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "AA50660160E6C84ECC5FDC3CAB41D6A7"
+                      "stringValue": "96270F31F07ED5958A033584CB0080A1"
                     }
                   },
                   {
@@ -1228,9 +1203,15 @@
                     }
                   },
                   {
-                    "key": "emb.is_tab_engaged",
+                    "key": "emb.is_visible",
                     "value": {
                       "boolValue": false
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
                     }
                   },
                   {
@@ -1239,8 +1220,7 @@
                       "intValue": 0
                     }
                   }
-                ],
-                "droppedAttributesCount": 0
+                ]
               }
             ]
           },
@@ -1251,10 +1231,9 @@
             },
             "logRecords": [
               {
-                "timeUnixNano": "1797282347754900146",
-                "observedTimeUnixNano": "1797282347755000000",
+                "timeUnixNano": "1797424445140199951",
+                "observedTimeUnixNano": "1797424445148000000",
                 "severityNumber": 9,
-                "body": {},
                 "eventName": "first-interaction",
                 "attributes": [
                   {
@@ -1284,19 +1263,19 @@
                   {
                     "key": "first_interaction.time",
                     "value": {
-                      "doubleValue": 1117.7999999999884
+                      "intValue": 1185
                     }
                   },
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "C681C44ED3378C33E1FDB9244C189682"
+                      "stringValue": "C1BAB8E449E1BC372D463FEE7F5573AD"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "AA50660160E6C84ECC5FDC3CAB41D6A7"
+                      "stringValue": "96270F31F07ED5958A033584CB0080A1"
                     }
                   },
                   {
@@ -1308,7 +1287,7 @@
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "8EFCBE26273176A50C439FBCEEA60A44"
+                      "stringValue": "6BEFC0AFEF86539AD2F7EDEB1ED08BBC"
                     }
                   },
                   {
@@ -1324,7 +1303,13 @@
                     }
                   },
                   {
-                    "key": "emb.is_tab_engaged",
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
                     "value": {
                       "boolValue": true
                     }
@@ -1332,7 +1317,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "ADF4C097998E03FD8E9C7685811C940A"
+                      "stringValue": "CFE9C84E47454DB40A3EC3616546183D"
                     }
                   },
                   {
@@ -1344,11 +1329,10 @@
                   {
                     "key": "emb.perf_clock_lag_ms",
                     "value": {
-                      "intValue": -1
+                      "intValue": 0
                     }
                   }
-                ],
-                "droppedAttributesCount": 0
+                ]
               }
             ]
           },
@@ -1359,10 +1343,9 @@
             },
             "logRecords": [
               {
-                "timeUnixNano": "1797282348862100098",
-                "observedTimeUnixNano": "1797282348862000000",
+                "timeUnixNano": "1797424446225599854",
+                "observedTimeUnixNano": "1797424446225000000",
                 "severityNumber": 9,
-                "body": {},
                 "eventName": "max-scroll-depth",
                 "attributes": [
                   {
@@ -1398,13 +1381,13 @@
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "EBF94A1166987B71B2DA6A7BDCEF266F"
+                      "stringValue": "6C408C8BC817D9005F34899E6742733C"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "AA50660160E6C84ECC5FDC3CAB41D6A7"
+                      "stringValue": "96270F31F07ED5958A033584CB0080A1"
                     }
                   },
                   {
@@ -1416,7 +1399,7 @@
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "8EFCBE26273176A50C439FBCEEA60A44"
+                      "stringValue": "6BEFC0AFEF86539AD2F7EDEB1ED08BBC"
                     }
                   },
                   {
@@ -1432,15 +1415,21 @@
                     }
                   },
                   {
-                    "key": "emb.is_tab_engaged",
+                    "key": "emb.is_visible",
                     "value": {
                       "boolValue": false
                     }
                   },
                   {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "ADF4C097998E03FD8E9C7685811C940A"
+                      "stringValue": "CFE9C84E47454DB40A3EC3616546183D"
                     }
                   },
                   {
@@ -1452,11 +1441,10 @@
                   {
                     "key": "emb.perf_clock_lag_ms",
                     "value": {
-                      "intValue": 0
+                      "intValue": -1
                     }
                   }
-                ],
-                "droppedAttributesCount": 0
+                ]
               }
             ]
           },
@@ -1467,10 +1455,9 @@
             },
             "logRecords": [
               {
-                "timeUnixNano": "1797282348862600098",
-                "observedTimeUnixNano": "1797282348862000000",
+                "timeUnixNano": "1797424446227299805",
+                "observedTimeUnixNano": "1797424446227000000",
                 "severityNumber": 9,
-                "body": {},
                 "eventName": "dom-state",
                 "attributes": [
                   {
@@ -1524,25 +1511,25 @@
                   {
                     "key": "dom_state.images_above_fold.timestamp",
                     "value": {
-                      "doubleValue": 1797282346637.1
+                      "doubleValue": 1797424443955.0999
                     }
                   },
                   {
                     "key": "dom_state.images_above_fold.capture_time",
                     "value": {
-                      "doubleValue": 33.29999999998836
+                      "doubleValue": 128.19999998807907
                     }
                   },
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "60CBF0AB7C3960DD3F354A7D92DC7CD9"
+                      "stringValue": "28D9392CE9061F413DE4C41F06ABF8D9"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "AA50660160E6C84ECC5FDC3CAB41D6A7"
+                      "stringValue": "96270F31F07ED5958A033584CB0080A1"
                     }
                   },
                   {
@@ -1554,7 +1541,7 @@
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "8EFCBE26273176A50C439FBCEEA60A44"
+                      "stringValue": "6BEFC0AFEF86539AD2F7EDEB1ED08BBC"
                     }
                   },
                   {
@@ -1570,15 +1557,21 @@
                     }
                   },
                   {
-                    "key": "emb.is_tab_engaged",
+                    "key": "emb.is_visible",
                     "value": {
                       "boolValue": false
                     }
                   },
                   {
+                    "key": "emb.is_focused",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "ADF4C097998E03FD8E9C7685811C940A"
+                      "stringValue": "CFE9C84E47454DB40A3EC3616546183D"
                     }
                   },
                   {
@@ -1590,11 +1583,10 @@
                   {
                     "key": "emb.perf_clock_lag_ms",
                     "value": {
-                      "intValue": -1
+                      "intValue": 0
                     }
                   }
-                ],
-                "droppedAttributesCount": 0
+                ]
               }
             ]
           }
@@ -1658,7 +1650,7 @@
             {
               "key": "emb.app_instance_id",
               "value": {
-                "stringValue": "F7CD1C1F2FF106D90D207E0F0CC3A3DC"
+                "stringValue": "5DB405761FA4B1F6355A30215B70AF1A"
               }
             },
             {
@@ -1688,7 +1680,7 @@
             {
               "key": "device_memory",
               "value": {
-                "intValue": 8
+                "intValue": 32
               }
             },
             {
@@ -1703,8 +1695,7 @@
                 "stringValue": "embrace-web-sdk"
               }
             }
-          ],
-          "droppedAttributesCount": 0
+          ]
         },
         "scopeSpans": [
           {
@@ -1713,17 +1704,17 @@
             },
             "spans": [
               {
-                "traceId": "9c930825deb43d0af60d27c710f50374",
-                "spanId": "21989f0d8ae71835",
+                "traceId": "b2b051a6127cf4d1ee4a96157b0d0be9",
+                "spanId": "ea8e630ef9d4a731",
                 "name": "emb-session-part",
                 "kind": 1,
-                "startTimeUnixNano": "1797282350189000000",
-                "endTimeUnixNano": "1797282351307200195",
+                "startTimeUnixNano": "1797424447659400146",
+                "endTimeUnixNano": "1797424448827100098",
                 "attributes": [
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "AA50660160E6C84ECC5FDC3CAB41D6A7"
+                      "stringValue": "96270F31F07ED5958A033584CB0080A1"
                     }
                   },
                   {
@@ -1753,7 +1744,7 @@
                   {
                     "key": "emb.user_session_start_ts",
                     "value": {
-                      "doubleValue": 1797282346633.8
+                      "doubleValue": 1797424443941.7
                     }
                   },
                   {
@@ -1789,7 +1780,7 @@
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "E5ABC91275642AB4711D61C72955FB59"
+                      "stringValue": "CA8F99E49BE8B944B5241F0E499E79DA"
                     }
                   },
                   {
@@ -1800,6 +1791,18 @@
                   },
                   {
                     "key": "emb.cold_start",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
                     "value": {
                       "boolValue": true
                     }
@@ -1819,19 +1822,19 @@
                   {
                     "key": "emb.sdk_startup_duration",
                     "value": {
-                      "intValue": 3
+                      "intValue": 12
                     }
                   },
                   {
                     "key": "emb.sdk_load_origin_offset",
                     "value": {
-                      "doubleValue": 12.799999999988358
+                      "doubleValue": 62.60000002384186
                     }
                   },
                   {
                     "key": "emb.sdk_init_origin_offset",
                     "value": {
-                      "intValue": 13
+                      "doubleValue": 63.80000001192093
                     }
                   },
                   {
@@ -1849,7 +1852,7 @@
                   {
                     "key": "emb.perf_clock_lag_delta_ms",
                     "value": {
-                      "intValue": -1
+                      "intValue": 0
                     }
                   },
                   {
@@ -1861,7 +1864,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "19A6FAEB782A76AC570CF20FBE7B8894"
+                      "stringValue": "FBD0D478493BF99EF8B4D2ECF1B917A7"
                     }
                   },
                   {
@@ -1873,18 +1876,11 @@
                   {
                     "key": "emb.perf_clock_lag_ms",
                     "value": {
-                      "intValue": -1
+                      "intValue": 0
                     }
                   }
                 ],
-                "droppedAttributesCount": 0,
-                "events": [],
-                "droppedEventsCount": 0,
-                "status": {
-                  "code": 0
-                },
-                "links": [],
-                "droppedLinksCount": 0,
+                "status": {},
                 "flags": 257
               }
             ]
@@ -1896,13 +1892,13 @@
             },
             "spans": [
               {
-                "traceId": "c6d39c5cf3ef05b6274fe94a9f1a3803",
-                "spanId": "28a22212c15b237d",
-                "parentSpanId": "a0be4dc1acbc1e57",
+                "traceId": "c955a5b86a574048ffd17914aef3b5d6",
+                "spanId": "f5e67dd381c618bc",
+                "parentSpanId": "36f17173b9ef3d30",
                 "name": "documentFetch",
                 "kind": 1,
-                "startTimeUnixNano": "1797282350175200195",
-                "endTimeUnixNano": "1797282350177400146",
+                "startTimeUnixNano": "1797424447591900146",
+                "endTimeUnixNano": "1797424447600000000",
                 "attributes": [
                   {
                     "key": "url.full",
@@ -1973,7 +1969,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "19A6FAEB782A76AC570CF20FBE7B8894"
+                      "stringValue": "FBD0D478493BF99EF8B4D2ECF1B917A7"
                     }
                   },
                   {
@@ -1985,82 +1981,68 @@
                   {
                     "key": "emb.perf_clock_lag_ms",
                     "value": {
-                      "intValue": -1
+                      "intValue": 0
                     }
                   }
                 ],
-                "droppedAttributesCount": 0,
                 "events": [
                   {
                     "attributes": [],
                     "name": "fetchStart",
-                    "timeUnixNano": "1797282350175200195",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447591900146"
                   },
                   {
                     "attributes": [],
                     "name": "domainLookupStart",
-                    "timeUnixNano": "1797282350175200195",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447591900146"
                   },
                   {
                     "attributes": [],
                     "name": "domainLookupEnd",
-                    "timeUnixNano": "1797282350175200195",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447591900146"
                   },
                   {
                     "attributes": [],
                     "name": "connectStart",
-                    "timeUnixNano": "1797282350175200195",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447591900146"
                   },
                   {
                     "attributes": [],
                     "name": "connectEnd",
-                    "timeUnixNano": "1797282350175200195",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447591900146"
                   },
                   {
                     "attributes": [],
                     "name": "requestStart",
-                    "timeUnixNano": "1797282350176600098",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447597600098"
                   },
                   {
                     "attributes": [],
                     "name": "responseStart",
-                    "timeUnixNano": "1797282350177100098",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447599000000"
                   },
                   {
                     "attributes": [],
                     "name": "responseEnd",
-                    "timeUnixNano": "1797282350177400146",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447600000000"
                   }
                 ],
-                "droppedEventsCount": 0,
-                "status": {
-                  "code": 0
-                },
-                "links": [],
-                "droppedLinksCount": 0,
+                "status": {},
                 "flags": 257
               },
               {
-                "traceId": "c6d39c5cf3ef05b6274fe94a9f1a3803",
-                "spanId": "5b6065dc6ab92268",
-                "parentSpanId": "a0be4dc1acbc1e57",
+                "traceId": "c955a5b86a574048ffd17914aef3b5d6",
+                "spanId": "b9ed19f2589edaaa",
+                "parentSpanId": "36f17173b9ef3d30",
                 "name": "resourceFetch",
                 "kind": 1,
-                "startTimeUnixNano": "1797282350180500000",
-                "endTimeUnixNano": "1797282350183700195",
+                "startTimeUnixNano": "1797424447617200195",
+                "endTimeUnixNano": "1797424447636500000",
                 "attributes": [
                   {
                     "key": "url.full",
                     "value": {
-                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/assets/golden-B3VjYYdi.js"
+                      "stringValue": "http://localhost:3001/platforms/vite-7/golden/assets/golden-7jECxop5.js"
                     }
                   },
                   {
@@ -2090,25 +2072,25 @@
                   {
                     "key": "browser.resource_timing.transfer_size",
                     "value": {
-                      "intValue": 242635
+                      "intValue": 243912
                     }
                   },
                   {
                     "key": "browser.resource_timing.encoded_body_size",
                     "value": {
-                      "intValue": 242335
+                      "intValue": 243612
                     }
                   },
                   {
                     "key": "browser.resource_timing.decoded_body_size",
                     "value": {
-                      "intValue": 242335
+                      "intValue": 243612
                     }
                   },
                   {
                     "key": "emb.perf_clock_lag_delta_ms",
                     "value": {
-                      "intValue": 1
+                      "intValue": 0
                     }
                   },
                   {
@@ -2120,7 +2102,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "19A6FAEB782A76AC570CF20FBE7B8894"
+                      "stringValue": "FBD0D478493BF99EF8B4D2ECF1B917A7"
                     }
                   },
                   {
@@ -2136,72 +2118,58 @@
                     }
                   }
                 ],
-                "droppedAttributesCount": 0,
                 "events": [
                   {
                     "attributes": [],
                     "name": "fetchStart",
-                    "timeUnixNano": "1797282350180500000",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447617200195"
                   },
                   {
                     "attributes": [],
                     "name": "domainLookupStart",
-                    "timeUnixNano": "1797282350180500000",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447617200195"
                   },
                   {
                     "attributes": [],
                     "name": "domainLookupEnd",
-                    "timeUnixNano": "1797282350180500000",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447617200195"
                   },
                   {
                     "attributes": [],
                     "name": "connectStart",
-                    "timeUnixNano": "1797282350180500000",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447617200195"
                   },
                   {
                     "attributes": [],
                     "name": "connectEnd",
-                    "timeUnixNano": "1797282350180500000",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447617200195"
                   },
                   {
                     "attributes": [],
                     "name": "requestStart",
-                    "timeUnixNano": "1797282350182600098",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447625300049"
                   },
                   {
                     "attributes": [],
                     "name": "responseStart",
-                    "timeUnixNano": "1797282350183200195",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447630700195"
                   },
                   {
                     "attributes": [],
                     "name": "responseEnd",
-                    "timeUnixNano": "1797282350183700195",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447636500000"
                   }
                 ],
-                "droppedEventsCount": 0,
-                "status": {
-                  "code": 0
-                },
-                "links": [],
-                "droppedLinksCount": 0,
+                "status": {},
                 "flags": 257
               },
               {
-                "traceId": "c6d39c5cf3ef05b6274fe94a9f1a3803",
-                "spanId": "a0be4dc1acbc1e57",
+                "traceId": "c955a5b86a574048ffd17914aef3b5d6",
+                "spanId": "36f17173b9ef3d30",
                 "name": "documentLoad",
                 "kind": 1,
-                "startTimeUnixNano": "1797282350175200195",
-                "endTimeUnixNano": "1797282350190600098",
+                "startTimeUnixNano": "1797424447591900146",
+                "endTimeUnixNano": "1797424447667100098",
                 "attributes": [
                   {
                     "key": "emb.type",
@@ -2224,7 +2192,7 @@
                   {
                     "key": "emb.perf_clock_lag_delta_ms",
                     "value": {
-                      "intValue": 1
+                      "intValue": 0
                     }
                   },
                   {
@@ -2236,7 +2204,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "19A6FAEB782A76AC570CF20FBE7B8894"
+                      "stringValue": "FBD0D478493BF99EF8B4D2ECF1B917A7"
                     }
                   },
                   {
@@ -2252,69 +2220,64 @@
                     }
                   }
                 ],
-                "droppedAttributesCount": 0,
                 "events": [
                   {
                     "attributes": [],
                     "name": "fetchStart",
-                    "timeUnixNano": "1797282350175200195",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447591900146"
                   },
                   {
                     "attributes": [],
                     "name": "unloadEventStart",
-                    "timeUnixNano": "1797282350179100098",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447608100098"
                   },
                   {
                     "attributes": [],
                     "name": "unloadEventEnd",
-                    "timeUnixNano": "1797282350179100098",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447608100098"
                   },
                   {
                     "attributes": [],
                     "name": "domInteractive",
-                    "timeUnixNano": "1797282350182200195",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447627500000"
                   },
                   {
                     "attributes": [],
                     "name": "domContentLoadedEventStart",
-                    "timeUnixNano": "1797282350190600098",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447666800049"
                   },
                   {
                     "attributes": [],
                     "name": "domContentLoadedEventEnd",
-                    "timeUnixNano": "1797282350190600098",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447666800049"
                   },
                   {
                     "attributes": [],
                     "name": "domComplete",
-                    "timeUnixNano": "1797282350190600098",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447666900146"
                   },
                   {
                     "attributes": [],
                     "name": "loadEventStart",
-                    "timeUnixNano": "1797282350190600098",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447666900146"
                   },
                   {
                     "attributes": [],
                     "name": "loadEventEnd",
-                    "timeUnixNano": "1797282350190600098",
-                    "droppedAttributesCount": 0
+                    "timeUnixNano": "1797424447667100098"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "firstPaint",
+                    "timeUnixNano": "1797424447643600098"
+                  },
+                  {
+                    "attributes": [],
+                    "name": "firstContentfulPaint",
+                    "timeUnixNano": "1797424447643600098"
                   }
                 ],
-                "droppedEventsCount": 0,
-                "status": {
-                  "code": 0
-                },
-                "links": [],
-                "droppedLinksCount": 0,
+                "status": {},
                 "flags": 257
               }
             ]
@@ -2326,12 +2289,12 @@
             },
             "spans": [
               {
-                "traceId": "69f8b6a195e5cc2172c09b1ab7c60c85",
-                "spanId": "f4cfbf57c4241fc2",
+                "traceId": "cedadc42c81e0bf20bb2d52cb95d8c48",
+                "spanId": "64e978742d255746",
                 "name": "/platforms/vite-7/golden/golden.html",
                 "kind": 1,
-                "startTimeUnixNano": "1797282350190300049",
-                "endTimeUnixNano": "1797282351307700195",
+                "startTimeUnixNano": "1797424447665600098",
+                "endTimeUnixNano": "1797424448830100098",
                 "attributes": [
                   {
                     "key": "emb.type",
@@ -2342,7 +2305,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "19A6FAEB782A76AC570CF20FBE7B8894"
+                      "stringValue": "FBD0D478493BF99EF8B4D2ECF1B917A7"
                     }
                   },
                   {
@@ -2366,18 +2329,11 @@
                   {
                     "key": "emb.perf_clock_lag_ms",
                     "value": {
-                      "intValue": -1
+                      "intValue": 0
                     }
                   }
                 ],
-                "droppedAttributesCount": 0,
-                "events": [],
-                "droppedEventsCount": 0,
-                "status": {
-                  "code": 0
-                },
-                "links": [],
-                "droppedLinksCount": 0,
+                "status": {},
                 "flags": 257
               }
             ]
@@ -2442,7 +2398,7 @@
             {
               "key": "emb.app_instance_id",
               "value": {
-                "stringValue": "F7CD1C1F2FF106D90D207E0F0CC3A3DC"
+                "stringValue": "5DB405761FA4B1F6355A30215B70AF1A"
               }
             },
             {
@@ -2472,7 +2428,7 @@
             {
               "key": "device_memory",
               "value": {
-                "intValue": 8
+                "intValue": 32
               }
             },
             {
@@ -2487,8 +2443,7 @@
                 "stringValue": "embrace-web-sdk"
               }
             }
-          ],
-          "droppedAttributesCount": 0
+          ]
         },
         "scopeLogs": [
           {
@@ -2498,11 +2453,11 @@
             },
             "logRecords": [
               {
-                "timeUnixNano": "1797282350195100098",
-                "observedTimeUnixNano": "1797282350208000000",
+                "timeUnixNano": "1797424447643600098",
+                "observedTimeUnixNano": "1797424447668000000",
                 "severityNumber": 9,
                 "body": {
-                  "stringValue": "{\"timeToFirstByte\":2,\"firstByteToFCP\":18,\"loadState\":\"complete\"}"
+                  "stringValue": "{\"timeToFirstByte\":7.400000035762787,\"firstByteToFCP\":44.59999996423721,\"loadState\":\"dom-interactive\"}"
                 },
                 "eventName": "browser.web_vital",
                 "attributes": [
@@ -2521,13 +2476,13 @@
                   {
                     "key": "browser.web_vital.value",
                     "value": {
-                      "intValue": 20
+                      "intValue": 52
                     }
                   },
                   {
                     "key": "browser.web_vital.delta",
                     "value": {
-                      "intValue": 20
+                      "intValue": 52
                     }
                   },
                   {
@@ -2539,7 +2494,7 @@
                   {
                     "key": "browser.web_vital.id",
                     "value": {
-                      "stringValue": "v6-1797282350190-2662072640091"
+                      "stringValue": "v6-1797424447664-9480857050085"
                     }
                   },
                   {
@@ -2551,13 +2506,13 @@
                   {
                     "key": "browser.web_vital.navigation_id",
                     "value": {
-                      "intValue": 3113
+                      "intValue": 3403
                     }
                   },
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "E5ABC91275642AB4711D61C72955FB59"
+                      "stringValue": "CA8F99E49BE8B944B5241F0E499E79DA"
                     }
                   },
                   {
@@ -2569,7 +2524,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "19A6FAEB782A76AC570CF20FBE7B8894"
+                      "stringValue": "FBD0D478493BF99EF8B4D2ECF1B917A7"
                     }
                   },
                   {
@@ -2581,13 +2536,13 @@
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "642A008553B96560D8C86D35F478CADA"
+                      "stringValue": "A13E28E5E697C074A3209C550D8D3428"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "AA50660160E6C84ECC5FDC3CAB41D6A7"
+                      "stringValue": "96270F31F07ED5958A033584CB0080A1"
                     }
                   },
                   {
@@ -2603,7 +2558,13 @@
                     }
                   },
                   {
-                    "key": "emb.is_tab_engaged",
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
                     "value": {
                       "boolValue": true
                     }
@@ -2611,11 +2572,10 @@
                   {
                     "key": "emb.perf_clock_lag_ms",
                     "value": {
-                      "intValue": -1
+                      "intValue": 0
                     }
                   }
-                ],
-                "droppedAttributesCount": 0
+                ]
               }
             ]
           },
@@ -2626,10 +2586,9 @@
             },
             "logRecords": [
               {
-                "timeUnixNano": "1797282351307400146",
-                "observedTimeUnixNano": "1797282351307000000",
+                "timeUnixNano": "1797424448827700195",
+                "observedTimeUnixNano": "1797424448827000000",
                 "severityNumber": 9,
-                "body": {},
                 "eventName": "max-scroll-depth",
                 "attributes": [
                   {
@@ -2665,13 +2624,13 @@
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "D27775EE0BF8A7630B491C3352109DDD"
+                      "stringValue": "BA1D476DEBA36C7DBA9F51779EDBDC15"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "AA50660160E6C84ECC5FDC3CAB41D6A7"
+                      "stringValue": "96270F31F07ED5958A033584CB0080A1"
                     }
                   },
                   {
@@ -2683,7 +2642,7 @@
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "E5ABC91275642AB4711D61C72955FB59"
+                      "stringValue": "CA8F99E49BE8B944B5241F0E499E79DA"
                     }
                   },
                   {
@@ -2699,7 +2658,13 @@
                     }
                   },
                   {
-                    "key": "emb.is_tab_engaged",
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
                     "value": {
                       "boolValue": true
                     }
@@ -2707,7 +2672,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "19A6FAEB782A76AC570CF20FBE7B8894"
+                      "stringValue": "FBD0D478493BF99EF8B4D2ECF1B917A7"
                     }
                   },
                   {
@@ -2722,8 +2687,7 @@
                       "intValue": 0
                     }
                   }
-                ],
-                "droppedAttributesCount": 0
+                ]
               }
             ]
           },
@@ -2734,10 +2698,9 @@
             },
             "logRecords": [
               {
-                "timeUnixNano": "1797282351307600098",
-                "observedTimeUnixNano": "1797282351307000000",
+                "timeUnixNano": "1797424448828500000",
+                "observedTimeUnixNano": "1797424448828000000",
                 "severityNumber": 9,
-                "body": {},
                 "eventName": "dom-state",
                 "attributes": [
                   {
@@ -2791,25 +2754,25 @@
                   {
                     "key": "dom_state.images_above_fold.timestamp",
                     "value": {
-                      "doubleValue": 1797282350190.6
+                      "doubleValue": 1797424447667.1
                     }
                   },
                   {
                     "key": "dom_state.images_above_fold.capture_time",
                     "value": {
-                      "doubleValue": 15.5
+                      "doubleValue": 75.5
                     }
                   },
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "A94B7B4EAAA856CAC0D92026EB3767DF"
+                      "stringValue": "235712EC590C45901EB7E785A44F7540"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "AA50660160E6C84ECC5FDC3CAB41D6A7"
+                      "stringValue": "96270F31F07ED5958A033584CB0080A1"
                     }
                   },
                   {
@@ -2821,7 +2784,7 @@
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "E5ABC91275642AB4711D61C72955FB59"
+                      "stringValue": "CA8F99E49BE8B944B5241F0E499E79DA"
                     }
                   },
                   {
@@ -2837,7 +2800,13 @@
                     }
                   },
                   {
-                    "key": "emb.is_tab_engaged",
+                    "key": "emb.is_visible",
+                    "value": {
+                      "boolValue": true
+                    }
+                  },
+                  {
+                    "key": "emb.is_focused",
                     "value": {
                       "boolValue": true
                     }
@@ -2845,7 +2814,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "19A6FAEB782A76AC570CF20FBE7B8894"
+                      "stringValue": "FBD0D478493BF99EF8B4D2ECF1B917A7"
                     }
                   },
                   {
@@ -2857,11 +2826,10 @@
                   {
                     "key": "emb.perf_clock_lag_ms",
                     "value": {
-                      "intValue": -1
+                      "intValue": 0
                     }
                   }
-                ],
-                "droppedAttributesCount": 0
+                ]
               }
             ]
           }

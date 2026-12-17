@@ -19,7 +19,9 @@ export interface VisibilityStateDocument {
   ) => void;
 }
 
-// Useful for testing so that we can pass in a window-like object for soft-navigation detection
+// lib.dom types window.navigation as always present, so this makes it optional for the browsers without the
+// Navigation API. Soft navigation reads window through it, and EmbracePageManager takes an instance so tests can
+// pass a stand-in.
 export interface NavigationHost {
   navigation?: Navigation;
   location: { href: string; pathname: string };

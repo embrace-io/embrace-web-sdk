@@ -9,6 +9,7 @@ import type {
   LimitManagerInternal,
   UserSessionManagerInternal,
 } from '../../managers/index.ts';
+import type { SignalBuffer } from '../../processors/utils/SignalBuffer.ts';
 import type { PerformanceManager } from '../../utils/index.ts';
 import { OTelPerformanceManager } from '../../utils/index.ts';
 import type {
@@ -30,6 +31,7 @@ interface EmbraceManagers {
   limitManager: LimitManagerInternal | undefined;
   perf: PerformanceManager;
   pageManager: PageManager;
+  signalBuffer: SignalBuffer | undefined;
 }
 
 export abstract class EmbraceInstrumentationBase extends InstrumentationBase {
@@ -57,6 +59,7 @@ export abstract class EmbraceInstrumentationBase extends InstrumentationBase {
       limitManager: deps?.limitManager,
       perf: deps?.perf ?? new OTelPerformanceManager(),
       pageManager: deps?.pageManager ?? page.getPageManager(),
+      signalBuffer: deps?.signalBuffer,
     };
     super.enable(deps);
   }
@@ -92,6 +95,11 @@ export abstract class EmbraceInstrumentationBase extends InstrumentationBase {
   /** Throws until the first `enable()`. */
   protected get pageManager(): PageManager {
     return this._requireManagers('pageManager').pageManager;
+  }
+
+  /** Throws until the first `enable()`. Undefined means no soft-navigation correlation. */
+  protected get signalBuffer(): SignalBuffer | undefined {
+    return this._requireManagers('signalBuffer').signalBuffer;
   }
 
   protected setSessionPartListeners(listeners: SessionPartListeners): void {

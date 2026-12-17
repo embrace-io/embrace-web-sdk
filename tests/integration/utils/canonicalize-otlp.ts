@@ -421,6 +421,43 @@ type CanonicalOptions = {
   ignoreResourceTimingEvents?: boolean;
 };
 
+const TRACEPARENT_KEY = 'emb.w3c_traceparent';
+const TRACEPARENT_FORMAT = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;
+
+// The traceparent a network span records carries random IDs, so it is
+// compared by whether it names the span's own context, which is the contract.
+const canonicalTraceparent = (span: ISpan, value: string): string => {
+  const match = TRACEPARENT_FORMAT.exec(value);
+
+  if (!match) {
+    return value;
+  }
+
+  const [, traceId, spanId, flags] = match;
+  const context =
+    traceId === span.traceId && spanId === span.spanId
+      ? '<own span context>'
+      : '<another span context>';
+
+  return `00-${context}-${flags}`;
+};
+
+const withCanonicalTraceparent = (span: ISpan): IKeyValue[] =>
+  span.attributes.map((attribute) =>
+    attribute.key === TRACEPARENT_KEY &&
+    attribute.value.stringValue !== undefined
+      ? {
+          key: attribute.key,
+          value: {
+            stringValue: canonicalTraceparent(
+              span,
+              attribute.value.stringValue,
+            ),
+          },
+        }
+      : attribute,
+  );
+
 const canonicalSpan = (
   span: ISpan,
   resolveName: (spanId: string | undefined) => string,
@@ -445,7 +482,9 @@ const canonicalSpan = (
     },
     traceState: span.traceState ?? '',
     flags: span.flags ?? 0,
-    attributes: canonicalAttributes(span.attributes, { maskAssetSizes }),
+    attributes: canonicalAttributes(withCanonicalTraceparent(span), {
+      maskAssetSizes,
+    }),
     droppedAttributesCount: span.droppedAttributesCount ?? 0,
     events: sortedByContent(
       (span.events ?? [])

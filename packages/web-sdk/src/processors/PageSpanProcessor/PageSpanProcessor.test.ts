@@ -124,6 +124,44 @@ describe('PageSpanProcessor', () => {
     );
   });
 
+  it('should not attach the current page keys to a span that carries its own page id', () => {
+    pageManager.setCurrentRoute(mockRoute);
+
+    const span = tracer.startSpan('span-with-page-id', {
+      attributes: { 'app.surface.id': 'attributed-page-id' },
+    });
+    span.end();
+
+    const finishedSpans = memoryExporter.getFinishedSpans();
+    expect(finishedSpans).to.have.lengthOf(1);
+    const readableSpan = finishedSpans[0];
+
+    expect(readableSpan.attributes['app.surface.id']).to.equal(
+      'attributed-page-id',
+    );
+    expect(readableSpan.attributes).to.not.have.property('app.surface.name');
+  });
+
+  it('should replace a surface name the span has without a page id with the current page', () => {
+    pageManager.setCurrentRoute(mockRoute);
+
+    const span = tracer.startSpan('span-with-name', {
+      attributes: { 'app.surface.name': '/custom/path' },
+    });
+    span.end();
+
+    const finishedSpans = memoryExporter.getFinishedSpans();
+    expect(finishedSpans).to.have.lengthOf(1);
+    const readableSpan = finishedSpans[0];
+
+    expect(readableSpan.attributes['app.surface.name']).to.equal(
+      '/products/:id',
+    );
+    expect(readableSpan.attributes['app.surface.id']).to.equal(
+      pageManager.getCurrentPageId(),
+    );
+  });
+
   it('should not override surface label attribute', () => {
     pageManager.setCurrentRoute(mockRoute);
     pageManager.setPageLabel('DefaultLabel');
