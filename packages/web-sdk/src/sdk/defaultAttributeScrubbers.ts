@@ -54,6 +54,7 @@ const scrubURL = ({
   return scrubbed;
 };
 
+// Replace with RegExp.escape once it moves from Baseline Newly available to Widely available.
 const escapeRegExp = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
