@@ -32,6 +32,7 @@ interface EmbraceManagers {
   perf: PerformanceManager;
   pageManager: PageManager;
   signalBuffer: SignalBuffer | undefined;
+  scrubURL: (url: string) => string;
 }
 
 export abstract class EmbraceInstrumentationBase extends InstrumentationBase {
@@ -60,6 +61,7 @@ export abstract class EmbraceInstrumentationBase extends InstrumentationBase {
       perf: deps?.perf ?? new OTelPerformanceManager(),
       pageManager: deps?.pageManager ?? page.getPageManager(),
       signalBuffer: deps?.signalBuffer,
+      scrubURL: deps?.scrubURL ?? ((url) => url),
     };
     super.enable(deps);
   }
@@ -100,6 +102,11 @@ export abstract class EmbraceInstrumentationBase extends InstrumentationBase {
   /** Throws until the first `enable()`. Undefined means no soft-navigation correlation. */
   protected get signalBuffer(): SignalBuffer | undefined {
     return this._requireManagers('signalBuffer').signalBuffer;
+  }
+
+  /** Throws until the first `enable()`. Returns the URL as it is when no `scrubURL` was passed. */
+  protected get scrubURL(): (url: string) => string {
+    return this._requireManagers('scrubURL').scrubURL;
   }
 
   protected setSessionPartListeners(listeners: SessionPartListeners): void {

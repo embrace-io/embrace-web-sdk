@@ -4,8 +4,10 @@ import {
   ATTR_URL_QUERY,
 } from '@opentelemetry/semantic-conventions';
 import type { AttributeScrubber } from '../common/index.ts';
+import { KEY_BROWSER_URL_FULL } from '../constants/index.ts';
+import { KEY_EMB_ELEMENT_TIMING_URL } from '../instrumentations/element-timing/ElementTimingInstrumentation/constants.ts';
 
-const HOST_CREDENTIALS_REGEX = /\/\/(.+):(.+)@(.+)\//;
+const HOST_CREDENTIALS_REGEX = /\/\/[^/?#@]*:[^/?#@]*@/;
 
 // https://github.com/open-telemetry/semantic-conventions/blob/4489dba0a898980afcbfad658f47d5f47b98ae63/docs/registry/url/README.md?plain=1#L43
 const DEFAULT_SENSITIVE_TOKENS = [
@@ -20,6 +22,8 @@ const DEFAULT_SENSITIVE_TOKENS = [
   'auth',
   'pw',
   'token',
+  'code',
+  'api_key',
 ];
 
 type scrubArgs = {
@@ -39,10 +43,7 @@ const scrubURL = ({
 
   if (scrubPath) {
     // scrub credentials passed via URL in form of `https://username:password@www.example.com/`
-    scrubbed = scrubbed.replace(
-      HOST_CREDENTIALS_REGEX,
-      '//REDACTED:REDACTED@$3/',
-    );
+    scrubbed = scrubbed.replace(HOST_CREDENTIALS_REGEX, '//REDACTED:REDACTED@');
   }
 
   if (scrubQuery) {
@@ -53,26 +54,51 @@ const scrubURL = ({
   return scrubbed;
 };
 
-export const getDefaultAttributeScrubbers = (
-  additionalSensitiveQueryTokens?: string[],
-): AttributeScrubber[] => {
+// Replace with RegExp.escape once it moves from Baseline Newly available to Widely available.
+const escapeRegExp = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const getQueryParamRegex = (additionalSensitiveQueryTokens?: string[]) => {
   const sensitiveQueryTokens = [
     ...DEFAULT_SENSITIVE_TOKENS,
     ...(additionalSensitiveQueryTokens || []),
   ];
 
-  const queryParamRegex = new RegExp(
-    `(^|&|\\?)(${sensitiveQueryTokens.join('|')})=[^&]+`,
-    'g',
+  // The fragment is matched too, since the OAuth implicit flow returns its tokens there.
+  return new RegExp(
+    `(^|[?&#])(${sensitiveQueryTokens.map(escapeRegExp).join('|')}|[^?&#=/]*token)=[^&#]+`,
+    'gi',
   );
+};
+
+const getFullURLScrubber =
+  (queryParamRegex: RegExp) =>
+  (value: string): string =>
+    scrubURL({ value, queryParamRegex, scrubPath: true, scrubQuery: true });
+
+/**
+ * Returns the scrubber the default attribute scrubbers apply to url.full, for URLs that the SDK exports outside a
+ * URL-keyed attribute, such as inside a log body.
+ */
+export const getDefaultURLScrubber = (
+  additionalSensitiveQueryTokens?: string[],
+): ((url: string) => string) =>
+  getFullURLScrubber(getQueryParamRegex(additionalSensitiveQueryTokens));
+
+export const getDefaultAttributeScrubbers = (
+  additionalSensitiveQueryTokens?: string[],
+): AttributeScrubber[] => {
+  const queryParamRegex = getQueryParamRegex(additionalSensitiveQueryTokens);
+  const scrubFullURL = getFullURLScrubber(queryParamRegex);
 
   return [
     {
       // https://github.com/open-telemetry/semantic-conventions/blob/4489dba0a898980afcbfad658f47d5f47b98ae63/docs/registry/url/README.md?plain=1#L32
       key: ATTR_URL_FULL,
-      scrub: (value: string) =>
-        scrubURL({ value, queryParamRegex, scrubPath: true, scrubQuery: true }),
+      scrub: scrubFullURL,
     },
+    { key: KEY_BROWSER_URL_FULL, scrub: scrubFullURL },
+    { key: KEY_EMB_ELEMENT_TIMING_URL, scrub: scrubFullURL },
     {
       // https://github.com/open-telemetry/semantic-conventions/blob/4489dba0a898980afcbfad658f47d5f47b98ae63/docs/registry/url/README.md?plain=1#L76
       key: ATTR_URL_PATH,

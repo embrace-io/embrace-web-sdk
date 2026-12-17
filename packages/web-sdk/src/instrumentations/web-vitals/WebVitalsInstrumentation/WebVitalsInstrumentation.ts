@@ -76,6 +76,7 @@ const isPrimitiveValue = (
 const loafScriptsAttribution = (
   metric: MetricWithAttribution,
   diag: DiagLogger,
+  scrubURL: (url: string) => string,
 ): Attributes => {
   const attributes: Attributes = {};
   const attribution = metric.attribution as INPAttribution;
@@ -92,7 +93,7 @@ const loafScriptsAttribution = (
       >();
       for (const entry of attribution.longAnimationFrameEntries) {
         for (const script of entry.scripts) {
-          let url = script.sourceURL || '(inline)';
+          let url = script.sourceURL ? scrubURL(script.sourceURL) : '(inline)';
           if (url.length > MAX_LOAF_SCRIPT_URL_LENGTH) {
             url = `${url.substring(0, MAX_LOAF_SCRIPT_URL_LENGTH)}...`;
           }
@@ -526,7 +527,7 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
             }
           : {}),
         ...(metric.name === 'INP'
-          ? loafScriptsAttribution(metric, this._diag)
+          ? loafScriptsAttribution(metric, this._diag, this.scrubURL)
           : {}),
         ...(metric.name === 'INP' ? inpAttribution(metric, this._diag) : {}),
         ...(metric.name === 'TTFB'
@@ -542,9 +543,13 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
       body: this._includeRawAttribution
         ? JSON.stringify(
             Object.fromEntries(
-              Object.entries(metric.attribution).filter(([, v]) =>
-                isPrimitiveValue(v),
-              ),
+              Object.entries(metric.attribution)
+                .filter(([, v]) => isPrimitiveValue(v))
+                // LCP's url is the LCP image's URL.
+                .map(([k, v]) => [
+                  k,
+                  k === 'url' && typeof v === 'string' ? this.scrubURL(v) : v,
+                ]),
             ),
           )
         : undefined,

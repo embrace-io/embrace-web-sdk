@@ -131,7 +131,9 @@ export class LoafInstrumentation extends EmbraceInstrumentationBase {
     try {
       for (const script of entry.scripts) {
         // sourceURL is an empty string for inline scripts
-        let url = script.sourceURL || '(inline)';
+        let url = script.sourceURL
+          ? this.scrubURL(script.sourceURL)
+          : '(inline)';
         if (url.length > MAX_SCRIPT_URL_LENGTH) {
           url = `${url.substring(0, MAX_SCRIPT_URL_LENGTH)}...`;
         }

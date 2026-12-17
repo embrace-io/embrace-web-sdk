@@ -918,6 +918,47 @@ describe('LoafInstrumentation', () => {
       instrumentation.disable();
     });
 
+    it('scrubs script URLs with the scrubURL it is enabled with, grouping by the scrubbed URL', () => {
+      const instrumentation = new LoafInstrumentation();
+      instrumentation.enable({
+        perf,
+        userSessionManager,
+        scrubURL: (url) => url.replace(/token=[^&]*/, 'token=REDACTED'),
+      });
+
+      triggerEntries([
+        makeEntry({
+          scripts: [
+            makeScript({
+              sourceURL: 'https://example.com/app.js?token=first',
+              duration: 30,
+            }),
+            makeScript({
+              sourceURL: 'https://example.com/app.js?token=second',
+              duration: 20,
+            }),
+          ] as unknown as PerformanceLongAnimationFrameTiming['scripts'],
+        }),
+      ]);
+
+      userSessionManager.endSessionPartInternal({
+        reason: 'web_foreground_inactivity',
+      });
+
+      const summary = memoryExporter
+        .getFinishedLogRecords()
+        .find((l) => l.eventName === 'emb-loaf-scripts');
+      expect(JSON.parse(summary?.body as string)).to.deep.equal({
+        'https://example.com/app.js?token=REDACTED': {
+          total_duration: 50,
+          style_and_layout_duration: 0,
+          count: 2,
+        },
+      });
+
+      instrumentation.disable();
+    });
+
     it('should round float durations to integers in script summary', () => {
       const instrumentation = new LoafInstrumentation();
       instrumentation.enable({ perf, userSessionManager });

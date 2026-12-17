@@ -76,7 +76,10 @@ import {
   SDK_LOAD_ORIGIN_OFFSET,
   withConsoleOnReentry,
 } from '../utils/index.ts';
-import { getDefaultAttributeScrubbers } from './defaultAttributeScrubbers.ts';
+import {
+  getDefaultAttributeScrubbers,
+  getDefaultURLScrubber,
+} from './defaultAttributeScrubbers.ts';
 import { registry } from './registry.ts';
 import { setupDefaultInstrumentations } from './setupDefaultInstrumentations.ts';
 import type {
@@ -386,6 +389,9 @@ export const initSDK = (
       perf,
       pageManager,
       signalBuffer,
+      scrubURL: enableDefaultAttributeScrubbing
+        ? getDefaultURLScrubber(additionalQueryParamsToScrub)
+        : undefined,
     };
     // Removed options are typed never, so only a JavaScript caller passes them.
     const removedKeys = REMOVED_DEFAULT_INSTRUMENTATION_KEYS.filter(
