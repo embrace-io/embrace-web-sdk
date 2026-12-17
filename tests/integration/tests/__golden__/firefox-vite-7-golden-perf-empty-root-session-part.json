@@ -54,7 +54,7 @@
           {
             "key": "emb.app_instance_id",
             "value": {
-              "stringValue": "FF0EE9490F820AEFB59F87B252576D6B"
+              "stringValue": "07D1ADFDAA74C2CB71992C990A5DC4E5"
             }
           },
           {
@@ -87,8 +87,7 @@
               "stringValue": "embrace-web-sdk"
             }
           }
-        ],
-        "droppedAttributesCount": 0
+        ]
       },
       "scopeSpans": [
         {
@@ -97,17 +96,17 @@
           },
           "spans": [
             {
-              "traceId": "057ccd67a602d1d7c6213a98733a2eaa",
-              "spanId": "5149fcf3cc6d965a",
+              "traceId": "64572924d31ff2b29055df6c447d5ae5",
+              "spanId": "e48fb71c5e645fd0",
               "name": "emb-session-part",
               "kind": 1,
-              "startTimeUnixNano": "1797029863149000000",
-              "endTimeUnixNano": "1797029864784000000",
+              "startTimeUnixNano": "1797424564072000000",
+              "endTimeUnixNano": "1797424566056000000",
               "attributes": [
                 {
                   "key": "emb.user_session_id",
                   "value": {
-                    "stringValue": "CB732CB7A046F400D99DCF1C6EF096C2"
+                    "stringValue": "61D9B4809951E3F4073112E6C6222759"
                   }
                 },
                 {
@@ -137,7 +136,7 @@
                 {
                   "key": "emb.user_session_start_ts",
                   "value": {
-                    "intValue": 1797029863149
+                    "intValue": 1797424564071
                   }
                 },
                 {
@@ -173,7 +172,7 @@
                 {
                   "key": "emb.session_part_id",
                   "value": {
-                    "stringValue": "3F5AE53040C143B5B94C14348E4238A3"
+                    "stringValue": "06E755B51E46138B413BAF3AB30F6421"
                   }
                 },
                 {
@@ -184,6 +183,18 @@
                 },
                 {
                   "key": "emb.cold_start",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.is_visible",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.is_focused",
                   "value": {
                     "boolValue": true
                   }
@@ -203,19 +214,19 @@
                 {
                   "key": "emb.sdk_startup_duration",
                   "value": {
-                    "intValue": 5
+                    "intValue": 48
                   }
                 },
                 {
                   "key": "emb.sdk_load_origin_offset",
                   "value": {
-                    "intValue": 17
+                    "intValue": 159
                   }
                 },
                 {
                   "key": "emb.sdk_init_origin_offset",
                   "value": {
-                    "intValue": 18
+                    "intValue": 166
                   }
                 },
                 {
@@ -245,7 +256,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "B23C1F3084E3ADE8B57563231E243D47"
+                    "stringValue": "8739511EB4B3E53AADB116CDAA619E68"
                   }
                 },
                 {
@@ -257,11 +268,10 @@
                 {
                   "key": "emb.perf_clock_lag_ms",
                   "value": {
-                    "intValue": 1
+                    "intValue": 0
                   }
                 }
               ],
-              "droppedAttributesCount": 0,
               "events": [
                 {
                   "attributes": [
@@ -273,16 +283,10 @@
                     }
                   ],
                   "name": "empty-root-node",
-                  "timeUnixNano": "1797029864780000000",
-                  "droppedAttributesCount": 0
+                  "timeUnixNano": "1797424566025000000"
                 }
               ],
-              "droppedEventsCount": 0,
-              "status": {
-                "code": 0
-              },
-              "links": [],
-              "droppedLinksCount": 0,
+              "status": {},
               "flags": 257
             }
           ]

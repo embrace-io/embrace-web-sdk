@@ -1,3 +1,4 @@
+export type { ActivityListenersArgs } from './activity.ts';
 export {
   addActivityListeners,
   removeActivityListeners,

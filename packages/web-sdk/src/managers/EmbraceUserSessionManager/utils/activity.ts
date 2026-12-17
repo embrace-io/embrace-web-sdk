@@ -6,8 +6,9 @@ export interface ActivityListenersArgs {
   activityEvents: ReadonlyArray<string>;
   onActivity: (event: Event) => void;
   onVisibilityChange: (event: Event) => void;
-  onFocus: (event: Event) => void;
-  onBlur: (event: Event) => void;
+  // Omitted when session parts ignore window focus.
+  onFocus?: (event: Event) => void;
+  onBlur?: (event: Event) => void;
 }
 
 export const addActivityListeners = ({
@@ -25,8 +26,12 @@ export const addActivityListeners = ({
   // Tab visibility flips (switch tabs, minimize, OS app switch).
   visibilityDoc.addEventListener?.('visibilitychange', onVisibilityChange);
   // Window focus changes (alt-tab, click into DevTools, multi-monitor).
-  target.addEventListener('focus', onFocus);
-  target.addEventListener('blur', onBlur);
+  if (onFocus) {
+    target.addEventListener('focus', onFocus);
+  }
+  if (onBlur) {
+    target.addEventListener('blur', onBlur);
+  }
 };
 
 export const removeActivityListeners = ({
@@ -42,6 +47,10 @@ export const removeActivityListeners = ({
     target.removeEventListener(event, onActivity);
   }
   visibilityDoc.removeEventListener?.('visibilitychange', onVisibilityChange);
-  target.removeEventListener('focus', onFocus);
-  target.removeEventListener('blur', onBlur);
+  if (onFocus) {
+    target.removeEventListener('focus', onFocus);
+  }
+  if (onBlur) {
+    target.removeEventListener('blur', onBlur);
+  }
 };

@@ -54,7 +54,7 @@
           {
             "key": "emb.app_instance_id",
             "value": {
-              "stringValue": "A7CB352458DAB6141504D7E2F1B373C9"
+              "stringValue": "08D2CE885AFF82187FF75C3358DDB520"
             }
           },
           {
@@ -87,8 +87,7 @@
               "stringValue": "embrace-web-sdk"
             }
           }
-        ],
-        "droppedAttributesCount": 0
+        ]
       },
       "scopeSpans": [
         {
@@ -97,17 +96,17 @@
           },
           "spans": [
             {
-              "traceId": "82209e6bc3df1e762736bdceb2bb692a",
-              "spanId": "88d2c577d838a585",
+              "traceId": "9be4c81aa4caa0622568e9e42d58de89",
+              "spanId": "72ee4713a1dcad46",
               "name": "emb-session-part",
               "kind": 1,
-              "startTimeUnixNano": "1797019214049000000",
-              "endTimeUnixNano": "1797019215379000000",
+              "startTimeUnixNano": "1797424529309000000",
+              "endTimeUnixNano": "1797424530824000000",
               "attributes": [
                 {
                   "key": "emb.user_session_id",
                   "value": {
-                    "stringValue": "E8FEEF48F351A58D12482732C75C5B96"
+                    "stringValue": "5ABDDE472569873BC5D9283A253227B5"
                   }
                 },
                 {
@@ -137,7 +136,7 @@
                 {
                   "key": "emb.user_session_start_ts",
                   "value": {
-                    "intValue": 1797019214049
+                    "intValue": 1797424529309
                   }
                 },
                 {
@@ -173,7 +172,7 @@
                 {
                   "key": "emb.session_part_id",
                   "value": {
-                    "stringValue": "E02AD60EE1A1C9AEFC1A4F5229CF4A42"
+                    "stringValue": "8DF6622E7368AC2B21054590EB4858DF"
                   }
                 },
                 {
@@ -184,6 +183,18 @@
                 },
                 {
                   "key": "emb.cold_start",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.is_visible",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.is_focused",
                   "value": {
                     "boolValue": true
                   }
@@ -203,19 +214,19 @@
                 {
                   "key": "emb.sdk_startup_duration",
                   "value": {
-                    "intValue": 4
+                    "intValue": 29
                   }
                 },
                 {
                   "key": "emb.sdk_load_origin_offset",
                   "value": {
-                    "intValue": 17
+                    "intValue": 143
                   }
                 },
                 {
                   "key": "emb.sdk_init_origin_offset",
                   "value": {
-                    "intValue": 17
+                    "intValue": 144
                   }
                 },
                 {
@@ -233,7 +244,7 @@
                 {
                   "key": "emb.perf_clock_lag_delta_ms",
                   "value": {
-                    "intValue": -1
+                    "intValue": 0
                   }
                 },
                 {
@@ -245,7 +256,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "0A6BF6DD74C92AE2089360E163DD94ED"
+                    "stringValue": "9BA98ED105D15050D785FB4B4E3F5CB1"
                   }
                 },
                 {
@@ -261,7 +272,6 @@
                   }
                 }
               ],
-              "droppedAttributesCount": 0,
               "events": [
                 {
                   "attributes": [
@@ -285,8 +295,7 @@
                     }
                   ],
                   "name": "click",
-                  "timeUnixNano": "1797019215325000000",
-                  "droppedAttributesCount": 0
+                  "timeUnixNano": "1797424530729000000"
                 },
                 {
                   "attributes": [
@@ -310,16 +319,10 @@
                     }
                   ],
                   "name": "click",
-                  "timeUnixNano": "1797019215378000000",
-                  "droppedAttributesCount": 0
+                  "timeUnixNano": "1797424530816000000"
                 }
               ],
-              "droppedEventsCount": 0,
-              "status": {
-                "code": 0
-              },
-              "links": [],
-              "droppedLinksCount": 0,
+              "status": {},
               "flags": 257
             }
           ]
