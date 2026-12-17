@@ -67,16 +67,51 @@ describe('EmbraceLogRecordProcessor', () => {
     );
   });
 
-  it('should attach the proper emb.is_tab_engaged attribute to emitted logs', () => {
+  it('should attach emb.is_visible and emb.is_focused to emitted logs', () => {
+    logger.emit({ body: 'some log' });
+
+    const [log] = memoryExporter.getFinishedLogRecords();
+    expect(log.attributes).to.include({
+      'emb.is_visible': true,
+      'emb.is_focused': true,
+    });
+  });
+
+  it('should stamp emb.is_visible and emb.is_focused false in a hidden, unfocused tab', () => {
+    const exporter = new InMemoryLogRecordExporter();
+    new LoggerProvider({
+      processors: [
+        new EmbraceLogRecordProcessor({
+          urlDocument,
+          visibilityDocument: {
+            visibilityState: 'hidden',
+            hasFocus: () => false,
+          },
+        }),
+        new SimpleLogRecordProcessor({ exporter }),
+      ],
+    })
+      .getLogger('test-logger')
+      .emit({ body: 'some log' });
+
+    const [log] = exporter.getFinishedLogRecords();
+    expect(log.attributes).to.include({
+      'emb.is_visible': false,
+      'emb.is_focused': false,
+    });
+  });
+
+  it('should not override existing emb.is_visible and emb.is_focused attributes', () => {
     logger.emit({
       body: 'some log',
+      attributes: { 'emb.is_visible': false, 'emb.is_focused': false },
     });
 
-    const finishedLogs = memoryExporter.getFinishedLogRecords();
-    expect(finishedLogs).to.have.lengthOf(1);
-
-    const log = finishedLogs[0];
-    expect(log.attributes['emb.is_tab_engaged']).to.be.true;
+    const [log] = memoryExporter.getFinishedLogRecords();
+    expect(log.attributes).to.include({
+      'emb.is_visible': false,
+      'emb.is_focused': false,
+    });
   });
 
   describe('with a page manager', () => {
