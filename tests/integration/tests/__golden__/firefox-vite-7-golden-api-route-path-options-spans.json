@@ -54,7 +54,7 @@
           {
             "key": "emb.app_instance_id",
             "value": {
-              "stringValue": "6EBB431E7B1234AB45B3A35CDA8377A3"
+              "stringValue": "AC631EF1FDE600EF497B1E6D5A7B59A3"
             }
           },
           {
@@ -87,8 +87,7 @@
               "stringValue": "embrace-web-sdk"
             }
           }
-        ],
-        "droppedAttributesCount": 0
+        ]
       },
       "scopeSpans": [
         {
@@ -98,12 +97,12 @@
           },
           "spans": [
             {
-              "traceId": "0676b1061c14bec248fe83ac52ae7e6a",
-              "spanId": "e8b17aee3ee02e66",
+              "traceId": "877d47fa0419d302b514d2ef0e384011",
+              "spanId": "41c835ec2128b765",
               "name": "/platforms/vite-7/golden/golden.html",
               "kind": 1,
-              "startTimeUnixNano": "1797017986323000000",
-              "endTimeUnixNano": "1797017987449000000",
+              "startTimeUnixNano": "1797527182603000000",
+              "endTimeUnixNano": "1797527183751000000",
               "attributes": [
                 {
                   "key": "emb.type",
@@ -114,19 +113,19 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "5FCFDC5FB730EA7A3B75D7829C94F5B6"
-                  }
-                },
-                {
-                  "key": "emb.perf_clock_lag_delta_ms",
-                  "value": {
-                    "intValue": 1
+                    "stringValue": "2ED689A18496B615CB30537F9C1692AC"
                   }
                 },
                 {
                   "key": "browser.url.full",
                   "value": {
                     "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html?keep-path-options"
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_delta_ms",
+                  "value": {
+                    "intValue": 0
                   }
                 },
                 {
@@ -138,27 +137,20 @@
                 {
                   "key": "emb.perf_clock_lag_ms",
                   "value": {
-                    "intValue": 2
+                    "intValue": 0
                   }
                 }
               ],
-              "droppedAttributesCount": 0,
-              "events": [],
-              "droppedEventsCount": 0,
-              "status": {
-                "code": 0
-              },
-              "links": [],
-              "droppedLinksCount": 0,
+              "status": {},
               "flags": 257
             },
             {
-              "traceId": "a730bc81cc24087ac333ca32b6848525",
-              "spanId": "2a4242837d428a5b",
+              "traceId": "67aeeba0047930a136706b52f883858a",
+              "spanId": "b27df58bbb850d5e",
               "name": "/golden/:id(\\d+)",
               "kind": 1,
-              "startTimeUnixNano": "1797017987449000000",
-              "endTimeUnixNano": "1797017987456000000",
+              "startTimeUnixNano": "1797527183752000000",
+              "endTimeUnixNano": "1797527183755000000",
               "attributes": [
                 {
                   "key": "emb.type",
@@ -169,7 +161,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "5FCFDC5FB730EA7A3B75D7829C94F5B6"
+                    "stringValue": "FB6696747C1438A1D0C5CBE0100780CF"
                   }
                 },
                 {
@@ -181,7 +173,7 @@
                 {
                   "key": "emb.perf_clock_lag_delta_ms",
                   "value": {
-                    "intValue": -1
+                    "intValue": 0
                   }
                 },
                 {
@@ -199,18 +191,11 @@
                 {
                   "key": "emb.perf_clock_lag_ms",
                   "value": {
-                    "intValue": 1
+                    "intValue": 0
                   }
                 }
               ],
-              "droppedAttributesCount": 0,
-              "events": [],
-              "droppedEventsCount": 0,
-              "status": {
-                "code": 0
-              },
-              "links": [],
-              "droppedLinksCount": 0,
+              "status": {},
               "flags": 257
             }
           ]
