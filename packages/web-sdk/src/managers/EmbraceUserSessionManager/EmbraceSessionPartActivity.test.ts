@@ -467,4 +467,106 @@ describe('EmbraceUserSessionManager browser activity', () => {
     clock.tick(FOREGROUND_INACTIVITY_MS * 2);
     expect(endSpy.callCount).to.equal(endCallsBefore);
   });
+
+  describe('with ignoreFocus', () => {
+    beforeEach(() => {
+      manager._shutdown();
+      startSpy.restore();
+      endSpy.restore();
+      manager = new EmbraceUserSessionManager({
+        limitManager: new EmbraceLimitManager(DEFAULT_LIMITS),
+        perf: new MockPerformanceManager(clock),
+        storage: setupTestStorage(),
+        visibilityDoc,
+        target,
+        activityThrottleMs: THROTTLE_MS,
+        dynamicConfigManager: TEST_DYNAMIC_CONFIG_MANAGER,
+        ignoreFocus: true,
+      });
+      manager.setTracerProvider(new TracerProvider());
+      startSpy = sinon.spy(manager, 'startSessionPartInternal');
+      endSpy = sinon.spy(manager, 'endSessionPartInternal');
+    });
+
+    it('starts a part on a visible but unfocused tab', () => {
+      visibilityDoc.hasFocus = () => false;
+
+      manager.startSessionPartInternal({ reason: 'init' });
+
+      void expect(manager.getSessionPartId()).to.not.be.null;
+    });
+
+    it('does not listen to focus or blur', () => {
+      expect(target.listenerCount('focus')).to.equal(0);
+      expect(target.listenerCount('blur')).to.equal(0);
+    });
+
+    it('keeps the active part when the window loses focus', () => {
+      manager.startSessionPartInternal({ reason: 'init' });
+
+      fireBlur();
+
+      expect(endReasons()).to.deep.equal([]);
+      void expect(manager.getSessionPartId()).to.not.be.null;
+    });
+
+    it('resets the foreground inactivity timer on activity in an unfocused window', () => {
+      manager.startSessionPartInternal({ reason: 'init' });
+      fireBlur();
+
+      clock.tick(FOREGROUND_INACTIVITY_MS - 1000);
+      fireActivity();
+      clock.tick(FOREGROUND_INACTIVITY_MS - 1000);
+
+      expect(endReasons()).to.deep.equal([]);
+
+      clock.tick(1000);
+
+      expect(endReasons()).to.deep.equal(['web_foreground_inactivity']);
+    });
+
+    it('starts a part with reason web_activity on input in an unfocused window with no active part', () => {
+      visibilityDoc.hasFocus = () => false;
+
+      fireActivity();
+
+      expect(startReasons()).to.deep.equal(['web_activity']);
+    });
+
+    it('ends the part on hidden and starts one as foreground on visible while unfocused', () => {
+      visibilityDoc.hasFocus = () => false;
+      manager.startSessionPartInternal({ reason: 'init' });
+
+      fireVisibilityChange('hidden');
+      fireVisibilityChange('visible');
+
+      expect(endReasons()).to.deep.equal(['background']);
+      expect(startReasons()).to.deep.equal(['init', 'foreground']);
+      void expect(manager.getSessionPartId()).to.not.be.null;
+    });
+
+    it('refuses to start a part in a hidden tab', () => {
+      fireTabHidden();
+
+      manager.startSessionPartInternal({ reason: 'init' });
+      fireActivity();
+
+      void expect(manager.getSessionPartId()).to.be.null;
+    });
+
+    it('removes its listeners on shutdown', () => {
+      manager._shutdown();
+
+      expect(target.listenerCount('keydown')).to.equal(0);
+      expect(target.listenerCount('mousedown')).to.equal(0);
+      expect(target.listenerCount('mousemove')).to.equal(0);
+      expect(target.listenerCount('scroll')).to.equal(0);
+
+      // visibilitychange listens on `visibilityDoc`, not `target`, so check
+      // removal by showing the tab and asserting no part starts.
+      visibilityDoc.visibilityState = 'hidden';
+      fireVisibilityChange('visible');
+      void expect(manager.getSessionPartId()).to.be.null;
+    });
+  });
 });
