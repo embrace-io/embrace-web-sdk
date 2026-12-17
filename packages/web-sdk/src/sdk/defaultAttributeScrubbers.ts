@@ -57,22 +57,38 @@ const scrubURL = ({
 const escapeRegExp = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export const getDefaultAttributeScrubbers = (
-  additionalSensitiveQueryTokens?: string[],
-): AttributeScrubber[] => {
+const getQueryParamRegex = (additionalSensitiveQueryTokens?: string[]) => {
   const sensitiveQueryTokens = [
     ...DEFAULT_SENSITIVE_TOKENS,
     ...(additionalSensitiveQueryTokens || []),
   ];
 
   // The fragment is matched too, since the OAuth implicit flow returns its tokens there.
-  const queryParamRegex = new RegExp(
+  return new RegExp(
     `(^|[?&#])(${sensitiveQueryTokens.map(escapeRegExp).join('|')}|[^?&#=/]*token)=[^&#]+`,
     'gi',
   );
+};
 
-  const scrubFullURL = (value: string) =>
+const getFullURLScrubber =
+  (queryParamRegex: RegExp) =>
+  (value: string): string =>
     scrubURL({ value, queryParamRegex, scrubPath: true, scrubQuery: true });
+
+/**
+ * Returns the scrubber the default attribute scrubbers apply to url.full, for URLs that the SDK exports outside a
+ * URL-keyed attribute, such as inside a log body.
+ */
+export const getDefaultURLScrubber = (
+  additionalSensitiveQueryTokens?: string[],
+): ((url: string) => string) =>
+  getFullURLScrubber(getQueryParamRegex(additionalSensitiveQueryTokens));
+
+export const getDefaultAttributeScrubbers = (
+  additionalSensitiveQueryTokens?: string[],
+): AttributeScrubber[] => {
+  const queryParamRegex = getQueryParamRegex(additionalSensitiveQueryTokens);
+  const scrubFullURL = getFullURLScrubber(queryParamRegex);
 
   return [
     {

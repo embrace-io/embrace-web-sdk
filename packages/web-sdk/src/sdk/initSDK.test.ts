@@ -2977,6 +2977,43 @@ describe('isolated instances', () => {
     }
   });
 
+  it('should pass Embrace instrumentations a scrubURL that applies the default scrubbers', () => {
+    const enable = sinon.spy(EmbraceInstrumentationBase.prototype, 'enable');
+    try {
+      initSDK({
+        spanExporters: [spanExporter],
+        registerGlobally: false,
+        additionalQueryParamsToScrub: ['session'],
+      });
+
+      const [deps] = enable.firstCall.args;
+      expect(
+        deps?.scrubURL?.(
+          'https://user:pass@example.com/app.js?token=a&session=b&keep=1',
+        ),
+      ).to.equal(
+        'https://REDACTED:REDACTED@example.com/app.js?token=REDACTED&session=REDACTED&keep=1',
+      );
+    } finally {
+      enable.restore();
+    }
+  });
+
+  it('should pass Embrace instrumentations no scrubURL when default scrubbing is turned off', () => {
+    const enable = sinon.spy(EmbraceInstrumentationBase.prototype, 'enable');
+    try {
+      initSDK({
+        spanExporters: [spanExporter],
+        registerGlobally: false,
+        enableDefaultAttributeScrubbing: false,
+      });
+
+      void expect(enable.firstCall.args[0]?.scrubURL).to.be.undefined;
+    } finally {
+      enable.restore();
+    }
+  });
+
   it('should record fetch spans into the instance exporter under registerGlobally: false', async () => {
     const isolatedSpanExporter = new InMemorySpanExporter();
     const result = initSDK({
