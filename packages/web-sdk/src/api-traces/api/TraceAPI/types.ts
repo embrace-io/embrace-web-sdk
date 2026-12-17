@@ -21,6 +21,10 @@ export type ExtendedSpanFailedOptions = {
  */
 export interface ExtendedSpan extends Span, Pick<ReadableSpan, 'attributes'> {
   removeAttribute: (key: string) => this;
+  /**
+   * Ends the span with status Error. Sets `emb.error_code` to `options.code`,
+   * which is `failure` when `options` is omitted.
+   */
   fail: (options?: ExtendedSpanFailedOptions) => void;
 }
 
