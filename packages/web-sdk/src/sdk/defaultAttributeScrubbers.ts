@@ -7,7 +7,7 @@ import type { AttributeScrubber } from '../common/index.ts';
 import { KEY_BROWSER_URL_FULL } from '../constants/index.ts';
 import { KEY_EMB_ELEMENT_TIMING_URL } from '../instrumentations/element-timing/ElementTimingInstrumentation/constants.ts';
 
-const HOST_CREDENTIALS_REGEX = /\/\/(.+):(.+)@(.+)\//;
+const HOST_CREDENTIALS_REGEX = /\/\/[^/?#@]*:[^/?#@]*@/;
 
 // https://github.com/open-telemetry/semantic-conventions/blob/4489dba0a898980afcbfad658f47d5f47b98ae63/docs/registry/url/README.md?plain=1#L43
 const DEFAULT_SENSITIVE_TOKENS = [
@@ -43,10 +43,7 @@ const scrubURL = ({
 
   if (scrubPath) {
     // scrub credentials passed via URL in form of `https://username:password@www.example.com/`
-    scrubbed = scrubbed.replace(
-      HOST_CREDENTIALS_REGEX,
-      '//REDACTED:REDACTED@$3/',
-    );
+    scrubbed = scrubbed.replace(HOST_CREDENTIALS_REGEX, '//REDACTED:REDACTED@');
   }
 
   if (scrubQuery) {
@@ -68,8 +65,7 @@ export const getDefaultAttributeScrubbers = (
     ...(additionalSensitiveQueryTokens || []),
   ];
 
-  // Names match case-insensitively, as do any ending in "token" (access_token, csrfToken), and params in the
-  // fragment, where the OAuth implicit flow returns its tokens.
+  // The fragment is matched too, since the OAuth implicit flow returns its tokens there.
   const queryParamRegex = new RegExp(
     `(^|[?&#])(${sensitiveQueryTokens.map(escapeRegExp).join('|')}|[^?&#=/]*token)=[^&#]+`,
     'gi',
@@ -79,8 +75,11 @@ export const getDefaultAttributeScrubbers = (
     scrubURL({ value, queryParamRegex, scrubPath: true, scrubQuery: true });
 
   return [
-    // https://github.com/open-telemetry/semantic-conventions/blob/4489dba0a898980afcbfad658f47d5f47b98ae63/docs/registry/url/README.md?plain=1#L32
-    { key: ATTR_URL_FULL, scrub: scrubFullURL },
+    {
+      // https://github.com/open-telemetry/semantic-conventions/blob/4489dba0a898980afcbfad658f47d5f47b98ae63/docs/registry/url/README.md?plain=1#L32
+      key: ATTR_URL_FULL,
+      scrub: scrubFullURL,
+    },
     { key: KEY_BROWSER_URL_FULL, scrub: scrubFullURL },
     { key: KEY_EMB_ELEMENT_TIMING_URL, scrub: scrubFullURL },
     {

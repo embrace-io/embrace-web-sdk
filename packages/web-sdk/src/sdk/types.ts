@@ -200,8 +200,8 @@ type BaseSDKInitConfig = {
   /**
    * additionalQueryParamsToScrub specifies a list of query string parameter keys whose values will be scrubbed by the
    * default attribute scrubber. This list is in addition to the default keys that are checked by the SDK one provided
-   * by the SDK, see DEFAULT_SENSITIVE_TOKENS in src/sdk/defaultAttributeScrubbers.ts. Each key matches literally and
-   * case-insensitively, in the query string or the fragment.
+   * by the SDK, see DEFAULT_SENSITIVE_TOKENS in src/sdk/defaultAttributeScrubbers.ts, and to any key ending in "token",
+   * which the SDK always scrubs. Each key matches literally and case-insensitively, in the query string or the fragment.
    *
    * **default**: []
    */

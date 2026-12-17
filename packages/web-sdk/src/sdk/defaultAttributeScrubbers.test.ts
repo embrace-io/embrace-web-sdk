@@ -137,6 +137,30 @@ describe('getDefaultAttributeScrubbers', () => {
       expected: 'https://example.com/page?token=REDACTED#section',
     },
     {
+      name: 'scrub sensitive params in a hash route query',
+      key: 'url.full',
+      value: 'https://example.com/#/login?code=a&next=home',
+      expected: 'https://example.com/#/login?code=REDACTED&next=home',
+    },
+    {
+      name: 'scrub credentials from a url with no path',
+      key: 'url.full',
+      value: 'https://username:password@www.example.com?foo=bar',
+      expected: 'https://REDACTED:REDACTED@www.example.com?foo=bar',
+    },
+    {
+      name: 'leave a port and an @ in the path alone',
+      key: 'browser.url.full',
+      value: 'https://example.com:8443/@jane/posts',
+      expected: 'https://example.com:8443/@jane/posts',
+    },
+    {
+      name: 'leave a port and an @ in the query alone',
+      key: 'browser.url.full',
+      value: 'http://localhost:4847/page?email=me@example.com&next=/home',
+      expected: 'http://localhost:4847/page?email=me@example.com&next=/home',
+    },
+    {
       name: 'scrub credentials and sensitive params from the page url',
       key: 'browser.url.full',
       value:
