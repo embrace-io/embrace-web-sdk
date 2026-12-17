@@ -38,6 +38,8 @@ The SDK depends on OpenTelemetry JS 3.x (`@opentelemetry/api` 1.10, the 3.1 SDK 
 - The spans of `@opentelemetry/instrumentation-fetch` and `@opentelemetry/instrumentation-xml-http-request` have a `0.302.x` instrumentation scope version instead of `0.2xx`, such as `0.223.0`. Update queries and filters that match on it.
 - The SDK APIs (`trace`, `log`) and the instrumentations that `initSDK` enables always use the SDK's own tracer and logger providers. With 2.x under `registerGlobally: true`, they used the global providers, so when another `TracerProvider` or `LoggerProvider` was already registered, their telemetry went there. To keep sending it there too, pass that provider's processors in the `spanProcessors` and `logProcessors` options. Only `trace.getTracer()` and `logs.getLogger()` from `@opentelemetry/api` reach the global provider.
 - Span attributes keep plain object, mixed-type array, `Uint8Array` and `null` values, which 2.x dropped, and export them as OTLP `kvlistValue`, `arrayValue`, `bytesValue` and empty values. Attribute scrubbing (the default scrubbers and `attributeScrubbers`) changes only string values, as with 2.x, so strings inside an object or array value are exported unscrubbed. Set values that need scrubbing as string attributes.
+- An XHR that fails with a network error, times out or is aborted reaches Embrace as a network request and counts against the network request limit, still without `http.response.status_code`. With 2.x it arrived as a plain span named after the HTTP method, such as `GET`, and counted against the span limit.
+- Any span with `http.request.method` and an absolute `url.full` reaches Embrace as a network request, including a span your code creates. With 2.x it also needed a numeric `http.response.status_code`.
 
 ### Custom instrumentations
 
@@ -107,6 +109,8 @@ The deprecated `session` methods from 2.21.0 are removed. Methods with a replace
 - An attribute whose value is `undefined` is dropped from log records that you emit through `logs.getLogger()` and from attributes that the SDK sets. With 2.x, the log record kept it and the SDK exported it with an empty value, for example `app.surface.name` on the web vital logs of a page without a route. The `attributes` option of `log.message()` and `log.logException()` still exports `undefined` as an empty string.
 - `@opentelemetry/instrumentation-fetch` and `@opentelemetry/instrumentation-xml-http-request` replace the credentials and the sensitive query parameter values that the [URL semantic conventions](https://opentelemetry.io/docs/specs/semconv/registry/attributes/url/) list, such as `X-Amz-Signature`, with `REDACTED` in `url.full`, even when `enableDefaultAttributeScrubbing` is `false`. With 2.x, only their 0.223.2 release did this, which no 2.x CDN bundle includes.
 - The SDK's default attribute scrubbers also redact the `X-Amz-Signature`, `X-Amz-Credential` and `X-Amz-Security-Token` query values in every `url.full`, such as on the document load and resource fetch spans, whose URL the fetch and XHR instrumentations do not redact. 2.x did not redact these three there. With `enableDefaultAttributeScrubbing: false`, only the fetch and XHR spans redact them.
+
+- Log records carry `emb.is_visible` and `emb.is_focused`, read when the record is emitted, in place of `emb.is_tab_engaged`, which 2.x set. Session part spans carry the same two attributes, read when the part starts.
 
 #### Diagnostics
 

@@ -1,4 +1,3 @@
-export { isTabEngaged } from './activity.ts';
 export { bulkAddEventListener } from './bulkAddEventListener/index.ts';
 export { bulkRemoveEventListener } from './bulkRemoveEventListener/index.ts';
 export { clampNumber } from './clampNumber.ts';
@@ -41,4 +40,5 @@ export {
 } from './spanPredicates.ts';
 export { throttle } from './throttle.ts';
 export type { TimeoutRef } from './timeout/index.ts';
+export { toSafeString } from './toSafeString.ts';
 export { withConsoleOnReentry } from './withConsoleOnReentry.ts';

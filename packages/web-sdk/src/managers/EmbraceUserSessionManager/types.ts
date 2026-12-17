@@ -202,6 +202,11 @@ export interface EmbraceUserSessionManagerArgs {
    * Input events that count as user interaction with a foreground tab.
    */
   activityEvents?: ReadonlyArray<string>;
+  /**
+   * Gates parts on visibility alone instead of visibility + focus. Set from
+   * the experimental `ignoreFocusForSessionParts` init option.
+   */
+  ignoreFocus?: boolean;
 }
 
 export interface SDKStartupTimings {

@@ -54,7 +54,7 @@
           {
             "key": "emb.app_instance_id",
             "value": {
-              "stringValue": "1B4AFB12AFD62D06F7E808976443C12E"
+              "stringValue": "F53B32895FB915448BBF374CA181F650"
             }
           },
           {
@@ -87,8 +87,7 @@
               "stringValue": "embrace-web-sdk"
             }
           }
-        ],
-        "droppedAttributesCount": 0
+        ]
       },
       "scopeSpans": [
         {
@@ -97,17 +96,17 @@
           },
           "spans": [
             {
-              "traceId": "777eee424d04f1829be9756ca87b1e37",
-              "spanId": "d0a0c0e49bdc9faf",
+              "traceId": "a2bf19cdd3df0e8b5583824cdda39cef",
+              "spanId": "4d7838693e25fea0",
               "name": "emb-session-part",
               "kind": 1,
-              "startTimeUnixNano": "1797019203096000000",
-              "endTimeUnixNano": "1797019204866000000",
+              "startTimeUnixNano": "1797424509409000000",
+              "endTimeUnixNano": "1797424512041000000",
               "attributes": [
                 {
                   "key": "emb.user_session_id",
                   "value": {
-                    "stringValue": "9FEB4BD01E049FDF913597C4BC60C59B"
+                    "stringValue": "22B639A76DD1A97C0270B4BC27E5478D"
                   }
                 },
                 {
@@ -137,7 +136,7 @@
                 {
                   "key": "emb.user_session_start_ts",
                   "value": {
-                    "intValue": 1797019203095
+                    "intValue": 1797424509408
                   }
                 },
                 {
@@ -173,7 +172,7 @@
                 {
                   "key": "emb.session_part_id",
                   "value": {
-                    "stringValue": "C851AAE3A89B96878A3A739ABFD1E194"
+                    "stringValue": "B36CA69CA4AA6927F56B6ABB56023893"
                   }
                 },
                 {
@@ -184,6 +183,18 @@
                 },
                 {
                   "key": "emb.cold_start",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.is_visible",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "emb.is_focused",
                   "value": {
                     "boolValue": true
                   }
@@ -209,19 +220,19 @@
                 {
                   "key": "emb.sdk_startup_duration",
                   "value": {
-                    "intValue": 4
+                    "intValue": 147
                   }
                 },
                 {
                   "key": "emb.sdk_load_origin_offset",
                   "value": {
-                    "intValue": 63
+                    "intValue": 452
                   }
                 },
                 {
                   "key": "emb.sdk_init_origin_offset",
                   "value": {
-                    "intValue": 64
+                    "intValue": 457
                   }
                 },
                 {
@@ -251,7 +262,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "54E010EB165A0D9C94E03FE94F44BA2F"
+                    "stringValue": "CE16DFB5C72F9630E58C8364C746A86D"
                   }
                 },
                 {
@@ -263,18 +274,11 @@
                 {
                   "key": "emb.perf_clock_lag_ms",
                   "value": {
-                    "intValue": -1
+                    "intValue": 1
                   }
                 }
               ],
-              "droppedAttributesCount": 0,
-              "events": [],
-              "droppedEventsCount": 0,
-              "status": {
-                "code": 0
-              },
-              "links": [],
-              "droppedLinksCount": 0,
+              "status": {},
               "flags": 257
             }
           ]

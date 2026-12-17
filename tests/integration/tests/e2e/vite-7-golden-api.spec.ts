@@ -229,7 +229,7 @@ test.describe('Vite 7 golden page: manual APIs', () => {
     waitForSessionPart,
     browserName,
   }) => {
-    // emb.is_tab_engaged on every record depends on it.
+    // emb.is_focused on every record depends on it.
     expect(await page.evaluate(() => document.hasFocus())).toBe(true);
 
     await page.evaluate(

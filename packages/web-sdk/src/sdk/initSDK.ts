@@ -118,6 +118,7 @@ export const initSDK = (
     blockNetworkSpanForwarding = false,
     restrictedProtocols = new Set(['file:']),
     useDocumentTitleAsPageLabel = true,
+    ignoreFocusForSessionParts = false,
   }: SDKInitConfig = {} as SDKInitConfig,
 ): SDKControl | false => {
   const diagLogger = diag.createComponentLogger({ namespace: 'embrace-sdk' });
@@ -280,6 +281,7 @@ export const initSDK = (
       sdkLocalStorage,
       visibilityDoc: window.document,
       dynamicConfigManager,
+      ignoreFocusForSessionParts,
     });
 
     let embraceSpanProcessor:
@@ -529,6 +531,7 @@ const setupUserSession = ({
   sdkLocalStorage,
   visibilityDoc,
   dynamicConfigManager,
+  ignoreFocusForSessionParts,
 }: SetupUserSessionArgs) => {
   const embraceUserSessionManager = new EmbraceUserSessionManager({
     limitManager,
@@ -536,6 +539,7 @@ const setupUserSession = ({
     storage: sdkLocalStorage,
     visibilityDoc,
     dynamicConfigManager,
+    ignoreFocus: ignoreFocusForSessionParts,
   });
 
   if (registerGlobally) {

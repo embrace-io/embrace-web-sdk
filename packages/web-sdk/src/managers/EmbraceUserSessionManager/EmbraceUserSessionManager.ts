@@ -16,6 +16,8 @@ import {
   EMB_TYPES,
   KEY_EMB_COLD_START,
   KEY_EMB_IS_FINAL_SESSION_PART,
+  KEY_EMB_IS_FOCUSED,
+  KEY_EMB_IS_VISIBLE,
   KEY_EMB_PAGE_LOAD,
   KEY_EMB_SDK_INIT_ORIGIN_OFFSET,
   KEY_EMB_SDK_LOAD_ORIGIN_OFFSET,
@@ -49,7 +51,6 @@ import {
   generateUUID,
   getIncrementedCount,
   getVisibilityState,
-  isTabEngaged,
   throttle,
 } from '../../utils/index.ts';
 import type { LimitManagerInternal } from '../EmbraceLimitManager/index.ts';
@@ -83,6 +84,7 @@ import type {
   UserSessionManagerInternal,
   UserSessionState,
 } from './types.ts';
+import type { ActivityListenersArgs } from './utils/index.ts';
 import {
   addActivityListeners,
   createUserSessionState,
@@ -94,9 +96,10 @@ import {
 
 /**
  * Parts are engagement-gated (visible AND focused), so only one part can be
- * active at a time. User-session state lives in storage, shared by every tab:
- * reads go to storage, and each write starts from a fresh read and changes
- * only its own fields.
+ * active at a time. With `ignoreFocus`, parts are gated on visibility alone,
+ * so every visible window can hold one. User-session state lives in storage,
+ * shared by every tab: reads go to storage, and each write starts from a fresh
+ * read and changes only its own fields.
  */
 export class EmbraceUserSessionManager implements UserSessionManagerInternal {
   private readonly _userSessionStore: UserSessionStore;
@@ -141,6 +144,7 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
   private readonly _activityEvents: ReadonlyArray<string>;
   private readonly _onActivityThrottled: (event: Event) => void;
   private _sessionPartInactivityTimer: TimeoutRef | null = null;
+  private readonly _ignoreFocus: boolean;
 
   public constructor({
     dynamicConfigManager,
@@ -152,6 +156,7 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
     target = window,
     activityThrottleMs = DEFAULT_ACTIVITY_THROTTLE_MS,
     activityEvents = DEFAULT_ACTIVITY_EVENTS,
+    ignoreFocus = false,
   }: EmbraceUserSessionManagerArgs) {
     this._diag =
       diagParam ??
@@ -175,6 +180,7 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
     this._target = target;
     this._activityEvents = activityEvents;
     this._onActivityThrottled = throttle(this._onActivity, activityThrottleMs);
+    this._ignoreFocus = ignoreFocus;
   }
 
   /**
@@ -253,15 +259,7 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
     // that construct a manager without going through SDK init don't
     // pollute window with listeners, and so that browser-activity-driven
     // parts only start once a real tracer is wired.
-    addActivityListeners({
-      target: this._target,
-      visibilityDoc: this._visibilityDoc,
-      activityEvents: this._activityEvents,
-      onActivity: this._onActivityThrottled,
-      onVisibilityChange: this._onVisibilityChange,
-      onFocus: this._onFocus,
-      onBlur: this._onBlur,
-    });
+    addActivityListeners(this._activityListenersArgs());
     // Eager state init so getUserSessionId() returns a real id before the
     // first part starts, and so other tabs see the row when we create a
     // fresh session here.
@@ -385,12 +383,7 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
       return;
     }
 
-    // Parts are foreground-only: a part corresponds to a tab that is both
-    // visible AND focused.
-    if (
-      getVisibilityState(this._visibilityDoc) === EMB_STATES.Background ||
-      !this._visibilityDoc.hasFocus()
-    ) {
+    if (!this._isTabEngaged()) {
       this._diag.debug(
         `skipping session part start (reason: ${reason}) because the tab is not engaged`,
       );
@@ -409,6 +402,8 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
       [KEY_EMB_SESSION_PART_ID]: activeSessionPartId,
       [KEY_EMB_SESSION_PART_START_REASON]: reason,
       [KEY_EMB_COLD_START]: this._coldStart,
+      [KEY_EMB_IS_VISIBLE]: this._isVisible(),
+      [KEY_EMB_IS_FOCUSED]: this._visibilityDoc.hasFocus(),
       ...previouslyRecordedCounts,
     };
 
@@ -892,22 +887,39 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
    * for the page's lifetime.
    */
   public _shutdown(): void {
-    removeActivityListeners({
+    removeActivityListeners(this._activityListenersArgs());
+    this._clearSessionPartInactivityTimer();
+    this._clearMaxDurationTimer();
+  }
+
+  private _isTabEngaged(): boolean {
+    return (
+      this._isVisible() && (this._ignoreFocus || this._visibilityDoc.hasFocus())
+    );
+  }
+
+  private _isVisible(): boolean {
+    return getVisibilityState(this._visibilityDoc) === EMB_STATES.Foreground;
+  }
+
+  // Without the focus gate, focus and blur are not engagement transitions,
+  // so they are not listened to.
+  private _activityListenersArgs(): ActivityListenersArgs {
+    return {
       target: this._target,
       visibilityDoc: this._visibilityDoc,
       activityEvents: this._activityEvents,
       onActivity: this._onActivityThrottled,
       onVisibilityChange: this._onVisibilityChange,
-      onFocus: this._onFocus,
-      onBlur: this._onBlur,
-    });
-    this._clearSessionPartInactivityTimer();
-    this._clearMaxDurationTimer();
+      ...(this._ignoreFocus
+        ? {}
+        : { onFocus: this._onFocus, onBlur: this._onBlur }),
+    };
   }
 
   private readonly _onActivity = (): void => {
     try {
-      if (!isTabEngaged(this._visibilityDoc)) {
+      if (!this._isTabEngaged()) {
         return;
       }
       if (this._activeSessionPartId === null) {
@@ -945,7 +957,7 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
 
   private _handleEngagementTransition(source: string): void {
     try {
-      const engaged = isTabEngaged(this._visibilityDoc);
+      const engaged = this._isTabEngaged();
       const active = this._activeSessionPartId !== null;
       if (!engaged && active) {
         this._diag.debug(`tab disengaged via ${source}; ending current part`);
