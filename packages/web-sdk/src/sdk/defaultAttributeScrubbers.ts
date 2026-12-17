@@ -22,6 +22,8 @@ const DEFAULT_SENSITIVE_TOKENS = [
   'auth',
   'pw',
   'token',
+  'code',
+  'api_key',
 ];
 
 type scrubArgs = {
@@ -66,9 +68,11 @@ export const getDefaultAttributeScrubbers = (
     ...(additionalSensitiveQueryTokens || []),
   ];
 
+  // Names match case-insensitively, as do any ending in "token" (access_token, csrfToken), and params in the
+  // fragment, where the OAuth implicit flow returns its tokens.
   const queryParamRegex = new RegExp(
-    `(^|&|\\?)(${sensitiveQueryTokens.map(escapeRegExp).join('|')})=[^&]+`,
-    'g',
+    `(^|[?&#])(${sensitiveQueryTokens.map(escapeRegExp).join('|')}|[^?&#=/]*token)=[^&#]+`,
+    'gi',
   );
 
   const scrubFullURL = (value: string) =>

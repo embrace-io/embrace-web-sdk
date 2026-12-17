@@ -95,6 +95,48 @@ describe('getDefaultAttributeScrubbers', () => {
       expected: '?c++=REDACTED&keep=1',
     },
     {
+      name: 'scrub OAuth and API key params',
+      key: 'url.full',
+      value:
+        'https://example.com/cb?access_token=a&id_token=b&refresh_token=c&code=d&api_key=e&state=f',
+      expected:
+        'https://example.com/cb?access_token=REDACTED&id_token=REDACTED&refresh_token=REDACTED&code=REDACTED&api_key=REDACTED&state=f',
+    },
+    {
+      name: 'scrub sensitive params whatever their case',
+      key: 'url.query',
+      additionalSensitiveQueryTokens: ['secret'],
+      value: '?Token=a&PASSWORD=b&Code=c&SECRET=d&keep=1',
+      expected:
+        '?Token=REDACTED&PASSWORD=REDACTED&Code=REDACTED&SECRET=REDACTED&keep=1',
+    },
+    {
+      name: 'scrub any param whose name ends in token',
+      key: 'url.query',
+      value: '?csrfToken=a&session-token=b&tokenizer=keep',
+      expected: '?csrfToken=REDACTED&session-token=REDACTED&tokenizer=keep',
+    },
+    {
+      name: 'not treat a path segment ending in token as a param name',
+      key: 'url.full',
+      value: 'https://example.com/token=a/page?keep=1',
+      expected: 'https://example.com/token=a/page?keep=1',
+    },
+    {
+      name: 'scrub sensitive params in the fragment',
+      key: 'url.full',
+      value:
+        'https://example.com/cb#access_token=a&token_type=bearer&expires_in=3600',
+      expected:
+        'https://example.com/cb#access_token=REDACTED&token_type=bearer&expires_in=3600',
+    },
+    {
+      name: 'keep the fragment after a scrubbed query param',
+      key: 'url.full',
+      value: 'https://example.com/page?token=a#section',
+      expected: 'https://example.com/page?token=REDACTED#section',
+    },
+    {
       name: 'scrub credentials and sensitive params from the page url',
       key: 'browser.url.full',
       value:

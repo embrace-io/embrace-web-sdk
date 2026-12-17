@@ -189,7 +189,8 @@ type BaseSDKInitConfig = {
 
   /**
    * enableDefaultAttributeScrubbing specifies whether the default attribute scrubbers provided the SDK should be used.
-   * These default scrubbers redact sensitive information in various url.* attributes following the recommendations
+   * These default scrubbers redact sensitive information in various url.* attributes, browser.url.full and
+   * emb.element_timing.url following the recommendations
    * from: https://github.com/open-telemetry/semantic-conventions/blob/3b64cb31022feaacb410bfd6e571c1f19b5fbce0/docs/registry/attributes/url.md?plain=1#L33
    *
    * **default**: true
@@ -199,7 +200,8 @@ type BaseSDKInitConfig = {
   /**
    * additionalQueryParamsToScrub specifies a list of query string parameter keys whose values will be scrubbed by the
    * default attribute scrubber. This list is in addition to the default keys that are checked by the SDK one provided
-   * by the SDK, see DEFAULT_SENSITIVE_TOKENS in src/sdk/defaultAttributeScrubbers.ts
+   * by the SDK, see DEFAULT_SENSITIVE_TOKENS in src/sdk/defaultAttributeScrubbers.ts. Each key matches literally and
+   * case-insensitively, in the query string or the fragment.
    *
    * **default**: []
    */
