@@ -5,6 +5,10 @@
     "helpers:pinGitHubActionDigestsToSemver"
   ],
   "schedule": ["before 8am on Monday"],
+  "lockFileMaintenance": {
+    "description": "Same window as other updates; within the default before-4am window, prHourlyLimit often goes to other PRs and the lock file PR waits another week",
+    "schedule": ["before 8am on Monday"]
+  },
   "rebaseWhen": "behind-base-branch",
   "semanticCommits": "enabled",
   "ignorePaths": ["tests/integration/platforms/**"],
