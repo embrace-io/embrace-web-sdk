@@ -149,6 +149,68 @@ describe('ClicksInstrumentation', () => {
     });
   });
 
+  it('should not record the text of an editable target or its descendants', () => {
+    instrumentation = new ClicksInstrumentation();
+    instrumentation.enable();
+    const editor = document.createElement('div');
+    editor.contentEditable = 'true';
+    const paragraph = document.createElement('p');
+    paragraph.replaceChildren('my card 4111 1111 1111 1111');
+    editor.replaceChildren('typed by the user', paragraph);
+    testContainer.append(editor);
+
+    editor.click();
+    paragraph.click();
+    userSessionManager.endSessionPartInternal({
+      reason: 'web_foreground_inactivity',
+    });
+
+    const finishedSpans = memoryExporter.getFinishedSpans();
+    expect(finishedSpans).to.have.lengthOf(1);
+    void expect(finishedSpans[0].events.map((e) => e.attributes)).to.deep.equal(
+      [
+        {
+          'emb.type': 'ux.tap',
+          'tap.coords': '0,0',
+          'view.name': '<div></div>',
+        },
+        {
+          'emb.type': 'ux.tap',
+          'tap.coords': '0,0',
+          'view.name': '<p></p>',
+        },
+      ],
+    );
+  });
+
+  it('should use the customized inner text for an editable target', () => {
+    instrumentation = new ClicksInstrumentation({
+      innerTextForElement: () => 'Message composer',
+    });
+    instrumentation.enable();
+    const editor = document.createElement('div');
+    editor.contentEditable = 'true';
+    editor.replaceChildren('typed by the user');
+    testContainer.append(editor);
+
+    editor.click();
+    userSessionManager.endSessionPartInternal({
+      reason: 'web_foreground_inactivity',
+    });
+
+    const finishedSpans = memoryExporter.getFinishedSpans();
+    expect(finishedSpans).to.have.lengthOf(1);
+    void expect(finishedSpans[0].events.map((e) => e.attributes)).to.deep.equal(
+      [
+        {
+          'emb.type': 'ux.tap',
+          'tap.coords': '0,0',
+          'view.name': '<div>Message composer</div>',
+        },
+      ],
+    );
+  });
+
   it('should record multiple clicks', () => {
     instrumentation = new ClicksInstrumentation();
     instrumentation.enable();
