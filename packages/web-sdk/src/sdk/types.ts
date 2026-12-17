@@ -28,9 +28,8 @@ import type {
   DocumentLoadInstrumentationArgs,
   EmptyRootInstrumentationArgs,
   NavigationInstrumentationArgs,
-  SoftNavigationPerformanceInstrumentationArgs,
   UserTimingInstrumentationArgs,
-  WebVitalsInstrumentationConfig,
+  WebVitalsInstrumentationArgs,
 } from '../instrumentations/index.ts';
 import type {
   LimitManagerInternal,
@@ -103,8 +102,8 @@ type BaseSDKInitConfig = {
   appVersion?: string;
 
   /**
-   * defaultInstrumentationConfig passes options to the default instrumentations by Embrace, or turns some of them off.
-   * Only some default instrumentations support configuration.
+   * defaultInstrumentationConfig passes options to the instrumentations `initSDK` sets up, and turns any of them off
+   * with `enabled: false`.
    *
    * **default**: undefined
    */
@@ -420,59 +419,64 @@ export interface SetupPageArgs {
   perf: PerformanceManager;
 }
 
-type OptionalInstrumentations =
-  | 'exception'
-  | 'click'
-  | 'rage-click'
-  | 'max-scroll-depth'
-  | 'first-interaction'
-  | 'web-vital'
-  | 'loaf'
-  | 'user-timing'
-  | 'element-timing'
-  | 'server-timing'
-  | 'soft-navigation-performance'
-  | 'document-load'
-  | 'dom-state'
-  | '@opentelemetry/instrumentation-fetch'
-  | '@opentelemetry/instrumentation-xml-http-request';
-
-interface NetworkInstrumentationArgs {
-  ignoreUrls?: Array<string | RegExp>;
-}
-
-export interface SetupDefaultInstrumentationsArgs {
-  signalBuffer?: SignalBuffer;
+/** The option every instrumentation entry of `defaultInstrumentationConfig` accepts. */
+export interface DefaultInstrumentationEntry {
+  /** `false` leaves the instrumentation out. */
+  enabled?: boolean;
 }
 
 /**
- * Use `omit` to turn a default instrumentation off. No entry accepts `enabled`:
- * initSDK enables every included instrumentation.
+ * Options of the instrumentations `initSDK` sets up, by name. Every instrumentation entry accepts `enabled: false`.
+ * `empty-root` runs only when its entry is set.
  */
 export interface DefaultInstrumentationConfig {
-  omit?: Set<OptionalInstrumentations>;
-  click?: ClicksInstrumentationArgs;
-  'web-vital'?: WebVitalsInstrumentationConfig;
-  'user-timing'?: UserTimingInstrumentationArgs;
-  'soft-navigation-performance'?: SoftNavigationPerformanceInstrumentationArgs;
-  'document-load'?: DocumentLoadInstrumentationArgs;
-  navigation?: NavigationInstrumentationArgs;
+  click?: ClicksInstrumentationArgs & DefaultInstrumentationEntry;
+  'web-vital'?: WebVitalsInstrumentationArgs & DefaultInstrumentationEntry;
+  'user-timing'?: UserTimingInstrumentationArgs & DefaultInstrumentationEntry;
+  'document-load'?: DocumentLoadInstrumentationArgs &
+    DefaultInstrumentationEntry;
+  navigation?: NavigationInstrumentationArgs & DefaultInstrumentationEntry;
 
-  // Convenience to allow common config arguments for '@opentelemetry/instrumentation-fetch' and
-  // '@opentelemetry/instrumentation-xml-http-request' to be specified once
-  network?: NetworkInstrumentationArgs;
+  exception?: DefaultInstrumentationEntry;
+  'rage-click'?: DefaultInstrumentationEntry;
+  'max-scroll-depth'?: DefaultInstrumentationEntry;
+  'first-interaction'?: DefaultInstrumentationEntry;
+  loaf?: DefaultInstrumentationEntry;
+  'element-timing'?: DefaultInstrumentationEntry;
+  'soft-navigation-performance'?: DefaultInstrumentationEntry;
+  'server-timing'?: DefaultInstrumentationEntry;
+  'dom-state'?: DefaultInstrumentationEntry;
 
-  '@opentelemetry/instrumentation-fetch'?: Omit<
-    FetchInstrumentationConfig,
-    'enabled'
-  >;
-  '@opentelemetry/instrumentation-xml-http-request'?: Omit<
-    XMLHttpRequestInstrumentationConfig,
-    'enabled'
-  >;
+  // enabled is the entry's switch, not upstream's: both are constructed with enabled: false and initSDK enables them
+  // once the providers exist.
+  /**
+   * Options of `FetchInstrumentation` from `@opentelemetry/instrumentation-fetch`. `ignoreUrls` must be an array of
+   * strings and RegExps, or `initSDK` logs an error and returns `false`.
+   */
+  fetch?: Omit<FetchInstrumentationConfig, 'enabled'> &
+    DefaultInstrumentationEntry;
+  /**
+   * Options of `XMLHttpRequestInstrumentation` from `@opentelemetry/instrumentation-xml-http-request`. `ignoreUrls` must
+   * be an array of strings and RegExps, or `initSDK` logs an error and returns `false`.
+   */
+  xhr?: Omit<XMLHttpRequestInstrumentationConfig, 'enabled'> &
+    DefaultInstrumentationEntry;
 
-  // Optional instrumentations that only run if they have been explicitly configured
-  'empty-root'?: EmptyRootInstrumentationArgs;
+  'empty-root'?:
+    | (EmptyRootInstrumentationArgs & DefaultInstrumentationEntry)
+    | (Partial<EmptyRootInstrumentationArgs> & { enabled: false });
+
+  /**
+   * Removed: `initSDK` logs an error and ignores it, so every instrumentation it names stays on. Set `enabled: false` on
+   * the entry of the instrumentation to leave out.
+   */
+  omit?: never;
+  /** Removed: `initSDK` logs an error and ignores it. Use the `fetch` entry. */
+  '@opentelemetry/instrumentation-fetch'?: never;
+  /** Removed: `initSDK` logs an error and ignores it. Use the `xhr` entry. */
+  '@opentelemetry/instrumentation-xml-http-request'?: never;
+  /** Removed: `initSDK` logs an error and ignores it. Set `ignoreUrls` on the `fetch` and `xhr` entries. */
+  network?: never;
 }
 
 export interface SDKRegistryManager {

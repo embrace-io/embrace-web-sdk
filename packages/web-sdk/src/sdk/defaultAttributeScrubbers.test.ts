@@ -30,6 +30,14 @@ describe('getDefaultAttributeScrubbers', () => {
       expected: '?foo=bar&pw=REDACTED&foopw=safe&AWSAccessKeyId=REDACTED',
     },
     {
+      name: 'scrub the X-Amz presigned URL values from query string',
+      key: 'url.full',
+      value:
+        'https://bucket.s3.amazonaws.com/f?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA%2F20260101&X-Amz-Security-Token=tok&X-Amz-Signature=abc123',
+      expected:
+        'https://bucket.s3.amazonaws.com/f?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=REDACTED&X-Amz-Security-Token=REDACTED&X-Amz-Signature=REDACTED',
+    },
+    {
       name: 'scrub X-Goog-Signature from query string',
       key: 'url.query',
       value: '?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Signature=abc123',
