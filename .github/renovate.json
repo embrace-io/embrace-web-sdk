@@ -5,6 +5,10 @@
     "helpers:pinGitHubActionDigestsToSemver"
   ],
   "schedule": ["before 8am on Monday"],
+  "lockFileMaintenance": {
+    "description": "Same window as other updates",
+    "schedule": ["before 8am on Monday"]
+  },
   "rebaseWhen": "behind-base-branch",
   "semanticCommits": "enabled",
   "ignorePaths": ["tests/integration/platforms/**"],
