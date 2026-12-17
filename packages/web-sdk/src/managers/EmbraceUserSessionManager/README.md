@@ -206,8 +206,8 @@ silently no-ops if not (the next engagement event will create it).
 `userSessionMaxDurationSeconds`, `userSessionInactivityTimeoutSeconds`, and
 `userSessionForegroundInactivityTimeoutSeconds` are set by remote config
 (`DynamicConfigManager.getConfig()`), read at each user-session creation. Each
-value is clamped to its own range; out-of-range values fall back to their
-default and emit a warning. Each inactivity timeout must also be `<=`
+value must be in its own range; an out-of-range value falls back to its
+default and emits a warning. Each inactivity timeout must also be `<=`
 `userSessionMaxDurationSeconds`; if remote config violates that, the offending
 timeout falls back to its default, not to the max-duration value.
 `userSessionForegroundInactivityTimeoutSeconds` sets the foreground inactivity

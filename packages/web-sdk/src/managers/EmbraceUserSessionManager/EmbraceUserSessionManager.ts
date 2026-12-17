@@ -47,10 +47,10 @@ import type {
   TimeoutRef,
 } from '../../utils/index.ts';
 import {
-  clampNumber,
   generateUUID,
   getIncrementedCount,
   getVisibilityState,
+  numberInRangeOrDefault,
   throttle,
 } from '../../utils/index.ts';
 import type { LimitManagerInternal } from '../EmbraceLimitManager/index.ts';
@@ -184,8 +184,9 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
   }
 
   /**
-   * Reads the user-session durations from remote config, clamps each to its
-   * allowed range, and enforces each inactivity timeout <= max duration. Called
+   * Reads the user-session durations from remote config, replaces each one
+   * outside its allowed range with its default, and enforces each inactivity
+   * timeout <= max duration. Called
    * once per user-session creation; the resolved values are fixed in that user
    * session's state.
    */
@@ -196,27 +197,29 @@ export class EmbraceUserSessionManager implements UserSessionManagerInternal {
   } {
     const config = this._dynamicConfigManager.getConfig();
 
-    const userSessionMaxDurationSeconds = clampNumber({
+    const userSessionMaxDurationSeconds = numberInRangeOrDefault({
       diag: this._diag,
       value: config.userSessionMaxDurationSeconds,
       defaultValue: DEFAULT_USER_SESSION_MAX_DURATION_SECONDS,
       min: MIN_USER_SESSION_MAX_DURATION_SECONDS,
       max: MAX_USER_SESSION_MAX_DURATION_SECONDS,
     });
-    const userSessionInactivityTimeoutSeconds = clampNumber({
+    const userSessionInactivityTimeoutSeconds = numberInRangeOrDefault({
       diag: this._diag,
       value: config.userSessionInactivityTimeoutSeconds,
       defaultValue: DEFAULT_USER_SESSION_INACTIVITY_TIMEOUT_SECONDS,
       min: MIN_USER_SESSION_INACTIVITY_TIMEOUT_SECONDS,
       max: MAX_USER_SESSION_INACTIVITY_TIMEOUT_SECONDS,
     });
-    const userSessionForegroundInactivityTimeoutSeconds = clampNumber({
-      diag: this._diag,
-      value: config.userSessionForegroundInactivityTimeoutSeconds,
-      defaultValue: DEFAULT_USER_SESSION_FOREGROUND_INACTIVITY_TIMEOUT_SECONDS,
-      min: MIN_USER_SESSION_FOREGROUND_INACTIVITY_TIMEOUT_SECONDS,
-      max: MAX_USER_SESSION_FOREGROUND_INACTIVITY_TIMEOUT_SECONDS,
-    });
+    const userSessionForegroundInactivityTimeoutSeconds =
+      numberInRangeOrDefault({
+        diag: this._diag,
+        value: config.userSessionForegroundInactivityTimeoutSeconds,
+        defaultValue:
+          DEFAULT_USER_SESSION_FOREGROUND_INACTIVITY_TIMEOUT_SECONDS,
+        min: MIN_USER_SESSION_FOREGROUND_INACTIVITY_TIMEOUT_SECONDS,
+        max: MAX_USER_SESSION_FOREGROUND_INACTIVITY_TIMEOUT_SECONDS,
+      });
 
     // Each inactivity timeout must fit inside the max duration; if remote
     // config violates that, the offending value falls back to its own default

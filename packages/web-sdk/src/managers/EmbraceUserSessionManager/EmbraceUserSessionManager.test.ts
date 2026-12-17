@@ -678,7 +678,7 @@ describe('EmbraceUserSessionManager', () => {
     });
   });
 
-  it('should clamp max duration to the maximum', () => {
+  it('should fall back to the default max duration above the maximum', () => {
     // 25 hours exceeds 24 hour max
     const manager = createManager({
       userSessionMaxDurationSeconds: 25 * 60 * 60,
@@ -688,7 +688,7 @@ describe('EmbraceUserSessionManager', () => {
     expect(attrs?.['emb.user_session_max_duration_seconds']).to.equal(43200);
   });
 
-  it('should clamp inactivity timeout to the maximum', () => {
+  it('should fall back to the default inactivity timeout above the maximum', () => {
     // 25 hours exceeds 24 hour max
     const manager = createManager({
       userSessionInactivityTimeoutSeconds: 25 * 60 * 60,
@@ -951,7 +951,7 @@ describe('EmbraceUserSessionManager', () => {
     });
   });
 
-  describe('config clamp min-boundary', () => {
+  describe('config min-boundary fallback', () => {
     it('should fall back to default when userSessionMaxDurationSeconds is below minimum', () => {
       // MIN is 1 hour (3600s); 60s is below minimum
       const manager = createManager({ userSessionMaxDurationSeconds: 60 });
@@ -1044,7 +1044,7 @@ describe('EmbraceUserSessionManager', () => {
         userSessionInactivityTimeoutSeconds: Number.NaN,
       });
       // Durations are resolved lazily at user-session creation, so the
-      // clamp warnings only fire once a part starts.
+      // range warnings only fire once a part starts.
       manager.startSessionPartInternal({ reason: 'init' });
 
       const warnLogs = diag.getWarnLogs();

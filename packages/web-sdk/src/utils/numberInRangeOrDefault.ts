@@ -5,12 +5,10 @@ import type { DiagLogger } from '@opentelemetry/api';
  * warning via `diag`) when the value is non-finite or out of range.
  * Returns `defaultValue` silently when `value` is undefined.
  *
- * Despite the name, out-of-range inputs are replaced with `defaultValue`
- * rather than pinned to `min`/`max`. Use this to validate user-supplied
- * config where falling back to a known-good default is safer than
- * silently mutating the value.
+ * Use this to validate user-supplied config where falling back to a
+ * known-good default is safer than silently mutating the value.
  */
-export const clampNumber = ({
+export const numberInRangeOrDefault = ({
   diag,
   value,
   defaultValue,
