@@ -54,8 +54,11 @@ export class ClicksInstrumentation extends EmbraceInstrumentationBase {
                 element,
                 innerTextForElement
                   ? innerTextForElement(element)
-                  : // biome-ignore lint/performance/useDomNodeTextContent: innerText, not textContent: capture what the user sees
-                    element.innerText,
+                  : // An editable element's text is what the user typed
+                    element.isContentEditable
+                    ? ''
+                    : // biome-ignore lint/performance/useDomNodeTextContent: innerText, not textContent: capture what the user sees
+                      element.innerText,
               ),
               'tap.coords': `${event.x.toString()},${event.y.toString()}`,
             },
