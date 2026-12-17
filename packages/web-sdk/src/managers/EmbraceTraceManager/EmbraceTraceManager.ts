@@ -25,15 +25,17 @@ export class EmbraceTraceManager implements TraceManager {
     options: ExtendedSpanOptions = {},
     ctx?: Context,
   ): ExtendedSpan {
-    options.attributes = options.attributes ? options.attributes : {};
-    options.attributes[KEY_EMB_TYPE] = EMB_TYPES.Perf;
+    const spanOptions: ExtendedSpanOptions = {
+      ...options,
+      attributes: { ...options.attributes, [KEY_EMB_TYPE]: EMB_TYPES.Perf },
+    };
 
     const activeContext = options.parentSpan
       ? trace.setSpan(context.active(), options.parentSpan)
       : ctx;
 
     return EmbraceExtendedSpan.from(
-      this._tracer.startSpan(name, options, activeContext),
+      this._tracer.startSpan(name, spanOptions, activeContext),
     );
   }
 
