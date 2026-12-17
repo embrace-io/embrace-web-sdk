@@ -1,5 +1,7 @@
 import type { InMemorySpanExporter } from '@opentelemetry/sdk-trace';
 import * as chai from 'chai';
+import type { ReactNode } from 'react';
+import { Component } from 'react';
 import {
   MemoryRouter,
   Outlet,
@@ -7,6 +9,7 @@ import {
   Routes,
   useNavigate,
 } from 'react-router-domv6plus';
+import * as sinon from 'sinon';
 import { UUID_PATTERN } from '../../../../../../tests/utils/constants.ts';
 import {
   setupTestStorage,
@@ -143,5 +146,85 @@ describe('ReactRouterV6Declarative', () => {
     expect(routeSpans[1].name).to.equal('/product/:id');
     expect(routeSpans[2].name).to.equal('/product/:id/details');
     expect(routeSpans[3].name).to.equal('/product/:id/more-details');
+  });
+});
+
+// Records a render error so the test can assert on it instead of React
+// reporting it as uncaught.
+class RecordErrors extends Component<
+  { children: ReactNode; errors: unknown[] },
+  { failed: boolean }
+> {
+  public override state: { failed: boolean } = { failed: false };
+
+  public static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  public override componentDidCatch(error: unknown) {
+    this.props.errors.push(error);
+  }
+
+  public override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+describe('withEmbraceRouting with real route trees', () => {
+  let setCurrentRouteSpy: sinon.SinonSpy;
+
+  const renderAt = (location: string, routes: ReactNode) => {
+    const errors: unknown[] = [];
+    const { container, tearDown } = render(
+      <RecordErrors errors={errors}>
+        <MemoryRouter initialEntries={[location]}>
+          <EmbraceRoutes>{routes}</EmbraceRoutes>
+        </MemoryRouter>
+      </RecordErrors>,
+    );
+    const text = container.textContent;
+    tearDown();
+    return { errors, text };
+  };
+
+  beforeEach(() => {
+    setCurrentRouteSpy = sinon.spy(page, 'setCurrentRoute');
+  });
+
+  afterEach(() => {
+    setCurrentRouteSpy.restore();
+  });
+
+  it('renders nothing and reports no route when no route matches', () => {
+    const result = renderAt(
+      '/missing',
+      <Route path="/about" element={<div>About</div>} />,
+    );
+
+    expect(result).to.deep.equal({ errors: [], text: '' });
+    void expect(setCurrentRouteSpy.notCalled).to.be.true;
+  });
+
+  it('reports the layout path for an index route under a layout route', () => {
+    const result = renderAt(
+      '/',
+      <Route
+        path="/"
+        element={
+          <>
+            <span>Layout </span>
+            <Outlet />
+          </>
+        }
+      >
+        <Route index element={<span>Home</span>} />
+      </Route>,
+    );
+
+    expect(result).to.deep.equal({ errors: [], text: 'Layout Home' });
+    expect(setCurrentRouteSpy.lastCall.args[0]).to.deep.equal({
+      path: '/',
+      url: '/',
+    });
   });
 });
