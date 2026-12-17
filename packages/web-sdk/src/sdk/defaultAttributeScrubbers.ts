@@ -4,6 +4,8 @@ import {
   ATTR_URL_QUERY,
 } from '@opentelemetry/semantic-conventions';
 import type { AttributeScrubber } from '../common/index.ts';
+import { KEY_BROWSER_URL_FULL } from '../constants/index.ts';
+import { KEY_EMB_ELEMENT_TIMING_URL } from '../instrumentations/element-timing/ElementTimingInstrumentation/constants.ts';
 
 const HOST_CREDENTIALS_REGEX = /\/\/(.+):(.+)@(.+)\//;
 
@@ -53,6 +55,9 @@ const scrubURL = ({
   return scrubbed;
 };
 
+const escapeRegExp = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 export const getDefaultAttributeScrubbers = (
   additionalSensitiveQueryTokens?: string[],
 ): AttributeScrubber[] => {
@@ -62,17 +67,18 @@ export const getDefaultAttributeScrubbers = (
   ];
 
   const queryParamRegex = new RegExp(
-    `(^|&|\\?)(${sensitiveQueryTokens.join('|')})=[^&]+`,
+    `(^|&|\\?)(${sensitiveQueryTokens.map(escapeRegExp).join('|')})=[^&]+`,
     'g',
   );
 
+  const scrubFullURL = (value: string) =>
+    scrubURL({ value, queryParamRegex, scrubPath: true, scrubQuery: true });
+
   return [
-    {
-      // https://github.com/open-telemetry/semantic-conventions/blob/4489dba0a898980afcbfad658f47d5f47b98ae63/docs/registry/url/README.md?plain=1#L32
-      key: ATTR_URL_FULL,
-      scrub: (value: string) =>
-        scrubURL({ value, queryParamRegex, scrubPath: true, scrubQuery: true }),
-    },
+    // https://github.com/open-telemetry/semantic-conventions/blob/4489dba0a898980afcbfad658f47d5f47b98ae63/docs/registry/url/README.md?plain=1#L32
+    { key: ATTR_URL_FULL, scrub: scrubFullURL },
+    { key: KEY_BROWSER_URL_FULL, scrub: scrubFullURL },
+    { key: KEY_EMB_ELEMENT_TIMING_URL, scrub: scrubFullURL },
     {
       // https://github.com/open-telemetry/semantic-conventions/blob/4489dba0a898980afcbfad658f47d5f47b98ae63/docs/registry/url/README.md?plain=1#L76
       key: ATTR_URL_PATH,

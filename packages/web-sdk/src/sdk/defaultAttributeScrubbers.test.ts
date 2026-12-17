@@ -73,6 +73,43 @@ describe('getDefaultAttributeScrubbers', () => {
       expected:
         'https://example.com/some/path/?foo=bar&foopw=safe&something=baz',
     },
+    {
+      name: 'scrub an additional param whose name holds bracket characters',
+      key: 'url.full',
+      additionalSensitiveQueryTokens: ['user[password]'],
+      value: 'https://www.example.com/login?user[password]=hunter2&keep=1',
+      expected: 'https://www.example.com/login?user[password]=REDACTED&keep=1',
+    },
+    {
+      name: 'match an additional param name literally, not as a pattern',
+      key: 'url.query',
+      additionalSensitiveQueryTokens: ['api.key'],
+      value: '?apiXkey=public&api.key=secret',
+      expected: '?apiXkey=public&api.key=REDACTED',
+    },
+    {
+      name: 'scrub an additional param whose name is not a valid pattern',
+      key: 'url.query',
+      additionalSensitiveQueryTokens: ['c++'],
+      value: '?c++=secret&keep=1',
+      expected: '?c++=REDACTED&keep=1',
+    },
+    {
+      name: 'scrub credentials and sensitive params from the page url',
+      key: 'browser.url.full',
+      value:
+        'https://username:password@www.example.com/page/?foo=bar&token=abcde',
+      expected:
+        'https://REDACTED:REDACTED@www.example.com/page/?foo=bar&token=REDACTED',
+    },
+    {
+      name: 'scrub credentials and sensitive params from an element timing url',
+      key: 'emb.element_timing.url',
+      value:
+        'https://username:password@bucket.s3.amazonaws.com/avatar.png?X-Amz-Signature=abc123&size=10',
+      expected:
+        'https://REDACTED:REDACTED@bucket.s3.amazonaws.com/avatar.png?X-Amz-Signature=REDACTED&size=10',
+    },
   ];
 
   tests.forEach((test) => {
