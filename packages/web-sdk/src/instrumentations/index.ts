@@ -20,10 +20,7 @@ export {
 export { RageClickInstrumentation } from './rage-click/index.ts';
 export { ServerTimingInstrumentation } from './server-timing/index.ts';
 export type { SessionPartSpan } from './session-part/index.ts';
-export {
-  SoftNavigationPerformanceInstrumentation,
-  type SoftNavigationPerformanceInstrumentationArgs,
-} from './soft-navigation-performance/index.ts';
+export { SoftNavigationPerformanceInstrumentation } from './soft-navigation-performance/index.ts';
 export {
   UserTimingInstrumentation,
   type UserTimingInstrumentationArgs,
@@ -31,5 +28,5 @@ export {
 export {
   type WebVitalOnReport,
   WebVitalsInstrumentation,
-  type WebVitalsInstrumentationConfig,
+  type WebVitalsInstrumentationArgs,
 } from './web-vitals/index.ts';

@@ -1,4 +1,4 @@
-import type { Route } from 'playwright';
+import type { Page, Route } from 'playwright';
 import type {
   IExportTraceServiceRequest,
   ILogRecord,
@@ -838,5 +838,173 @@ test.describe('Vite 7 golden page: user timing', () => {
         span.name.startsWith('golden-limit-measure-'),
       ),
     ).toHaveLength(USER_TIMING_MEASURE_LIMIT);
+  });
+});
+
+// Network span forwarding is decided at init from the cached remote config.
+const NETWORK_SPAN_FORWARDING_CONFIG = {
+  threshold: 100,
+  network_span_forwarding: { pct_enabled: 100 },
+};
+// traceparent is not a CORS-safelisted header, so a cross-origin request that
+// sends it is preflighted.
+const CORS_PREFLIGHT_HEADERS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET',
+  'access-control-allow-headers': 'traceparent, tracestate',
+};
+
+test.describe('Vite 7 golden page: network span forwarding', () => {
+  // Answers each URL and records whether the request carried a traceparent
+  // header, so a test can check the attribute against what was sent.
+  const answerRecordingTraceparent = async (
+    page: Page,
+    urls: readonly string[],
+  ): Promise<Map<string, boolean>> => {
+    const sent = new Map<string, boolean>();
+
+    for (const url of urls) {
+      await page.route(
+        url,
+        delayed((route) => {
+          const request = route.request();
+
+          if (request.method() === 'OPTIONS') {
+            return route.fulfill({
+              status: 204,
+              headers: CORS_PREFLIGHT_HEADERS,
+            });
+          }
+
+          sent.set(url, request.headers()['traceparent'] !== undefined);
+
+          return route.fulfill({
+            status: 200,
+            headers: { 'access-control-allow-origin': '*' },
+            body: 'golden',
+          });
+        }),
+      );
+    }
+
+    return sent;
+  };
+
+  const requestWithFetchAndXhr = (
+    page: Page,
+    fetchURLs: readonly string[],
+    xhrURLs: readonly string[],
+  ) =>
+    page.evaluate(
+      async ({ fetchURLs: fetches, xhrURLs: xhrs }) => {
+        const xhr = (url: string) =>
+          new Promise<void>((resolve) => {
+            const request = new XMLHttpRequest();
+            request.addEventListener('loadend', () => resolve());
+            request.open('GET', url);
+            request.send();
+          });
+
+        await Promise.all([
+          ...fetches.map((url) =>
+            fetch(url).then(
+              (response) => response.text(),
+              () => '',
+            ),
+          ),
+          ...xhrs.map(xhr),
+        ]);
+      },
+      { fetchURLs, xhrURLs },
+    );
+
+  test('records the traceparent of same-origin requests and of cross-origin requests that send none', async ({
+    page,
+    requests,
+    seedRemoteConfig,
+    openGoldenPage,
+    waitForEndedSpans,
+    endUserSession,
+    waitForSessionPart,
+    browserName,
+  }) => {
+    const fetchURLs = [
+      `${GOLDEN_NETWORK_URL}/forwarded-fetch`,
+      `${GOLDEN_CROSS_ORIGIN_NETWORK_URL}/forwarded-fetch`,
+    ];
+    const xhrURLs = [
+      `${GOLDEN_NETWORK_URL}/forwarded-xhr`,
+      `${GOLDEN_CROSS_ORIGIN_NETWORK_URL}/forwarded-xhr`,
+    ];
+    const sent = await answerRecordingTraceparent(page, [
+      ...fetchURLs,
+      ...xhrURLs,
+    ]);
+    await seedRemoteConfig(NETWORK_SPAN_FORWARDING_CONFIG);
+    expect(requests).toHaveLength(0);
+    await openGoldenPage();
+
+    await requestWithFetchAndXhr(page, fetchURLs, xhrURLs);
+    await waitForEndedSpans([...fetchURLs, ...xhrURLs].map((url) => ({ url })));
+    // propagateTraceHeaderCorsUrls is empty, so only same-origin requests
+    // carry the header.
+    expect(Object.fromEntries(sent)).toEqual({
+      [`${GOLDEN_NETWORK_URL}/forwarded-fetch`]: true,
+      [`${GOLDEN_CROSS_ORIGIN_NETWORK_URL}/forwarded-fetch`]: false,
+      [`${GOLDEN_NETWORK_URL}/forwarded-xhr`]: true,
+      [`${GOLDEN_CROSS_ORIGIN_NETWORK_URL}/forwarded-xhr`]: false,
+    });
+
+    await endUserSession();
+    const part = await waitForSessionPart(
+      'the part the test ended',
+      isEndedByTest,
+    );
+    expect(
+      onlyScopes(part.request, [FETCH_SCOPE, XHR_SCOPE]),
+    ).toMatchGoldenFile(
+      networkFile(browserName, 'span-forwarding-spans'),
+      fetchAndXhrOptions(browserName),
+    );
+  });
+
+  test('records the traceparent of cross-origin requests it propagates the header to', async ({
+    page,
+    requests,
+    seedRemoteConfig,
+    openGoldenPage,
+    waitForEndedSpans,
+    endUserSession,
+    waitForSessionPart,
+    browserName,
+  }) => {
+    const fetchURLs = [`${GOLDEN_CROSS_ORIGIN_NETWORK_URL}/propagated-fetch`];
+    const xhrURLs = [`${GOLDEN_CROSS_ORIGIN_NETWORK_URL}/propagated-xhr`];
+    const sent = await answerRecordingTraceparent(page, [
+      ...fetchURLs,
+      ...xhrURLs,
+    ]);
+    await seedRemoteConfig(NETWORK_SPAN_FORWARDING_CONFIG);
+    expect(requests).toHaveLength(0);
+    await openGoldenPage(['propagate-cross-origin']);
+
+    await requestWithFetchAndXhr(page, fetchURLs, xhrURLs);
+    await waitForEndedSpans([...fetchURLs, ...xhrURLs].map((url) => ({ url })));
+    expect(Object.fromEntries(sent)).toEqual({
+      [`${GOLDEN_CROSS_ORIGIN_NETWORK_URL}/propagated-fetch`]: true,
+      [`${GOLDEN_CROSS_ORIGIN_NETWORK_URL}/propagated-xhr`]: true,
+    });
+
+    await endUserSession();
+    const part = await waitForSessionPart(
+      'the part the test ended',
+      isEndedByTest,
+    );
+    expect(
+      onlyScopes(part.request, [FETCH_SCOPE, XHR_SCOPE]),
+    ).toMatchGoldenFile(
+      networkFile(browserName, 'span-forwarding-propagated-spans'),
+      fetchAndXhrOptions(browserName),
+    );
   });
 });

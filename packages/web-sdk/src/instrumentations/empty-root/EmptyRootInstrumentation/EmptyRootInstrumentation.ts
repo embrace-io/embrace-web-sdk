@@ -27,7 +27,9 @@ export class EmptyRootInstrumentation extends EmbraceInstrumentationBase {
 
   protected override _init(): void {
     if (!this._rootNode) {
-      throw new Error('rootNode is null');
+      throw new Error(
+        'rootNode is missing or null: pass an element that exists when initSDK runs',
+      );
     }
   }
 

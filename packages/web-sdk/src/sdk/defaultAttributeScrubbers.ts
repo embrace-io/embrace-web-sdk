@@ -7,8 +7,11 @@ import type { AttributeScrubber } from '../common/index.ts';
 
 const HOST_CREDENTIALS_REGEX = /\/\/(.+):(.+)@(.+)\//;
 
-// https://github.com/open-telemetry/semantic-conventions/blob/3b64cb31022feaacb410bfd6e571c1f19b5fbce0/docs/registry/attributes/url.md?plain=1#L41
+// https://github.com/open-telemetry/semantic-conventions/blob/4489dba0a898980afcbfad658f47d5f47b98ae63/docs/registry/url/README.md?plain=1#L43
 const DEFAULT_SENSITIVE_TOKENS = [
+  'X-Amz-Signature',
+  'X-Amz-Credential',
+  'X-Amz-Security-Token',
   'AWSAccessKeyId',
   'Signature',
   'sig',
@@ -65,13 +68,13 @@ export const getDefaultAttributeScrubbers = (
 
   return [
     {
-      // https://github.com/open-telemetry/semantic-conventions/blob/3b64cb31022feaacb410bfd6e571c1f19b5fbce0/docs/registry/attributes/url.md?plain=1#L30
+      // https://github.com/open-telemetry/semantic-conventions/blob/4489dba0a898980afcbfad658f47d5f47b98ae63/docs/registry/url/README.md?plain=1#L32
       key: ATTR_URL_FULL,
       scrub: (value: string) =>
         scrubURL({ value, queryParamRegex, scrubPath: true, scrubQuery: true }),
     },
     {
-      // https://github.com/open-telemetry/semantic-conventions/blob/3b64cb31022feaacb410bfd6e571c1f19b5fbce0/docs/registry/attributes/url.md?plain=1#L57
+      // https://github.com/open-telemetry/semantic-conventions/blob/4489dba0a898980afcbfad658f47d5f47b98ae63/docs/registry/url/README.md?plain=1#L76
       key: ATTR_URL_PATH,
       scrub: (value: string) =>
         scrubURL({
@@ -82,7 +85,7 @@ export const getDefaultAttributeScrubbers = (
         }),
     },
     {
-      // https://github.com/open-telemetry/semantic-conventions/blob/3b64cb31022feaacb410bfd6e571c1f19b5fbce0/docs/registry/attributes/url.md?plain=1#L59
+      // https://github.com/open-telemetry/semantic-conventions/blob/4489dba0a898980afcbfad658f47d5f47b98ae63/docs/registry/url/README.md?plain=1#L78
       key: ATTR_URL_QUERY,
       scrub: (value: string) =>
         scrubURL({
@@ -95,6 +98,6 @@ export const getDefaultAttributeScrubbers = (
 
     // url.original could contain sensitive information, but it is intentionally not scrubbed, as per the semantic
     // convention:
-    // https://github.com/open-telemetry/semantic-conventions/blob/3b64cb31022feaacb410bfd6e571c1f19b5fbce0/docs/registry/attributes/url.md?plain=1#L54
+    // https://github.com/open-telemetry/semantic-conventions/blob/4489dba0a898980afcbfad658f47d5f47b98ae63/docs/registry/url/README.md?plain=1#L73
   ];
 };
