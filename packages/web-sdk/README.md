@@ -378,10 +378,10 @@ as you refer to that documentation:
    ```
 
 3. Your app's `@opentelemetry/api`, and that of any library in your bundle, is a separate copy from the one inside the
-   CDN bundle. Create custom spans and logs with `trace` and `log` from `window.EmbraceWebSdk`. If you or a library call
-   `trace.getTracer()` or `logs.getLogger()` from `@opentelemetry/api`, call them after `initSDK`, or call `initSDK` in
-   an inline script before your app's bundle. A tracer or logger obtained before `initSDK` records nothing. This needs
-   `@opentelemetry/api` 1.10 or earlier.
+   CDN bundle, and the copies share only what `initSDK` registers globally. Create custom spans and logs with `trace`
+   and `log` from `window.EmbraceWebSdk`. If you or a library call `trace.getTracer()` or `logs.getLogger()` from
+   `@opentelemetry/api`, call them after `initSDK`, or call `initSDK` in an inline script before your app's bundle. A
+   tracer or logger obtained before `initSDK` records nothing. This needs `@opentelemetry/api` 1.10 or earlier.
 
 ### Async Loading
 
