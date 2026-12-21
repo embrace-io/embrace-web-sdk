@@ -44,7 +44,7 @@ const App = () => {
   };
 
   const handleStartSpan = () => {
-    // @ts-expect-error
+    // @ts-expect-error window.EmbraceWebSdk comes from the CDN script and has no types here
     const span: Span = window.EmbraceWebSdk.trace.startSpan('demo-span');
     setSpans([...spans, span]);
   };
