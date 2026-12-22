@@ -50,6 +50,40 @@ describe('EmbraceTraceManager', () => {
     expect(perfSpan.status.code).to.equal(SpanStatusCode.UNSET);
   });
 
+  it('should start a perf span from frozen options and attributes', () => {
+    expect(() => {
+      manager.startSpan('frozen-options', Object.freeze({})).end();
+      manager
+        .startSpan(
+          'frozen-attributes',
+          Object.freeze({ attributes: Object.freeze({ plan: 'pro' }) }),
+        )
+        .end();
+    }).to.not.throw();
+
+    const finishedSpans = memoryExporter.getFinishedSpans();
+    expect(finishedSpans).to.have.lengthOf(2);
+    expect(finishedSpans[0].attributes).to.include({ 'emb.type': 'perf' });
+    expect(finishedSpans[1].attributes).to.include({
+      plan: 'pro',
+      'emb.type': 'perf',
+    });
+  });
+
+  it("should leave the caller's options unchanged", () => {
+    const attributes = { plan: 'pro' };
+    const options = { attributes };
+
+    manager.startSpan('perf-span', options).end();
+
+    expect(options).to.deep.equal({ attributes: { plan: 'pro' } });
+    expect(options.attributes).to.equal(attributes);
+    expect(memoryExporter.getFinishedSpans()[0].attributes).to.include({
+      plan: 'pro',
+      'emb.type': 'perf',
+    });
+  });
+
   it('should offer a method for ending a failed perf span', () => {
     const span = manager.startSpan('perf-span');
     void expect(span).to.not.be.null;

@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import type { ILogRecord, ISpan } from '../../types.ts';
 import type { EmbraceDataRequest } from '../../utils/index.ts';
 import {
@@ -74,6 +75,33 @@ const spanNamed = (request: EmbraceDataRequest, name: string): ISpan => {
   expect(matches, `spans named ${name}`).toHaveLength(1);
 
   return matches[0];
+};
+
+// The URL of the first frame, in Chromium's `at <url>:1:2` and in Firefox's
+// and WebKit's `@<url>:1:2`.
+const FRAME_URL = /https?:\/\/[^\s()@]+?(?=:\d+:\d+)/;
+
+// Symbolication maps each key, the stack of the snippet `embrace-web-cli
+// upload` injects into a built file, to the bundle ID it wrote there, so each
+// key must name a served file that carries its ID.
+const expectFileBundleIds = async (page: Page, record: ILogRecord) => {
+  const value = attributeOf(
+    record.attributes,
+    'emb.js_file_bundle_ids',
+  )?.stringValue;
+  expect(value).toBeDefined();
+  const entries = Object.entries(
+    JSON.parse(value as string) as Record<string, string>,
+  );
+  expect(entries.length).toBeGreaterThan(0);
+
+  for (const [stack, bundleId] of entries) {
+    expect(bundleId).toMatch(/^[0-9a-f]{32}$/);
+    const url = FRAME_URL.exec(stack)?.[0];
+    expect(url, `the file in ${stack}`).toBeDefined();
+    const file = await page.request.get(url as string);
+    expect(await file.text()).toContain(`"${bundleId}"`);
+  }
 };
 
 const nanosecondsToMilliseconds = (nanoseconds: string | number): number =>
@@ -445,6 +473,11 @@ test.describe('Vite 7 golden page: manual APIs', () => {
         'exception.stacktrace',
       ),
     ).toEqual({ stringValue: ownStack });
+    await expectFileBundleIds(page, recordWithBody(requests, 'golden warning'));
+    await expectFileBundleIds(
+      page,
+      recordWithBody(requests, 'golden error exception'),
+    );
 
     const logs = logsThrough(requests, 'the sentinel', isSentinel);
 
@@ -827,8 +860,6 @@ test.describe('Vite 7 golden page: page configuration', () => {
         `url.full on ${name}`,
       ).toEqual({ stringValue: `${GOLDEN_PAGE_URL}?token=REDACTED&keep=1` });
     }
-    // The default scrubbers cover url.full, url.path and url.query but not
-    // browser.url.full, which carries the page URL unscrubbed.
     expect(
       [
         ...new Set(
@@ -839,7 +870,7 @@ test.describe('Vite 7 golden page: page configuration', () => {
         ),
       ],
       `attributes carrying ${PAGE_URL_SECRET}`,
-    ).toEqual(['browser.url.full']);
+    ).toEqual([]);
     expect([
       onlyScopes(part.request, [
         TRACES_SCOPE,

@@ -6,7 +6,8 @@ export type RoutesFunctionalComponentReturn = {
       pathname: string;
       pathnameBase: string;
       route?: {
-        path: string;
+        // Unset on index and pathless layout routes
+        path?: string;
       };
     };
     routeContext?: {
