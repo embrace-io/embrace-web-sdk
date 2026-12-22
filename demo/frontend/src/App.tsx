@@ -920,6 +920,21 @@ const App = () => {
       </fieldset>
 
       <fieldset>
+        <legend>Clicks</legend>
+        <p>
+          Type in the box below, then click it. The click's{' '}
+          <code>view.name</code> leaves out the text of editable elements.
+        </p>
+        <div
+          className="editable"
+          contentEditable
+          suppressContentEditableWarning
+        >
+          Type here
+        </div>
+      </fieldset>
+
+      <fieldset>
         <legend>Browser Timing</legend>
         <div className="actions">
           <button type="button" onClick={handleTriggerMark}>
