@@ -1,12 +1,11 @@
 import type { Counter, Span } from '@opentelemetry/api';
-import { logs, metrics, SeverityNumber, trace } from '@opentelemetry/api';
+import { logs, metrics, SeverityNumber } from '@opentelemetry/api';
 import { useCallback, useEffect, useState } from 'react';
 import styles from './App.module.css';
 
 const ASYNC_MODE = import.meta.env.VITE_ASYNC_MODE === 'true';
 const POKEMON_URL = 'https://pokeapi.co/api/v2/pokemon/1/'; // some free and open source random API for testing purposes
 const getLazyLogger = () => logs.getLogger('embrace-web-sdk-demo-lazy-logger');
-const tracer = trace.getTracer('embrace-web-sdk-demo-tracer');
 let userSessionManager = ASYNC_MODE
   ? null
   : // @ts-expect-error
@@ -45,7 +44,8 @@ const App = () => {
   };
 
   const handleStartSpan = () => {
-    const span = tracer.startSpan('demo-span');
+    // @ts-expect-error window.EmbraceWebSdk comes from the CDN script and has no types here
+    const span: Span = window.EmbraceWebSdk.trace.startSpan('demo-span');
     setSpans([...spans, span]);
   };
 
