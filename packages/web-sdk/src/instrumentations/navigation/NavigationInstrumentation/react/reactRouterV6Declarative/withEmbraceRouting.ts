@@ -15,10 +15,15 @@ const getLastRoute = (
   }
 
   const childPath = matchedComponent.props.match.route.path;
-  const path =
-    lastRoute && !childPath.startsWith('/')
-      ? `${lastRoute.path}/${childPath}`
-      : childPath;
+  let path: string | undefined;
+  if (childPath === undefined) {
+    // Index and pathless layout routes render at their parent's path
+    path = lastRoute?.path;
+  } else if (lastRoute && !childPath.startsWith('/')) {
+    path = `${lastRoute.path}/${childPath}`;
+  } else {
+    path = childPath;
+  }
 
   if (matchedComponent.props.routeContext?.outlet) {
     return getLastRoute(matchedComponent.props.routeContext.outlet, {
@@ -48,11 +53,12 @@ export const withEmbraceRouting = <P extends object>(
      *
      * See: https://github.com/remix-run/react-router/blob/main/packages/react-router/lib/hooks.tsx#L553
      */
+    // Routes returns null when no route matches the location
     const matchedComponent = WrappedComponent(
       props,
-    ) as unknown as RoutesFunctionalComponentReturn;
+    ) as unknown as RoutesFunctionalComponentReturn | null;
 
-    if (matchedComponent.props.match?.route) {
+    if (matchedComponent?.props.match?.route) {
       const lastRoute = getLastRoute(matchedComponent, null);
       if (lastRoute) {
         page.setCurrentRoute(lastRoute);
