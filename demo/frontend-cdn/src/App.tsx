@@ -17,9 +17,6 @@ const App = () => {
   const [currentUserSessionId, setCurrentUserSessionId] = useState<
     string | null
   >(null);
-  const [userSessionRefresher, setUserSessionRefresher] = useState<
-    number | undefined
-  >();
   const [initialized, setInitialized] = useState(!ASYNC_MODE);
 
   useEffect(() => {
@@ -35,15 +32,13 @@ const App = () => {
   }, [initialized]);
 
   useEffect(() => {
-    setUserSessionRefresher(
-      window.setInterval(() => {
-        if (userSessionManager) {
-          setCurrentUserSessionId(userSessionManager.getUserSessionId());
-        }
-      }, 1000),
-    );
+    const userSessionRefresher = window.setInterval(() => {
+      if (userSessionManager) {
+        setCurrentUserSessionId(userSessionManager.getUserSessionId());
+      }
+    }, 1000);
     return () => window.clearInterval(userSessionRefresher);
-  }, [userSessionRefresher]);
+  }, []);
 
   const handleEndUserSession = () => {
     userSessionManager.endUserSession();
