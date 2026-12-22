@@ -65,7 +65,7 @@ export class ClicksInstrumentation extends EmbraceInstrumentationBase {
             ),
             'tap.coords': `${event.x.toString()},${event.y.toString()}`,
           };
-          // Stable across builds, unlike the class names in view.name, so User Flows can match clicks on them.
+          // Stable across builds, unlike the class names in view.name
           const label = getClickLabel(element);
           if (label) {
             attributes['emb.click.label'] = label;
