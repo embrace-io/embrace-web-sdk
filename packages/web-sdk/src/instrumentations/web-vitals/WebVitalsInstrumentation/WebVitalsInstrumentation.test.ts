@@ -596,6 +596,43 @@ describe('WebVitalsInstrumentation', () => {
       });
     });
 
+    it('scrubs script URLs with the scrubURL it is enabled with', () => {
+      instrumentation = new WebVitalsInstrumentation({ urlAttribution: false });
+      instrumentation.enable({
+        perf,
+        scrubURL: (url) => url.replace(/token=[^&]*/, 'token=REDACTED'),
+      });
+
+      const metricReportFunc = inpStub.getCall(0).args[0] as WebVitalOnReport;
+
+      fireINP(metricReportFunc, [
+        {
+          scripts: [
+            {
+              sourceURL: 'https://example.com/app.js?token=secret',
+              duration: 100,
+              forcedStyleAndLayoutDuration: 10,
+            },
+          ],
+        } as PerformanceLongAnimationFrameTiming,
+      ]);
+
+      const records = memoryExporter.getFinishedLogRecords();
+      expect(
+        JSON.parse(
+          records[0].attributes[
+            'emb.web_vital.attribution.loaf_scripts'
+          ] as string,
+        ),
+      ).to.deep.equal({
+        'https://example.com/app.js?token=REDACTED': {
+          total_duration: 100,
+          style_and_layout_duration: 10,
+          count: 1,
+        },
+      });
+    });
+
     it('should aggregate scripts across multiple loaf entries', () => {
       instrumentation = new WebVitalsInstrumentation({ urlAttribution: false });
       instrumentation.enable({ perf });
@@ -2299,6 +2336,40 @@ describe('WebVitalsInstrumentation', () => {
     >;
     expect(body['largestShiftValue']).to.equal(0);
     expect(body['hadRecentInput']).to.equal(false);
+  });
+
+  it('scrubs the LCP resource url in the body with the scrubURL it is enabled with', () => {
+    instrumentation = new WebVitalsInstrumentation({ urlAttribution: false });
+    instrumentation.enable({
+      perf,
+      scrubURL: (url) => url.replace(/token=[^&]*/, 'token=REDACTED'),
+    });
+
+    const metricReportFunc = lcpStub.getCall(0).args[0] as WebVitalOnReport;
+
+    metricReportFunc({
+      name: 'LCP',
+      value: 1200,
+      rating: 'good',
+      delta: 1200,
+      id: 'm1',
+      entries: [],
+      navigationType: 'navigate',
+      navigationId: 1,
+      attribution: {
+        target: 'img.hero',
+        url: 'https://cdn.example.com/hero.png?token=secret',
+        timeToFirstByte: 100,
+      },
+    } as unknown as MetricWithAttribution);
+
+    const body = JSON.parse(
+      memoryExporter.getFinishedLogRecords()[0].body as string,
+    ) as Record<string, unknown>;
+    expect(body['url']).to.equal(
+      'https://cdn.example.com/hero.png?token=REDACTED',
+    );
+    expect(body['target']).to.equal('img.hero');
   });
 
   it('should omit body when includeRawAttribution is false', () => {

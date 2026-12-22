@@ -860,8 +860,6 @@ test.describe('Vite 7 golden page: page configuration', () => {
         `url.full on ${name}`,
       ).toEqual({ stringValue: `${GOLDEN_PAGE_URL}?token=REDACTED&keep=1` });
     }
-    // The default scrubbers cover url.full, url.path and url.query but not
-    // browser.url.full, which carries the page URL unscrubbed.
     expect(
       [
         ...new Set(
@@ -872,7 +870,7 @@ test.describe('Vite 7 golden page: page configuration', () => {
         ),
       ],
       `attributes carrying ${PAGE_URL_SECRET}`,
-    ).toEqual(['browser.url.full']);
+    ).toEqual([]);
     expect([
       onlyScopes(part.request, [
         TRACES_SCOPE,
