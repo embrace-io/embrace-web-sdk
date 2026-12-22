@@ -128,7 +128,9 @@ const About = () => {
 const App = () => (
   <BrowserRouter basename={getBasename('react-router-v6-declarative')}>
     <EmbraceRoutes>
-      <Route path="/" element={<Home />} />
+      <Route path="/" element={<Outlet />}>
+        <Route index element={<Home />} />
+      </Route>
       <Route path="/product/:id" element={<Product />}>
         <Route path="comments" element={<ProductComments />} />
         <Route path="photos" element={<ProductComments />} />
