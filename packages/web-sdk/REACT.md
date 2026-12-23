@@ -106,7 +106,7 @@ const App = () => {
 ### Configuration
 
 You can configure route tracking through `initSDK`'s `defaultInstrumentationConfig.navigation` option.
-For now, the only option available is `shouldCleanupPathOptionsFromRouteName`.
+Besides `enabled`, which every instrumentation entry accepts, the only option is `shouldCleanupPathOptionsFromRouteName`.
 If set to `true` (the default), it will remove path options from the route name, e.g. it will convert `/order/:orderState(pending|shipped|delivered)` to `/order/:orderState`.
 
 ```typescript

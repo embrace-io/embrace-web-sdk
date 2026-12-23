@@ -21,110 +21,84 @@ import {
 } from '../instrumentations/index.ts';
 import type {
   DefaultInstrumentationConfig,
-  SetupDefaultInstrumentationsArgs,
+  DefaultInstrumentationEntry,
 } from './types.ts';
+
+type DefaultInstrumentation = Instrumentation | OTelJSInstrumentation;
+
+// A copy, so changing the caller's array after initSDK does not change what the
+// instrumentation ignores. A JavaScript caller can pass null.
+const listOf = (
+  urls: Array<string | RegExp> | null | undefined,
+): Array<string | RegExp> => [...(urls ?? [])];
 
 export const setupDefaultInstrumentations = (
   config: DefaultInstrumentationConfig = {},
-  { signalBuffer }: SetupDefaultInstrumentationsArgs,
-): Array<Instrumentation | OTelJSInstrumentation> => {
-  const instrumentations: Array<Instrumentation | OTelJSInstrumentation> = [];
+): DefaultInstrumentation[] => {
+  const entries: Array<
+    [DefaultInstrumentationEntry | undefined, () => DefaultInstrumentation]
+  > = [
+    [config.exception, () => new GlobalExceptionInstrumentation()],
+    [config['click'], () => new ClicksInstrumentation(config['click'])],
+    [config['rage-click'], () => new RageClickInstrumentation()],
+    [config['max-scroll-depth'], () => new MaxScrollDepthInstrumentation()],
+    [config['first-interaction'], () => new FirstInteractionInstrumentation()],
+    [
+      config['web-vital'],
+      () => new WebVitalsInstrumentation(config['web-vital']),
+    ],
+    [config.loaf, () => new LoafInstrumentation()],
+    [
+      config['user-timing'],
+      () => new UserTimingInstrumentation(config['user-timing']),
+    ],
+    [config['element-timing'], () => new ElementTimingInstrumentation()],
+    [
+      config['soft-navigation-performance'],
+      () => new SoftNavigationPerformanceInstrumentation(),
+    ],
+    [
+      config['document-load'],
+      () => new DocumentLoadInstrumentation(config['document-load']),
+    ],
+    [config['dom-state'], () => new DOMStateInstrumentation()],
+    [
+      config['navigation'],
+      () => new NavigationInstrumentation(config['navigation']),
+    ],
+    [config['server-timing'], () => new ServerTimingInstrumentation()],
+    // Upstream patches fetch and XHR in the constructor unless enabled is false; initSDK enables them once the providers exist.
+    // Upstream enable() never sets config.enabled, so it reads false for their lifetime.
+    [
+      config.fetch,
+      () =>
+        new FetchInstrumentation({
+          ...config.fetch,
+          enabled: false,
+          ignoreUrls: listOf(config.fetch?.ignoreUrls),
+        }),
+    ],
+    [
+      config.xhr,
+      () =>
+        new XMLHttpRequestInstrumentation({
+          ...config.xhr,
+          enabled: false,
+          ignoreUrls: listOf(config.xhr?.ignoreUrls),
+        }),
+    ],
+    // Off without an entry: there is no default root node to watch.
+    [
+      config['empty-root'] ?? { enabled: false },
+      () =>
+        new EmptyRootInstrumentation({
+          rootNode: null,
+          ...config['empty-root'],
+        }),
+    ],
+  ];
 
-  if (!config.omit?.has('exception')) {
-    instrumentations.push(new GlobalExceptionInstrumentation());
-  }
-
-  if (!config.omit?.has('click')) {
-    instrumentations.push(new ClicksInstrumentation(config['click']));
-  }
-
-  if (!config.omit?.has('rage-click')) {
-    instrumentations.push(new RageClickInstrumentation());
-  }
-
-  if (!config.omit?.has('max-scroll-depth')) {
-    instrumentations.push(new MaxScrollDepthInstrumentation());
-  }
-
-  if (!config.omit?.has('first-interaction')) {
-    instrumentations.push(new FirstInteractionInstrumentation());
-  }
-
-  if (!config.omit?.has('web-vital')) {
-    instrumentations.push(new WebVitalsInstrumentation(config['web-vital']));
-  }
-
-  if (!config.omit?.has('loaf')) {
-    instrumentations.push(new LoafInstrumentation());
-  }
-
-  if (!config.omit?.has('user-timing')) {
-    instrumentations.push(new UserTimingInstrumentation(config['user-timing']));
-  }
-
-  if (!config.omit?.has('element-timing')) {
-    instrumentations.push(new ElementTimingInstrumentation());
-  }
-
-  if (!config.omit?.has('soft-navigation-performance')) {
-    instrumentations.push(
-      new SoftNavigationPerformanceInstrumentation({
-        signalBuffer,
-        ...config['soft-navigation-performance'],
-      }),
-    );
-  }
-
-  if (!config.omit?.has('document-load')) {
-    instrumentations.push(
-      new DocumentLoadInstrumentation(config['document-load']),
-    );
-  }
-
-  if (!config.omit?.has('dom-state')) {
-    instrumentations.push(new DOMStateInstrumentation());
-  }
-
-  instrumentations.push(new NavigationInstrumentation(config['navigation']));
-
-  if (!config.omit?.has('server-timing')) {
-    instrumentations.push(new ServerTimingInstrumentation());
-  }
-
-  // Upstream patches fetch and XHR in the constructor unless enabled is false; initSDK enables them once the providers exist.
-  // Upstream enable() never sets config.enabled, so it reads false for their lifetime.
-  if (!config.omit?.has('@opentelemetry/instrumentation-fetch')) {
-    instrumentations.push(
-      new FetchInstrumentation({
-        ...config['@opentelemetry/instrumentation-fetch'],
-        enabled: false,
-        ignoreUrls: [
-          ...(config['network']?.ignoreUrls ?? []),
-          ...(config['@opentelemetry/instrumentation-fetch']?.ignoreUrls ?? []),
-        ],
-      }),
-    );
-  }
-
-  if (!config.omit?.has('@opentelemetry/instrumentation-xml-http-request')) {
-    instrumentations.push(
-      new XMLHttpRequestInstrumentation({
-        ...config['@opentelemetry/instrumentation-xml-http-request'],
-        enabled: false,
-        ignoreUrls: [
-          ...(config['network']?.ignoreUrls ?? []),
-          ...(config['@opentelemetry/instrumentation-xml-http-request']
-            ?.ignoreUrls ?? []),
-        ],
-      }),
-    );
-  }
-
-  if (config['empty-root']) {
-    instrumentations.push(
-      new EmptyRootInstrumentation({ ...config['empty-root'] }),
-    );
-  }
-
-  return instrumentations;
+  return entries
+    .filter(([entry]) => entry?.enabled !== false)
+    .map(([, create]) => create());
 };

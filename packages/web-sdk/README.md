@@ -253,12 +253,14 @@ initSDK({
   appID: 'YOUR_EMBRACE_APP_ID',
   appVersion: 'YOUR_APP_VERSION',
   defaultInstrumentationConfig: {
-    omit: new Set(['@opentelemetry/instrumentation-fetch']),
+    fetch: { enabled: false },
+    'web-vital': { reportSoftNavs: false },
   },
 });
 ```
 
-View the type definition for `defaultInstrumentationConfig` to see the full set of configuration options.
+Every instrumentation entry accepts `enabled: false`, which leaves that instrumentation out. View the type
+definition for `defaultInstrumentationConfig` to see the full set of configuration options.
 
 For more advanced customization you can also include additional instrumentations. Each one must be an OpenTelemetry
 Browser instrumentation that extends `InstrumentationBase` from
@@ -290,6 +292,11 @@ appropriate CORS headers in its responses:
 import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-http';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 
+const exportUrls = [
+  'https://example.com/endpoint/for/traces',
+  'https://example.com/endpoint/for/logs',
+];
+
 initSDK({
   appID: 'YOUR_EMBRACE_APP_ID',
   appVersion: 'YOUR_APP_VERSION',
@@ -310,12 +317,8 @@ initSDK({
     }),
   ],
   defaultInstrumentationConfig: {
-    network: {
-      ignoreUrls: [
-        'https://example.com/endpoint/for/traces',
-        'https://example.com/endpoint/for/logs',
-      ],
-    },
+    fetch: { ignoreUrls: exportUrls },
+    xhr: { ignoreUrls: exportUrls },
   },
 });
 ```
@@ -325,10 +328,13 @@ initSDK({
 > request this can produce a cycle where the export's network request creates a span which is then exported which then
 > creates another span, etc.
 >
-> To avoid this you can configure the network instrumentation to ignore the URLs to which you are exporting as shown in
-> the above snippet.
+> To avoid this, list the URLs you export to in the `ignoreUrls` of both the `fetch` and `xhr` entries, as shown in the
+> above snippet.
 
 ## Including the SDK as a code snippet from CDN
+
+Upgrading from 2.x? Start with the [TL;DR for CDN apps](./UPGRADING.md#tldr-for-cdn-apps) in the upgrade guide: without
+TypeScript, `initSDK` ignores most removed options without a message.
 
 We recommend you include our SDK as a regular npm dependency (see [Quick Start](#quick-start)). If you prefer to include
 the SDK as a code snippet from CDN, you can do so by adding the following script tag to your generated HTML file:
@@ -468,13 +474,13 @@ initSDK({
   appID: 'YOUR_EMBRACE_APP_ID',
   appVersion: 'YOUR_APP_VERSION',
   defaultInstrumentationConfig: {
-    '@opentelemetry/instrumentation-fetch': {
+    fetch: {
       propagateTraceHeaderCorsUrls: [
         /example\.com/, // propagates for any CORS requests with URLs that match the regex
         'https://www.example.com/foo', // propagates for CORS requests to URLs that exactly match the string
       ],
     },
-    '@opentelemetry/instrumentation-xml-http-request': {
+    xhr: {
       propagateTraceHeaderCorsUrls: [
         /example\.com/, // propagates for any CORS requests with URLs that match the regex
         'https://www.example.com/foo', // propagates for CORS requests to URLs that exactly match the string
@@ -501,12 +507,10 @@ initSDK({
   registerGlobally: false,
   // 2. Providing a custom propagator
   propagator: myCustomPropagator,
-  // 3. Omitting both network instrumentations
+  // 3. Turning both network instrumentations off
   defaultInstrumentationConfig: {
-    omit: new Set([
-      '@opentelemetry/instrumentation-fetch',
-      '@opentelemetry/instrumentation-xml-http-request',
-    ]),
+    fetch: { enabled: false },
+    xhr: { enabled: false },
   },
 });
 ```

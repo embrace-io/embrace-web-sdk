@@ -74,7 +74,8 @@ type GoldenFlag =
   | 'empty-root'
   | 'keep-path-options'
   | 'loaf'
-  | 'no-title-label';
+  | 'no-title-label'
+  | 'propagate-cross-origin';
 
 type EndedSpan = {
   name: string;

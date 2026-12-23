@@ -11,6 +11,7 @@ import type {
   TimeInput,
   Tracer,
 } from '@opentelemetry/api';
+import { SpanStatusCode } from '@opentelemetry/api';
 import { isTimeInput } from '@opentelemetry/core';
 import type {
   ExtendedSpan,
@@ -198,6 +199,7 @@ export class EmbraceExtendedSpan implements ExtendedSpan {
     if (options.code) {
       this._span.setAttribute(KEY_EMB_ERROR_CODE, options.code.toUpperCase());
     }
+    this._span.setStatus({ code: SpanStatusCode.ERROR });
 
     this._end(options.endTime);
   }

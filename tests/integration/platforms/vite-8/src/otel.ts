@@ -12,7 +12,7 @@ const sdkControl = initSDK({
   embraceConfigURL: 'http://localhost:3001',
   useDocumentTitleAsPageLabel: true,
   defaultInstrumentationConfig: {
-    omit: new Set(['loaf']),
+    loaf: { enabled: false },
     'user-timing': { allowedEntries: [] },
   },
 });
