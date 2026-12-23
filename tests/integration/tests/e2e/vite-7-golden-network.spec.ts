@@ -678,7 +678,7 @@ test.describe('Vite 7 golden page: server timing', () => {
 });
 
 test.describe('Vite 7 golden page: user timing', () => {
-  test('exports marks as records and measures as spans, once per name and URL', async ({
+  test('exports marks as records and measures as spans, once per entry type, name and URL', async ({
     page,
     requests,
     openGoldenPage,
@@ -720,8 +720,8 @@ test.describe('Vite 7 golden page: user timing', () => {
         duration: 10,
         detail: { route: '/cart' },
       });
-      // Marks and measures share the name and URL key, so this measure is
-      // dropped as a repeat of the mark.
+      // Marks and measures are de-duplicated separately, so this measure is
+      // recorded although a mark has the same name.
       performance.measure('golden-mark', { start: 0, duration: 5 });
       performance.measure('not-golden-measure', { start: 0, duration: 5 });
     });
