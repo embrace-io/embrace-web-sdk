@@ -333,8 +333,8 @@ initSDK({
 
 ## Including the SDK as a code snippet from CDN
 
-Upgrading from 2.x? Start with the [TL;DR for CDN apps](./UPGRADING.md#tldr-for-cdn-apps) in the upgrade guide: without
-TypeScript, `initSDK` ignores most removed options without a message.
+Upgrading from 2.x? Follow the [upgrade guide](./UPGRADING.md#2x-to-30). Without TypeScript, `initSDK` logs an error for
+the most common removed options and ignores the rest without a message.
 
 We recommend you include our SDK as a regular npm dependency (see [Quick Start](#quick-start)). If you prefer to include
 the SDK as a code snippet from CDN, you can do so by adding the following script tag to your generated HTML file:
@@ -398,10 +398,12 @@ By deferring the loading of the SDK, any early calls to the SDK need to be wrapp
 
 ```javascript
 window.EmbraceWebSdkOnReady.onReady(() => {
-  window.EmbraceWebSdk?.initSDK({
-    appVersion: '0.0.1',
-    /*...*/
-  });
+  if (window.EmbraceWebSdk) {
+    window.EmbraceWebSdk.initSDK({
+      appVersion: '0.0.1',
+      /*...*/
+    });
+  }
 });
 ```
 
@@ -439,7 +441,9 @@ const embraceSDK = initSDK({
 });
 
 // Use this
-embraceSDK.log.message('This is a log message', 'info');
+if (embraceSDK) {
+  embraceSDK.log.message('This is a log message', 'info');
+}
 
 // Instead of
 import { log } from '@embrace-io/web-sdk';
@@ -621,8 +625,12 @@ initSDK({
   logExporters: [new ConsoleLogRecordExporter()],
 
   // OR, wrap exporters with simple processors to output as soon as telemetry is emitted
-  spanProcessors: [new SimpleSpanProcessor(new ConsoleSpanExporter())],
-  logProcessors: [new SimpleLogRecordProcessor(new ConsoleLogRecordExporter())],
+  spanProcessors: [
+    new SimpleSpanProcessor({ exporter: new ConsoleSpanExporter() }),
+  ],
+  logProcessors: [
+    new SimpleLogRecordProcessor({ exporter: new ConsoleLogRecordExporter() }),
+  ],
 });
 ```
 
