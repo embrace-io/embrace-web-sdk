@@ -7,10 +7,14 @@ import {
   ATTR_TELEMETRY_SDK_VERSION,
   ATTR_USER_AGENT_ORIGINAL,
 } from '@opentelemetry/semantic-conventions';
-import { KEY_EMB_APP_INSTANCE_ID } from '../constants/index.ts';
+import {
+  KEY_EMB_APP_INSTANCE_ID,
+  KEY_EMB_IS_SDK_LOADED_FROM_CDN,
+} from '../constants/index.ts';
 import { getAppInstanceId } from './appInstanceId.ts';
 import {
   EMBRACE_SERVICE_NAME,
+  IS_SDK_LOADED_FROM_CDN,
   NATIVE_FRAMEWORK,
   SDK_VERSION,
 } from './constants/index.ts';
@@ -54,6 +58,7 @@ export const getWebSDKResource = ({
     sdk_platform: 'web',
     [ATTR_TELEMETRY_SDK_LANGUAGE]: 'webjs',
     [KEY_EMB_APP_INSTANCE_ID]: getAppInstanceId(tabStorage, diagLogger),
+    [KEY_EMB_IS_SDK_LOADED_FROM_CDN]: IS_SDK_LOADED_FROM_CDN,
     [ATTR_USER_AGENT_ORIGINAL]: navigator.userAgent,
     screen_resolution: `${window.screen.width}x${window.screen.height}`,
     viewport_resolution: `${window.innerWidth}x${window.innerHeight}`,
