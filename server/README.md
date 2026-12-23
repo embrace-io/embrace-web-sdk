@@ -55,6 +55,10 @@ These routes accept OTLP/JSON (`application/json`), with or without `Content-Enc
 
 Requests carrying the Embrace SDK's `X-EM-AID` or `X-EM-DID` header must declare `Content-Type: application/json` and `Content-Encoding: gzip` on both Embrace and OTLP ingest routes, as the SDK always does. Any other headers get `415` and are logged as a broken SDK contract.
 
+### Revalidated resources
+
+`/revalidation/script.js`, `/revalidation/style.css` and `/revalidation/image.gif` are served with an `ETag` and `Cache-Control: no-cache`, and answer a matching `If-None-Match` with `304`. `public/cdn/revalidation.html` loads them, so a second load of that page revalidates all three.
+
 ## Integration tests
 
 This server is also used in the integration tests to verify that logs and traces are being sent correctly. `GET /redirect?to=<target>` answers `302` to one of a fixed set of URLs on `http://127.0.0.1:3001`, the same server under another host name, since Playwright cannot fulfill a route with a redirect status. The request only picks a target (`fetch` or `xhr`), so it cannot redirect anywhere else. `GET /delay?ms=<n>` answers `204` after `n` milliseconds (at most 10000), since WebKit fires no `XMLHttpRequest` timeout for a request Playwright holds.
