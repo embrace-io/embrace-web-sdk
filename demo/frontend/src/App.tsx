@@ -920,6 +920,21 @@ const App = () => {
       </fieldset>
 
       <fieldset>
+        <legend>Clicks</legend>
+        <p>
+          Type in the box below, then click it. The click's{' '}
+          <code>view.name</code> leaves out the text of editable elements.
+        </p>
+        <div
+          className="editable"
+          contentEditable
+          suppressContentEditableWarning
+        >
+          Type here
+        </div>
+      </fieldset>
+
+      <fieldset>
         <legend>Browser Timing</legend>
         <div className="actions">
           <button type="button" onClick={handleTriggerMark}>
@@ -936,10 +951,11 @@ const App = () => {
         <p>
           Elements below are tagged with the <code>elementtiming</code>{' '}
           attribute. The instrumentation captures a span for each when it is
-          first painted.
+          first painted. The image URL carries a sample signature, which the
+          default scrubbers redact in <code>emb.element_timing.url</code>.
         </p>
         <img
-          src={logo}
+          src={`${logo}?X-Amz-Signature=demo-signature&size=80`}
           alt="Element timing demo"
           width={80}
           {...({ elementtiming: 'demo-image' } as object)}
