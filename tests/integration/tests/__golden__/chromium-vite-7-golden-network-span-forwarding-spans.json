@@ -54,7 +54,13 @@
           {
             "key": "emb.app_instance_id",
             "value": {
-              "stringValue": "F714563AE8F1749D266ADCC86E763919"
+              "stringValue": "EF0796F746CE2038C822702EF7C7538A"
+            }
+          },
+          {
+            "key": "emb.is_sdk_loaded_from_cdn",
+            "value": {
+              "boolValue": false
             }
           },
           {
@@ -84,7 +90,7 @@
           {
             "key": "device_memory",
             "value": {
-              "intValue": 8
+              "intValue": 32
             }
           },
           {
@@ -104,17 +110,247 @@
       "scopeSpans": [
         {
           "scope": {
+            "name": "@opentelemetry/instrumentation-fetch",
+            "version": "0.302.0"
+          },
+          "spans": [
+            {
+              "traceId": "4f963cdf87176b3727c9a9472a63cb6a",
+              "spanId": "df42d3d41df9474e",
+              "name": "GET",
+              "kind": 3,
+              "startTimeUnixNano": "1797954830475000000",
+              "endTimeUnixNano": "1797954830529000000",
+              "attributes": [
+                {
+                  "key": "http.request.method",
+                  "value": {
+                    "stringValue": "GET"
+                  }
+                },
+                {
+                  "key": "url.full",
+                  "value": {
+                    "stringValue": "http://localhost:3001/golden-network/forwarded-fetch"
+                  }
+                },
+                {
+                  "key": "emb.w3c_traceparent",
+                  "value": {
+                    "stringValue": "00-4f963cdf87176b3727c9a9472a63cb6a-df42d3d41df9474e-01"
+                  }
+                },
+                {
+                  "key": "http.response.status_code",
+                  "value": {
+                    "intValue": 200
+                  }
+                },
+                {
+                  "key": "server.address",
+                  "value": {
+                    "stringValue": "localhost"
+                  }
+                },
+                {
+                  "key": "server.port",
+                  "value": {
+                    "intValue": 3001
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_delta_ms",
+                  "value": {
+                    "intValue": 0
+                  }
+                },
+                {
+                  "key": "browser.url.full",
+                  "value": {
+                    "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                  }
+                },
+                {
+                  "key": "emb.type",
+                  "value": {
+                    "stringValue": "perf.network_request"
+                  }
+                },
+                {
+                  "key": "app.surface.id",
+                  "value": {
+                    "stringValue": "041F9BBD856B1BD38AC038D4531E8F38"
+                  }
+                },
+                {
+                  "key": "app.surface.label",
+                  "value": {
+                    "stringValue": "Vite 7 Golden"
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_ms",
+                  "value": {
+                    "intValue": 0
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "attributes": [],
+                  "name": "fetchStart",
+                  "timeUnixNano": "1797954830478600098"
+                },
+                {
+                  "attributes": [],
+                  "name": "domainLookupStart",
+                  "timeUnixNano": "1797954830478600098"
+                },
+                {
+                  "attributes": [],
+                  "name": "domainLookupEnd",
+                  "timeUnixNano": "1797954830478600098"
+                },
+                {
+                  "attributes": [],
+                  "name": "connectStart",
+                  "timeUnixNano": "1797954830478600098"
+                },
+                {
+                  "attributes": [],
+                  "name": "connectEnd",
+                  "timeUnixNano": "1797954830478600098"
+                },
+                {
+                  "attributes": [],
+                  "name": "requestStart",
+                  "timeUnixNano": "1797954830478600098"
+                },
+                {
+                  "attributes": [],
+                  "name": "responseStart",
+                  "timeUnixNano": "1797954830524000000"
+                },
+                {
+                  "attributes": [],
+                  "name": "responseEnd",
+                  "timeUnixNano": "1797954830524000000"
+                }
+              ],
+              "status": {},
+              "flags": 257
+            },
+            {
+              "traceId": "c5886fff0aa8babc613d8bcda1e85086",
+              "spanId": "cd7b81160e2d8001",
+              "name": "GET",
+              "kind": 3,
+              "startTimeUnixNano": "1797954830478000000",
+              "endTimeUnixNano": "1797954830530000000",
+              "attributes": [
+                {
+                  "key": "http.request.method",
+                  "value": {
+                    "stringValue": "GET"
+                  }
+                },
+                {
+                  "key": "url.full",
+                  "value": {
+                    "stringValue": "http://127.0.0.1:3001/golden-network/forwarded-fetch"
+                  }
+                },
+                {
+                  "key": "emb.w3c_traceparent",
+                  "value": {
+                    "stringValue": "00-c5886fff0aa8babc613d8bcda1e85086-cd7b81160e2d8001-01"
+                  }
+                },
+                {
+                  "key": "http.response.status_code",
+                  "value": {
+                    "intValue": 200
+                  }
+                },
+                {
+                  "key": "server.address",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "server.port",
+                  "value": {
+                    "intValue": 3001
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_delta_ms",
+                  "value": {
+                    "intValue": 0
+                  }
+                },
+                {
+                  "key": "browser.url.full",
+                  "value": {
+                    "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
+                  }
+                },
+                {
+                  "key": "emb.type",
+                  "value": {
+                    "stringValue": "perf.network_request"
+                  }
+                },
+                {
+                  "key": "app.surface.id",
+                  "value": {
+                    "stringValue": "041F9BBD856B1BD38AC038D4531E8F38"
+                  }
+                },
+                {
+                  "key": "app.surface.label",
+                  "value": {
+                    "stringValue": "Vite 7 Golden"
+                  }
+                },
+                {
+                  "key": "emb.perf_clock_lag_ms",
+                  "value": {
+                    "intValue": 0
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "attributes": [],
+                  "name": "fetchStart",
+                  "timeUnixNano": "1797954830479099854"
+                },
+                {
+                  "attributes": [],
+                  "name": "responseEnd",
+                  "timeUnixNano": "1797954830523699951"
+                }
+              ],
+              "status": {},
+              "flags": 257
+            }
+          ]
+        },
+        {
+          "scope": {
             "name": "@opentelemetry/instrumentation-xml-http-request",
             "version": "0.302.0"
           },
           "spans": [
             {
-              "traceId": "9bfd2667a43d5865ea943c1caebb0f18",
-              "spanId": "68d636bd47ab4707",
+              "traceId": "f079415a92026fd544e828a3dd406452",
+              "spanId": "ee61cb9bedbd5fcd",
               "name": "GET",
               "kind": 3,
-              "startTimeUnixNano": "1797379174974000000",
-              "endTimeUnixNano": "1797379174997000000",
+              "startTimeUnixNano": "1797954830482000000",
+              "endTimeUnixNano": "1797954830547000000",
               "attributes": [
                 {
                   "key": "http.request.method",
@@ -143,7 +379,7 @@
                 {
                   "key": "emb.w3c_traceparent",
                   "value": {
-                    "stringValue": "00-9bfd2667a43d5865ea943c1caebb0f18-68d636bd47ab4707-01"
+                    "stringValue": "00-f079415a92026fd544e828a3dd406452-ee61cb9bedbd5fcd-01"
                   }
                 },
                 {
@@ -173,7 +409,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "62C46F203F85926354D27ED0BCAB9011"
+                    "stringValue": "041F9BBD856B1BD38AC038D4531E8F38"
                   }
                 },
                 {
@@ -185,7 +421,7 @@
                 {
                   "key": "emb.perf_clock_lag_ms",
                   "value": {
-                    "intValue": -1
+                    "intValue": 0
                   }
                 }
               ],
@@ -193,39 +429,39 @@
                 {
                   "attributes": [],
                   "name": "open",
-                  "timeUnixNano": "1797379174974000000"
+                  "timeUnixNano": "1797954830482000000"
                 },
                 {
                   "attributes": [],
                   "name": "send",
-                  "timeUnixNano": "1797379174974000000"
+                  "timeUnixNano": "1797954830482000000"
                 },
                 {
                   "attributes": [],
                   "name": "fetchStart",
-                  "timeUnixNano": "1797379174974099854"
+                  "timeUnixNano": "1797954830483599854"
                 },
                 {
                   "attributes": [],
                   "name": "responseEnd",
-                  "timeUnixNano": "1797379174996199951"
+                  "timeUnixNano": "1797954830529299805"
                 },
                 {
                   "attributes": [],
                   "name": "loaded",
-                  "timeUnixNano": "1797379174997000000"
+                  "timeUnixNano": "1797954830547000000"
                 }
               ],
               "status": {},
               "flags": 257
             },
             {
-              "traceId": "cd671b74795b006365c7057e66848f1e",
-              "spanId": "dcc3e5a92c839a9e",
+              "traceId": "342a776699230064bbbea1f6801fe4c6",
+              "spanId": "d5b581e49546f944",
               "name": "GET",
               "kind": 3,
-              "startTimeUnixNano": "1797379174974000000",
-              "endTimeUnixNano": "1797379174997000000",
+              "startTimeUnixNano": "1797954830480000000",
+              "endTimeUnixNano": "1797954830550000000",
               "attributes": [
                 {
                   "key": "http.request.method",
@@ -254,7 +490,7 @@
                 {
                   "key": "emb.w3c_traceparent",
                   "value": {
-                    "stringValue": "00-cd671b74795b006365c7057e66848f1e-dcc3e5a92c839a9e-01"
+                    "stringValue": "00-342a776699230064bbbea1f6801fe4c6-d5b581e49546f944-01"
                   }
                 },
                 {
@@ -284,7 +520,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "62C46F203F85926354D27ED0BCAB9011"
+                    "stringValue": "041F9BBD856B1BD38AC038D4531E8F38"
                   }
                 },
                 {
@@ -304,287 +540,57 @@
                 {
                   "attributes": [],
                   "name": "open",
-                  "timeUnixNano": "1797379174974000000"
+                  "timeUnixNano": "1797954830480000000"
                 },
                 {
                   "attributes": [],
                   "name": "send",
-                  "timeUnixNano": "1797379174974000000"
+                  "timeUnixNano": "1797954830481000000"
                 },
                 {
                   "attributes": [],
                   "name": "fetchStart",
-                  "timeUnixNano": "1797379174974300049"
+                  "timeUnixNano": "1797954830481500000"
                 },
                 {
                   "attributes": [],
                   "name": "domainLookupStart",
-                  "timeUnixNano": "1797379174974300049"
+                  "timeUnixNano": "1797954830481500000"
                 },
                 {
                   "attributes": [],
                   "name": "domainLookupEnd",
-                  "timeUnixNano": "1797379174974300049"
+                  "timeUnixNano": "1797954830481500000"
                 },
                 {
                   "attributes": [],
                   "name": "connectStart",
-                  "timeUnixNano": "1797379174974300049"
+                  "timeUnixNano": "1797954830481500000"
                 },
                 {
                   "attributes": [],
                   "name": "connectEnd",
-                  "timeUnixNano": "1797379174974300049"
+                  "timeUnixNano": "1797954830481500000"
                 },
                 {
                   "attributes": [],
                   "name": "requestStart",
-                  "timeUnixNano": "1797379174974300049"
+                  "timeUnixNano": "1797954830481500000"
                 },
                 {
                   "attributes": [],
                   "name": "responseStart",
-                  "timeUnixNano": "1797379174996500000"
+                  "timeUnixNano": "1797954830537500000"
                 },
                 {
                   "attributes": [],
                   "name": "responseEnd",
-                  "timeUnixNano": "1797379174996500000"
+                  "timeUnixNano": "1797954830537500000"
                 },
                 {
                   "attributes": [],
                   "name": "loaded",
-                  "timeUnixNano": "1797379174997000000"
-                }
-              ],
-              "status": {},
-              "flags": 257
-            }
-          ]
-        },
-        {
-          "scope": {
-            "name": "@opentelemetry/instrumentation-fetch",
-            "version": "0.302.0"
-          },
-          "spans": [
-            {
-              "traceId": "9fffd48cfbc91bcfe5c110e930e54bd2",
-              "spanId": "24779bad2d585fae",
-              "name": "GET",
-              "kind": 3,
-              "startTimeUnixNano": "1797379174973000000",
-              "endTimeUnixNano": "1797379174997000000",
-              "attributes": [
-                {
-                  "key": "http.request.method",
-                  "value": {
-                    "stringValue": "GET"
-                  }
-                },
-                {
-                  "key": "url.full",
-                  "value": {
-                    "stringValue": "http://localhost:3001/golden-network/forwarded-fetch"
-                  }
-                },
-                {
-                  "key": "emb.w3c_traceparent",
-                  "value": {
-                    "stringValue": "00-9fffd48cfbc91bcfe5c110e930e54bd2-24779bad2d585fae-01"
-                  }
-                },
-                {
-                  "key": "http.response.status_code",
-                  "value": {
-                    "intValue": 200
-                  }
-                },
-                {
-                  "key": "server.address",
-                  "value": {
-                    "stringValue": "localhost"
-                  }
-                },
-                {
-                  "key": "server.port",
-                  "value": {
-                    "intValue": 3001
-                  }
-                },
-                {
-                  "key": "emb.perf_clock_lag_delta_ms",
-                  "value": {
-                    "intValue": 0
-                  }
-                },
-                {
-                  "key": "browser.url.full",
-                  "value": {
-                    "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
-                  }
-                },
-                {
-                  "key": "emb.type",
-                  "value": {
-                    "stringValue": "perf.network_request"
-                  }
-                },
-                {
-                  "key": "app.surface.id",
-                  "value": {
-                    "stringValue": "62C46F203F85926354D27ED0BCAB9011"
-                  }
-                },
-                {
-                  "key": "app.surface.label",
-                  "value": {
-                    "stringValue": "Vite 7 Golden"
-                  }
-                },
-                {
-                  "key": "emb.perf_clock_lag_ms",
-                  "value": {
-                    "intValue": 0
-                  }
-                }
-              ],
-              "events": [
-                {
-                  "attributes": [],
-                  "name": "fetchStart",
-                  "timeUnixNano": "1797379174973500000"
-                },
-                {
-                  "attributes": [],
-                  "name": "domainLookupStart",
-                  "timeUnixNano": "1797379174973500000"
-                },
-                {
-                  "attributes": [],
-                  "name": "domainLookupEnd",
-                  "timeUnixNano": "1797379174973500000"
-                },
-                {
-                  "attributes": [],
-                  "name": "connectStart",
-                  "timeUnixNano": "1797379174973500000"
-                },
-                {
-                  "attributes": [],
-                  "name": "connectEnd",
-                  "timeUnixNano": "1797379174973500000"
-                },
-                {
-                  "attributes": [],
-                  "name": "requestStart",
-                  "timeUnixNano": "1797379174973500000"
-                },
-                {
-                  "attributes": [],
-                  "name": "responseStart",
-                  "timeUnixNano": "1797379174996000000"
-                },
-                {
-                  "attributes": [],
-                  "name": "responseEnd",
-                  "timeUnixNano": "1797379174996000000"
-                }
-              ],
-              "status": {},
-              "flags": 257
-            },
-            {
-              "traceId": "74aaedd782a49a92bd3a350d08e5ed31",
-              "spanId": "d23b5a96e7d30788",
-              "name": "GET",
-              "kind": 3,
-              "startTimeUnixNano": "1797379174974000000",
-              "endTimeUnixNano": "1797379174997000000",
-              "attributes": [
-                {
-                  "key": "http.request.method",
-                  "value": {
-                    "stringValue": "GET"
-                  }
-                },
-                {
-                  "key": "url.full",
-                  "value": {
-                    "stringValue": "http://127.0.0.1:3001/golden-network/forwarded-fetch"
-                  }
-                },
-                {
-                  "key": "emb.w3c_traceparent",
-                  "value": {
-                    "stringValue": "00-74aaedd782a49a92bd3a350d08e5ed31-d23b5a96e7d30788-01"
-                  }
-                },
-                {
-                  "key": "http.response.status_code",
-                  "value": {
-                    "intValue": 200
-                  }
-                },
-                {
-                  "key": "server.address",
-                  "value": {
-                    "stringValue": "127.0.0.1"
-                  }
-                },
-                {
-                  "key": "server.port",
-                  "value": {
-                    "intValue": 3001
-                  }
-                },
-                {
-                  "key": "emb.perf_clock_lag_delta_ms",
-                  "value": {
-                    "intValue": 0
-                  }
-                },
-                {
-                  "key": "browser.url.full",
-                  "value": {
-                    "stringValue": "http://localhost:3001/platforms/vite-7/golden/golden.html"
-                  }
-                },
-                {
-                  "key": "emb.type",
-                  "value": {
-                    "stringValue": "perf.network_request"
-                  }
-                },
-                {
-                  "key": "app.surface.id",
-                  "value": {
-                    "stringValue": "62C46F203F85926354D27ED0BCAB9011"
-                  }
-                },
-                {
-                  "key": "app.surface.label",
-                  "value": {
-                    "stringValue": "Vite 7 Golden"
-                  }
-                },
-                {
-                  "key": "emb.perf_clock_lag_ms",
-                  "value": {
-                    "intValue": 0
-                  }
-                }
-              ],
-              "events": [
-                {
-                  "attributes": [],
-                  "name": "fetchStart",
-                  "timeUnixNano": "1797379174974199951"
-                },
-                {
-                  "attributes": [],
-                  "name": "responseEnd",
-                  "timeUnixNano": "1797379174996599854"
+                  "timeUnixNano": "1797954830550000000"
                 }
               ],
               "status": {},
