@@ -1543,10 +1543,8 @@ describe('initSDK', () => {
         appID: 'abc12',
         appVersion: 'my-app-version',
         defaultInstrumentationConfig: {
-          omit: new Set([
-            '@opentelemetry/instrumentation-fetch',
-            'document-load',
-          ]),
+          fetch: { enabled: false },
+          'document-load': { enabled: false },
         },
       });
       void expect(result).not.to.be.false;
@@ -1616,10 +1614,8 @@ describe('initSDK', () => {
         appVersion: 'my-app-version',
         instrumentations: [instrumentation],
         defaultInstrumentationConfig: {
-          omit: new Set([
-            '@opentelemetry/instrumentation-fetch',
-            'document-load',
-          ]),
+          fetch: { enabled: false },
+          'document-load': { enabled: false },
         },
       });
       void expect(result).not.to.be.false;
