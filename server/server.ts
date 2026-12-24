@@ -97,6 +97,19 @@ const mimeTypes: Record<string, string> = {
 
 const receivedSpans: ReceivedSpans = {};
 
+// Every decoded spans and logs payload, in arrival order, so integration tests
+// can read back what a page sent while it unloaded: the page and its request
+// interception are gone by then. Bounded so a long run cannot exhaust memory.
+const RECEIVED_PAYLOAD_LIMIT = 10_000;
+const receivedPayloads: { path: string; request: unknown }[] = [];
+
+const recordPayload = (path: string, request: unknown) => {
+  receivedPayloads.push({ path, request });
+  if (receivedPayloads.length > RECEIVED_PAYLOAD_LIMIT) {
+    receivedPayloads.shift();
+  }
+};
+
 // Mirrors the production payload, narrowed to the fields this SDK reads. The
 // user_session values match the SDK's own defaults, so they change nothing at
 // runtime but do exercise parseRemoteConfig's optional branches and the manager's
@@ -245,6 +258,40 @@ const handleRequest = (req: IncomingMessage, res: ServerResponse) => {
     return;
   }
 
+  // A payload belongs to a user session when any of its attributes carries the
+  // ID, which matches the part span and every record exported for it.
+  if (pathname === '/received-payloads') {
+    if (req.method === 'DELETE') {
+      receivedPayloads.length = 0;
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+
+    const userSessionId = new URL(
+      req.url ?? '/',
+      'http://localhost',
+    ).searchParams.get('userSessionId');
+    const needle = userSessionId ? JSON.stringify(userSessionId) : undefined;
+    const matching = needle
+      ? receivedPayloads.filter(({ request }) =>
+          JSON.stringify(request).includes(needle),
+        )
+      : receivedPayloads;
+
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(
+      JSON.stringify(
+        matching.map(({ path, request }) => ({
+          url: `http://localhost:${PORT}${path}`,
+          headers: {},
+          data: request,
+        })),
+      ),
+    );
+    return;
+  }
+
   if (pathname === '/v2/config') {
     if (req.headers['if-none-match'] === REMOTE_CONFIG_ETAG) {
       res.writeHead(304, { ETag: REMOTE_CONFIG_ETAG });
@@ -278,6 +325,9 @@ const handleRequest = (req: IncomingMessage, res: ServerResponse) => {
           return;
         }
         capturePayload(req, pathname, result.request);
+        if (result.signal !== 'metrics') {
+          recordPayload(pathname, result.request);
+        }
         if (result.signal === 'traces') {
           recordSpans(result.request);
         } else if (result.signal === 'logs') {
@@ -304,6 +354,7 @@ const handleRequest = (req: IncomingMessage, res: ServerResponse) => {
           logWarn(...formatEmbraceIngestDrop(req, embraceIngestType, result));
         } else {
           capturePayload(req, pathname, result.request);
+          recordPayload(pathname, result.request);
           if (result.type === 'spans') {
             recordSpans(result.request);
           } else {
