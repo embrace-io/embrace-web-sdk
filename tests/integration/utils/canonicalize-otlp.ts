@@ -15,12 +15,7 @@ import type {
 // OTLP/JSON encoders may omit a field that holds its proto3 default, so an
 // absent field reads as that default and an absent body as an empty one.
 type Canonical =
-  | string
-  | number
-  | boolean
-  | null
-  | Canonical[]
-  | { [key: string]: Canonical };
+  string | number | boolean | null | Canonical[] | { [key: string]: Canonical };
 
 // The value changes on every run; only its key and AnyValue type are compared.
 const IGNORED_VALUE_KEYS = new Set([
