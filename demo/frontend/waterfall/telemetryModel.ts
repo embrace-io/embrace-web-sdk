@@ -8,8 +8,7 @@ import type { CapturedLog, CapturedSpan } from './telemetryCapture.ts';
 export const UNTYPED = 'untyped';
 
 export type Selection =
-  | { kind: 'span'; id: string }
-  | { kind: 'log'; id: string };
+  { kind: 'span'; id: string } | { kind: 'log'; id: string };
 
 export const spanKey = (span: CapturedSpan): string =>
   `${span.traceId}-${span.spanId}-${span.sequence}`;
@@ -303,8 +302,7 @@ const stringAttribute = (
 };
 
 export type RelationTarget =
-  | { kind: 'span'; span: CapturedSpan }
-  | { kind: 'log'; log: CapturedLog };
+  { kind: 'span'; span: CapturedSpan } | { kind: 'log'; log: CapturedLog };
 
 export const relationsOf = (
   target: RelationTarget,

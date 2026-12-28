@@ -103,6 +103,4 @@ export type SessionPartEndReason =
   | 'user_session_ended'; // closed because the enclosing user session ended (manual endUserSession, max-duration); stamped on the span by the manager
 
 export type UserSessionEndReason =
-  | 'manual'
-  | 'max_duration_reached'
-  | 'inactivity';
+  'manual' | 'max_duration_reached' | 'inactivity';

@@ -26,6 +26,4 @@ export interface LogManager {
 export type LogSeverity = 'info' | 'warning' | 'error';
 
 export type ExceptionHandlerType =
-  | 'global_exception'
-  | 'promise_rejection'
-  | 'manual';
+  'global_exception' | 'promise_rejection' | 'manual';
