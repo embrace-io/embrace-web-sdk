@@ -1,6 +1,7 @@
 // The keys the embrace-semconv registry defines are generated into src/semconv/ (see
 // packages/web-sdk/semconv/); every other key is hand-written here.
 export {
+  KEY_EMB_CONVERSION_TYPE,
   KEY_EMB_SESSION_PART_ID,
   KEY_EMB_USER_SESSION_ID,
 } from '../semconv/attributes.ts';

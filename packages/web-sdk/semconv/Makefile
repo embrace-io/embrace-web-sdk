@@ -7,9 +7,12 @@ SHELL := /usr/bin/env bash
 # The weaver version is pinned in versions.env, which CI reads too.
 include versions.env
 
-# The registry the code is generated from, pinned to a release. The templates' filter chooses
-# which of its keys are generated (templates/registry/typescript/weaver.yaml).
-SOURCE_REGISTRY := https://github.com/embrace-io/embrace-semconv@v0.3.0[model]
+# The registry the code is generated from. The templates' filters choose which of its keys and
+# event names are generated (templates/registry/typescript/weaver.yaml).
+# TODO: pin to a release once one includes https://github.com/embrace-io/embrace-semconv/pull/42.
+# This commit is that pull request's head, the first with the conversion event and
+# emb.conversion.type.
+SOURCE_REGISTRY := https://github.com/embrace-io/embrace-semconv@e7091175de0c93075362092e26fc38eff2cc98c5[model]
 
 # The templates directory, and the target under $(TEMPLATES)/registry/ to generate with.
 TEMPLATES := templates

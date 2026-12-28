@@ -17,6 +17,7 @@ export type MaxLimitedType =
   | 'span'
   | 'network_request'
   | 'breadcrumb'
+  | 'conversion'
   | 'session_property'
   | 'user_timing_mark'
   | 'user_timing_measure'
@@ -33,9 +34,12 @@ export type LengthLimitedType =
   | 'log_attribute_key'
   | 'log_attribute_value'
   | 'exception_attribute_key'
-  | 'exception_attribute_value';
+  | 'exception_attribute_value'
+  | 'conversion_type'
+  | 'conversion_attribute_key'
+  | 'conversion_attribute_value';
 
-export type AttributeLimitedType = LogLimitedType | 'exception';
+export type AttributeLimitedType = LogLimitedType | 'exception' | 'conversion';
 
 export type LimitedType =
   | MaxLimitedType
@@ -55,6 +59,11 @@ export type LimitedLog = {
 
 export type LimitedException = {
   message: string;
+  attributes: Record<string, AttributeValue | undefined>;
+};
+
+export type LimitedConversion = {
+  type: string;
   attributes: Record<string, AttributeValue | undefined>;
 };
 
@@ -79,6 +88,10 @@ export interface LimitManagerInternal {
     value: string,
   ) => LimitedUserSessionProperty | 'dropped';
   limitBreadcrumb: (name: string) => LimitedBreadcrumb | 'dropped';
+  limitConversion: (
+    type: string,
+    attributes: Record<string, AttributeValue | undefined>,
+  ) => LimitedConversion | 'dropped';
   limitUserTimingEntry: (entryType: 'mark' | 'measure') => boolean;
   limitElementTimingEntry: () => boolean;
   limitServerTimingEntry: () => boolean;

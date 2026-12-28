@@ -16,6 +16,7 @@ describe('logAPI', () => {
   it('should export a log instance with expected methods', () => {
     expect(log).to.have.property('message');
     expect(log).to.have.property('logException');
+    expect(log).to.have.property('logConversion');
     expect(log).to.have.property('setGlobalLogManager');
   });
 
@@ -32,6 +33,11 @@ describe('logAPI', () => {
         name: 'message',
         // @ts-expect-error
         invocation: () => log.message('foo', null),
+      },
+      {
+        name: 'logConversion',
+        // @ts-expect-error
+        invocation: () => log.logConversion(undefined, null),
       },
     ];
 

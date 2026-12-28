@@ -1,12 +1,19 @@
-# The TypeScript attribute constants the web SDK takes from the embrace-semconv registry.
+# The TypeScript constants the web SDK takes from the embrace-semconv registry.
 #
-# The SDK consumes two of the registry's keys, listed in the filter below; every other attribute
-# key stays hand-written in src/constants/attributes.ts.
+# The SDK consumes the attribute keys and event names listed in the filters below; every other
+# attribute key stays hand-written in src/constants/attributes.ts, and every other event name beside
+# the code that emits it.
 templates:
   - pattern: attributes.ts.j2
     filter: >
       (.registry.attributes // [])
       | map(select(.provenance.source | not))
       | map(select(.key as $key
-          | ["emb.user_session_id", "emb.session_part_id"] | any(. == $key)))
+          | ["emb.user_session_id", "emb.session_part_id", "emb.conversion.type"] | any(. == $key)))
+    application_mode: single
+  - pattern: events.ts.j2
+    filter: >
+      (.registry.events // [])
+      | map(select(.provenance.source | not))
+      | map(select(.name as $name | ["conversion"] | any(. == $name)))
     application_mode: single

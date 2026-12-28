@@ -413,6 +413,15 @@ const App = () => {
     });
   };
 
+  const handleLogConversion = () => {
+    logManager.logConversion('checkout', {
+      total: 99.5,
+      currency: 'USD',
+      items: 5,
+      express: true,
+    });
+  };
+
   const handleSendFetchNetworkRequest = () => {
     void fetch(POKEMON_URL, {
       method: 'GET',
@@ -754,6 +763,13 @@ const App = () => {
             disabled={userSessionManager.getSessionPartSpan() === null}
           >
             Send Embrace Error Log
+          </button>
+          <button
+            type="button"
+            onClick={handleLogConversion}
+            disabled={userSessionManager.getSessionPartSpan() === null}
+          >
+            Log Conversion
           </button>
         </div>
       </fieldset>

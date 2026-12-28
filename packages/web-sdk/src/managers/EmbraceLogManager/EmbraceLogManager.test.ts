@@ -1520,4 +1520,139 @@ describe('EmbraceLogManager', () => {
       ).to.not.throw();
     });
   });
+
+  describe('logConversion', () => {
+    let conversionDiag: InMemoryDiagLogger;
+
+    beforeEach(() => {
+      conversionDiag = new InMemoryDiagLogger();
+      manager = new EmbraceLogManager({
+        diag: conversionDiag,
+        userSessionManager,
+        limitManager,
+        storage,
+        visibilityDoc: window.document,
+      });
+    });
+
+    it('should emit a log with the event name, type and attributes', () => {
+      manager.logConversion('checkout', {
+        total: 99.5,
+        currency: 'USD',
+        items: 5,
+        express: true,
+      });
+
+      const finishedLogs = memoryExporter.getFinishedLogRecords();
+      expect(finishedLogs).to.have.lengthOf(1);
+      expect(finishedLogs[0].eventName).to.equal('conversion');
+      expect(finishedLogs[0].severityNumber).to.equal(9);
+      expect(finishedLogs[0].body).to.equal(undefined);
+      expect(finishedLogs[0].attributes).to.deep.equal({
+        total: '99.5',
+        currency: 'USD',
+        items: '5',
+        express: 'true',
+        'emb.type': 'emb.otel_log',
+        'emb.conversion.type': 'checkout',
+      });
+    });
+
+    it('should emit one log per call, with or without attributes', () => {
+      manager.logConversion('signup');
+      manager.logConversion('signup');
+
+      const finishedLogs = memoryExporter.getFinishedLogRecords();
+      expect(finishedLogs).to.have.lengthOf(2);
+      for (const { attributes } of finishedLogs) {
+        expect(attributes).to.deep.equal({
+          'emb.type': 'emb.otel_log',
+          'emb.conversion.type': 'signup',
+        });
+      }
+    });
+
+    it('should record the type as given', () => {
+      manager.logConversion(' Checkout ');
+      manager.logConversion(' ');
+
+      expect(
+        memoryExporter
+          .getFinishedLogRecords()
+          .map(({ attributes }) => attributes['emb.conversion.type']),
+      ).to.deep.equal([' Checkout ', ' ']);
+    });
+
+    it('should drop a call whose type is not a non-empty string', () => {
+      manager.logConversion('');
+      for (const type of [undefined, null, 42, {}]) {
+        // @ts-expect-error testing invalid types
+        manager.logConversion(type);
+      }
+
+      expect(memoryExporter.getFinishedLogRecords()).to.have.lengthOf(0);
+      expect(conversionDiag.getWarnLogs()).to.deep.equal(
+        Array(5).fill('Conversion type must be a non-empty string'),
+      );
+    });
+
+    it('should keep the conversion without attributes that are not a plain object', () => {
+      // @ts-expect-error testing invalid attributes
+      manager.logConversion('checkout', ['x']);
+
+      const finishedLogs = memoryExporter.getFinishedLogRecords();
+      expect(finishedLogs).to.have.lengthOf(1);
+      expect(finishedLogs[0].attributes).to.deep.equal({
+        'emb.type': 'emb.otel_log',
+        'emb.conversion.type': 'checkout',
+      });
+      expect(conversionDiag.getWarnLogs()).to.deep.equal([
+        'attributes must be a plain object',
+      ]);
+    });
+
+    it('should not let an attribute replace the log or conversion type', () => {
+      manager.logConversion('checkout', {
+        'emb.type': 'sys.log',
+        'emb.conversion.type': 'other',
+      });
+
+      expect(
+        memoryExporter.getFinishedLogRecords()[0].attributes,
+      ).to.deep.equal({
+        'emb.type': 'emb.otel_log',
+        'emb.conversion.type': 'checkout',
+      });
+    });
+
+    it('should not count invalid calls or info logs toward the conversion limit', () => {
+      for (let i = 0; i < 100; i++) {
+        manager.logConversion('');
+        manager.message('some info log', 'info');
+      }
+      memoryExporter.reset();
+
+      for (let i = 0; i < 101; i++) {
+        manager.logConversion('checkout');
+      }
+
+      expect(memoryExporter.getFinishedLogRecords()).to.have.lengthOf(100);
+    });
+
+    it('should not throw when reading an attribute throws', () => {
+      const attributes = {
+        get total(): number {
+          throw new Error('getter failed');
+        },
+      };
+
+      expect(() => {
+        manager.logConversion('checkout', attributes);
+      }).to.not.throw();
+      expect(memoryExporter.getFinishedLogRecords()).to.have.lengthOf(0);
+      expect(conversionDiag.getErrorLogs()).to.deep.equal([
+        'failed to log a conversion',
+      ]);
+    });
+  });
 });
