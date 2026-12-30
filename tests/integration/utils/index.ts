@@ -16,12 +16,14 @@ import {
   isWebVital,
   navigationReportsTtfb,
   partTimeline,
+  receivedPayloadsOf,
   recordAttribute,
   redirectURL,
   SENTINEL,
   SESSION_PARTS_SCOPE,
   testGolden,
   waitForDocumentLoad,
+  waitForReceivedPayloads,
 } from './golden-page.ts';
 import { processSondaReport } from './process-sonda-report.ts';
 import runE2ETests from './run-e2e-tests.ts';
@@ -64,6 +66,7 @@ export {
   partTimeline,
   processSondaReport,
   RESOURCE_TIMING_EVENTS,
+  receivedPayloadsOf,
   recordAttribute,
   redirectURL,
   runE2ETests,
@@ -75,5 +78,6 @@ export {
   testGolden,
   testWithMockApi,
   waitForDocumentLoad,
+  waitForReceivedPayloads,
   withoutLogRecords,
 };
