@@ -17,6 +17,7 @@ describe('ProxyLogManager', () => {
     mockDelegate = {
       message: sinon.stub(),
       logException: sinon.stub(),
+      logConversion: sinon.stub(),
     };
   });
 
@@ -51,5 +52,14 @@ describe('ProxyLogManager', () => {
       timestamp: Date.now(),
     });
     void expect(mockDelegate.logException).to.have.been.calledOnce;
+  });
+
+  it('should delegate logConversion to the delegate', () => {
+    proxyLogManager.setDelegate(mockDelegate);
+    proxyLogManager.logConversion('checkout', { total: 99.5 });
+    void expect(mockDelegate.logConversion).to.have.been.calledOnceWithExactly(
+      'checkout',
+      { total: 99.5 },
+    );
   });
 });

@@ -2,6 +2,11 @@
 // packages/web-sdk/semconv/ instead.
 
 /**
+ * The application's name for the kind of conversion recorded. Two conversions are of the same type only if their values are equal.
+ */
+export const KEY_EMB_CONVERSION_TYPE = 'emb.conversion.type';
+
+/**
  * UUID identifying the session part that the telemetry was recorded in. A user session is composed of one or more consecutive session parts.
  */
 export const KEY_EMB_SESSION_PART_ID = 'emb.session_part_id';

@@ -9,6 +9,7 @@ import type {
   EmbraceLimitManagerArgs,
   LengthLimitedType,
   LimitedBreadcrumb,
+  LimitedConversion,
   LimitedException,
   LimitedLog,
   LimitedType,
@@ -146,6 +147,21 @@ export class EmbraceLimitManager implements LimitManagerInternal {
 
     return {
       name: this.truncateString('breadcrumb', name),
+    };
+  }
+
+  public limitConversion(
+    type: string,
+    attributes: Record<string, AttributeValue | undefined>,
+  ): LimitedConversion {
+    return {
+      type: this.truncateString('conversion_type', type),
+      attributes: this._truncateAttributes(
+        'conversion',
+        attributes,
+        'conversion_attribute_key',
+        'conversion_attribute_value',
+      ),
     };
   }
 

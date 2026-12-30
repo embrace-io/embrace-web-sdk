@@ -33,6 +33,7 @@ describe('LogAPI', () => {
       // Mock implementation of LogManager
       message: sinon.stub(),
       logException: sinon.stub(),
+      logConversion: sinon.stub(),
     };
     logAPI.setGlobalLogManager(logManager);
     const result = logAPI.getLogManager();
@@ -45,6 +46,7 @@ describe('LogAPI', () => {
       // Mock implementation of LogManager
       message: sinon.stub(),
       logException: sinon.stub(),
+      logConversion: sinon.stub(),
     };
     logAPI.setGlobalLogManager(mockLogManager);
 
@@ -71,5 +73,11 @@ describe('LogAPI', () => {
       attributes: { key: 'value' },
       timestamp: ts,
     });
+
+    logAPI.logConversion('checkout', { total: 99.5 });
+    expect(mockLogManager.logConversion).to.have.been.calledOnceWith(
+      'checkout',
+      { total: 99.5 },
+    );
   });
 });

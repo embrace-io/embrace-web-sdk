@@ -7,6 +7,7 @@ import {
 } from '@opentelemetry/semantic-conventions';
 import type { LogManager, LogSeverity } from '../../api-logs/index.ts';
 import type {
+  ConversionAttributes,
   LogExceptionOptions,
   LogMessageOptions,
 } from '../../api-logs/manager/index.ts';
@@ -20,12 +21,14 @@ import {
 } from '../../constants/attributes.ts';
 import {
   EMB_TYPES,
+  KEY_EMB_CONVERSION_TYPE,
   KEY_EMB_EXCEPTION_HANDLING,
   KEY_EMB_EXCEPTION_NUMBER,
   KEY_EMB_JS_EXCEPTION_STACKTRACE,
   KEY_EMB_STATE,
   KEY_EMB_TYPE,
 } from '../../constants/index.ts';
+import { CONVERSION_EVENT_NAME } from '../../semconv/events.ts';
 import type { NamespacedStorage } from '../../utils/index.ts';
 import {
   GLOBAL_CONFIG,
@@ -269,6 +272,36 @@ export class EmbraceLogManager implements LogManager {
             }
           : {}),
         [KEY_EMB_STATE]: getVisibilityState(this._visibilityDoc),
+      },
+    });
+  }
+
+  public logConversion(type: string, attributes?: ConversionAttributes) {
+    try {
+      this._logConversion(type, attributes);
+    } catch (e) {
+      this._diag.error('failed to log a conversion', e);
+    }
+  }
+
+  private _logConversion(type: string, attributes: ConversionAttributes = {}) {
+    if (typeof type !== 'string' || !type) {
+      this._diag.warn('Conversion type must be a non-empty string');
+      return;
+    }
+
+    const limitedConversion = this._limitManager.limitConversion(
+      type,
+      this._validateAttributes(attributes),
+    );
+
+    this._logger.emit({
+      eventName: CONVERSION_EVENT_NAME,
+      severityNumber: SeverityNumber.INFO,
+      attributes: {
+        ...limitedConversion.attributes,
+        [KEY_EMB_TYPE]: EMB_TYPES.OTelLog,
+        [KEY_EMB_CONVERSION_TYPE]: limitedConversion.type,
       },
     });
   }

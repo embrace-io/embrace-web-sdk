@@ -1,4 +1,5 @@
 import type {
+  ConversionAttributes,
   LogExceptionOptions,
   LogManager,
   LogMessageOptions,
@@ -21,6 +22,10 @@ export class ProxyLogManager implements LogManager {
 
   public logException(error: unknown, options?: LogExceptionOptions) {
     this.getDelegate().logException(error, options);
+  }
+
+  public logConversion(type: string, attributes?: ConversionAttributes) {
+    this.getDelegate().logConversion(type, attributes);
   }
 
   public message(

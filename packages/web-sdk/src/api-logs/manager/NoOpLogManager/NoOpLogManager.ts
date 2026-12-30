@@ -1,4 +1,5 @@
 import type {
+  ConversionAttributes,
   LogExceptionOptions,
   LogManager,
   LogMessageOptions,
@@ -7,6 +8,10 @@ import type {
 
 export class NoOpLogManager implements LogManager {
   public logException(_error: unknown, _options?: LogExceptionOptions) {
+    // no op
+  }
+
+  public logConversion(_type: string, _attributes?: ConversionAttributes) {
     // no op
   }
 

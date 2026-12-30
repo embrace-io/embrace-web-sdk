@@ -33,9 +33,12 @@ export type LengthLimitedType =
   | 'log_attribute_key'
   | 'log_attribute_value'
   | 'exception_attribute_key'
-  | 'exception_attribute_value';
+  | 'exception_attribute_value'
+  | 'conversion_type'
+  | 'conversion_attribute_key'
+  | 'conversion_attribute_value';
 
-export type AttributeLimitedType = LogLimitedType | 'exception';
+export type AttributeLimitedType = LogLimitedType | 'exception' | 'conversion';
 
 export type LimitedType =
   MaxLimitedType | LengthLimitedType | AttributeLimitedType;
@@ -53,6 +56,11 @@ export type LimitedLog = {
 
 export type LimitedException = {
   message: string;
+  attributes: Record<string, AttributeValue | undefined>;
+};
+
+export type LimitedConversion = {
+  type: string;
   attributes: Record<string, AttributeValue | undefined>;
 };
 
@@ -77,6 +85,10 @@ export interface LimitManagerInternal {
     value: string,
   ) => LimitedUserSessionProperty | 'dropped';
   limitBreadcrumb: (name: string) => LimitedBreadcrumb | 'dropped';
+  limitConversion: (
+    type: string,
+    attributes: Record<string, AttributeValue | undefined>,
+  ) => LimitedConversion;
   limitUserTimingEntry: (entryType: 'mark' | 'measure') => boolean;
   limitElementTimingEntry: () => boolean;
   limitServerTimingEntry: () => boolean;

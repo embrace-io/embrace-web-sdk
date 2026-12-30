@@ -493,6 +493,76 @@ test.describe('Vite 7 golden page: manual APIs', () => {
     ]).toMatchGoldenSequence(goldenFile(browserName, 'api', 'log'));
   });
 
+  test('exports log.logConversion conversions with limits applied', async ({
+    page,
+    requests,
+    waitForLogRecordMatching,
+    endUserSession,
+    waitForSessionPart,
+    browserName,
+  }) => {
+    expect(await page.evaluate(() => document.hasFocus())).toBe(true);
+
+    await page.evaluate(async (sentinel) => {
+      const { log, user, flush } = window.EMBRACE_SDK;
+      user.setUserId('golden-user');
+
+      log.logConversion('golden-no-attributes');
+      log.logConversion('golden-attributes', {
+        total: 99.5,
+        currency: 'USD',
+        items: 5,
+        express: true,
+        // Past the 64-bit range of an OTLP intValue.
+        huge: 2 ** 64,
+      });
+      log.logConversion('golden-attribute-limits', {
+        ['k'.repeat(129)]: 'v'.repeat(1025),
+        // 099 and 100 are past the 100 attributes a conversion keeps.
+        ...Object.fromEntries(
+          Array.from({ length: 101 }, (_, index) => [
+            `golden.attr.${index.toString().padStart(3, '0')}`,
+            index,
+          ]),
+        ),
+      });
+      log.logConversion('t'.repeat(129));
+      // Dropped.
+      log.logConversion('');
+
+      log.message(sentinel, 'info');
+      await flush();
+    }, SENTINEL);
+    await waitForLogRecordMatching('the sentinel', isSentinel);
+
+    expect(
+      requests
+        .flatMap(logRecordsOf)
+        .filter((record) => record.eventName === 'conversion')
+        .map(
+          (record) =>
+            attributeOf(record.attributes, 'emb.conversion.type')?.stringValue,
+        ),
+    ).toEqual([
+      'golden-no-attributes',
+      'golden-attributes',
+      'golden-attribute-limits',
+      't'.repeat(128),
+    ]);
+    const logs = logsThrough(requests, 'the sentinel', isSentinel);
+
+    await endUserSession();
+    const part = await waitForSessionPart(
+      'the part the test ended',
+      isEndedByTest,
+    );
+    expect(spanRequests(requests)).toHaveLength(1);
+    expect([
+      onlyScopes(part.request, [SESSION_PARTS_SCOPE]),
+      onlyScopes(logs, [LOGS_SCOPE]),
+    ]).toMatchGoldenSequence(goldenFile(browserName, 'api', 'conversion'));
+  });
+
   test('stamps page labels and routes on spans and logs', async ({
     page,
     requests,

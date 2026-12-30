@@ -32,11 +32,15 @@ export const DEFAULT_LIMITS: EmbraceLimitManagerArgs = {
     log_attribute_value: 256,
     exception_attribute_key: 128,
     exception_attribute_value: 256,
+    conversion_type: 128,
+    conversion_attribute_key: 128,
+    conversion_attribute_value: 1024,
   },
   maxAttributes: {
     error_log: DEFAULT_MAX_LOG_ATTRIBUTES,
     warning_log: DEFAULT_MAX_LOG_ATTRIBUTES,
     info_log: DEFAULT_MAX_LOG_ATTRIBUTES,
     exception: DEFAULT_MAX_LOG_ATTRIBUTES,
+    conversion: 100,
   },
 };

@@ -26,4 +26,10 @@ describe('NoOpLogManager', () => {
       });
     }).to.not.throw();
   });
+
+  it('should not throw for logConversion', () => {
+    expect(() => {
+      noOpLogManager.logConversion('checkout', { total: 99.5 });
+    }).to.not.throw();
+  });
 });

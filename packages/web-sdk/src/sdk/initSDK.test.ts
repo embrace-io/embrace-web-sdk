@@ -2532,6 +2532,89 @@ describe('initSDK', () => {
     });
   });
 
+  describe('log.logConversion', () => {
+    it('should export a conversion with the user session and session part ids', async () => {
+      const sdk = initSDK({
+        logExporters: [logExporter],
+        defaultInstrumentationConfig: NOISY_INSTRUMENTATIONS_OFF,
+        ignoreFocusForSessionParts: true,
+      });
+      if (!sdk) {
+        throw new Error('initSDK failed');
+      }
+      sdk.user.setUserId('some-user');
+      const userSessionId = session.getUserSessionId();
+      const sessionPartId = session.getUserSessionManager().getSessionPartId();
+
+      log.logConversion('checkout', {
+        total: 99.5,
+      });
+      await sdk.flush();
+
+      const conversions = logExporter
+        .getFinishedLogRecords()
+        .filter(({ eventName }) => eventName === 'conversion');
+      expect(conversions).to.have.lengthOf(1);
+      expect(conversions[0].attributes).to.include({
+        'emb.type': 'emb.otel_log',
+        'emb.conversion.type': 'checkout',
+        'emb.user_session_id': userSessionId,
+        'emb.session_part_id': sessionPartId,
+        total: '99.5',
+        'user.id': 'some-user',
+        'url.full': window.location.href,
+      });
+    });
+
+    it('should export a conversion made while no session part is active', async () => {
+      const sdk = initSDK({
+        logExporters: [logExporter],
+        defaultInstrumentationConfig: NOISY_INSTRUMENTATIONS_OFF,
+        ignoreFocusForSessionParts: true,
+      });
+      if (!sdk) {
+        throw new Error('initSDK failed');
+      }
+      const userSessionId = session.getUserSessionId();
+      session
+        .getUserSessionManager()
+        .endSessionPartInternal({ reason: 'background' });
+
+      log.logConversion('checkout');
+      await sdk.flush();
+
+      const conversions = logExporter
+        .getFinishedLogRecords()
+        .filter(({ eventName }) => eventName === 'conversion');
+      expect(conversions).to.have.lengthOf(1);
+      expect(conversions[0].attributes).to.include({
+        'emb.conversion.type': 'checkout',
+        'emb.user_session_id': userSessionId,
+        'emb.session_part_id': '',
+      });
+    });
+
+    it('should not record a conversion made before initSDK', async () => {
+      log.logConversion('checkout');
+
+      const sdk = initSDK({
+        logExporters: [logExporter],
+        defaultInstrumentationConfig: NOISY_INSTRUMENTATIONS_OFF,
+        ignoreFocusForSessionParts: true,
+      });
+      if (!sdk) {
+        throw new Error('initSDK failed');
+      }
+      await sdk.flush();
+
+      expect(
+        logExporter
+          .getFinishedLogRecords()
+          .filter(({ eventName }) => eventName === 'conversion'),
+      ).to.have.lengthOf(0);
+    });
+  });
+
   describe('browser.url.full on a soft navigation', () => {
     it("stamps the outgoing URL on the session part, route span and part-end logs the navigation ends, and the next URL on the new part's", async () => {
       const startUrl = window.location.href;
