@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Revalidation Test</title>
+    <link rel="stylesheet" href="/revalidation/style.css" />
+    <script src="/embrace-web-sdk.js"></script>
+    <script>
+      window.EMBRACE_SDK = window.EmbraceWebSdk.initSDK({
+        appID: '11111',
+        appVersion: '1.0.0',
+        embraceDataURL: 'http://localhost:3001',
+        embraceConfigURL: 'http://localhost:3001',
+        logLevel: window.EmbraceWebSdk.DiagLogLevel.ALL,
+      });
+    </script>
+    <script src="/revalidation/script.js"></script>
+  </head>
+  <body>
+    <h1>Revalidation Test Page</h1>
+    <img src="/revalidation/image.gif" alt="" />
+  </body>
+</html>

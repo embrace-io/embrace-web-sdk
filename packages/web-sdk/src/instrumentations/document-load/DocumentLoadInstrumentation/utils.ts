@@ -70,6 +70,48 @@ export type EmbracePerformanceResourceTiming = PerformanceResourceTiming & {
   renderBlockingStatus?: 'blocking' | 'non-blocking';
 };
 
+// https://w3c.github.io/resource-timing/#dom-performanceresourcetiming-transfersize
+const VALIDATED_TRANSFER_SIZE = 300;
+
+const SCRIPT_INITIATOR_TYPES = new Set(['fetch', 'xmlhttprequest', 'beacon']);
+
+/**
+ * Whether the browser revalidated the resource with the server (a 304)
+ * instead of downloading it again.
+ *
+ * deliveryType is 'cache' for both a cache hit and a revalidation, and a cache
+ * hit has a transferSize of 0. Firefox reports every revalidation this way.
+ * Chromium and WebKit report a revalidated script, stylesheet or image with a
+ * deliveryType of '', a transferSize of 300 and an encodedBodySize of 0, the
+ * same values as a network response with an empty body. Those values count
+ * only for element requests, because fetch and XMLHttpRequest often get empty
+ * 204 responses, and only when the status is not 0: Firefox reports them for
+ * an opaque cross-origin response that passes Timing-Allow-Origin.
+ * https://w3c.github.io/resource-timing/#dom-performanceresourcetiming-deliverytype
+ */
+export const isCacheRevalidated = (
+  resource: Pick<
+    EmbracePerformanceResourceTiming,
+    'transferSize' | 'encodedBodySize' | 'deliveryType' | 'initiatorType'
+  > & {
+    // Safari lacks responseStatus, which the DOM lib types as always present
+    responseStatus?: number;
+  },
+): boolean => {
+  if (resource.transferSize === 0) {
+    return false;
+  }
+  if (resource.deliveryType === 'cache') {
+    return true;
+  }
+  return (
+    resource.transferSize === VALIDATED_TRANSFER_SIZE &&
+    resource.encodedBodySize === 0 &&
+    resource.responseStatus !== 0 &&
+    !SCRIPT_INITIATOR_TYPES.has(resource.initiatorType)
+  );
+};
+
 const performancePaintNames: Partial<Record<string, EventNames>> = {
   'first-paint': EventNames.FIRST_PAINT,
   'first-contentful-paint': EventNames.FIRST_CONTENTFUL_PAINT,
