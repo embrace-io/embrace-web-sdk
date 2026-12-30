@@ -36,7 +36,6 @@ export class EmbraceLimitManager implements LimitManagerInternal {
     warning_log: 0,
     info_log: 0,
     breadcrumb: 0,
-    conversion: 0,
     session_property: 0,
     span: 0,
     network_request: 0,
@@ -154,11 +153,7 @@ export class EmbraceLimitManager implements LimitManagerInternal {
   public limitConversion(
     type: string,
     attributes: Record<string, AttributeValue | undefined>,
-  ): LimitedConversion | 'dropped' {
-    if (this._dropIfMaxReached('conversion')) {
-      return 'dropped';
-    }
-
+  ): LimitedConversion {
     return {
       type: this.truncateString('conversion_type', type),
       attributes: this._truncateAttributes(
@@ -242,7 +237,6 @@ export class EmbraceLimitManager implements LimitManagerInternal {
       warning_log: 0,
       info_log: 0,
       breadcrumb: 0,
-      conversion: 0,
       session_property: 0,
       span: 0,
       network_request: 0,

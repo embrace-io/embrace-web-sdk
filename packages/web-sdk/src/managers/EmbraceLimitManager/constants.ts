@@ -11,7 +11,6 @@ export const DEFAULT_LIMITS: EmbraceLimitManagerArgs = {
     info_log: 100,
     exception: 500,
     breadcrumb: 100,
-    conversion: 100,
     session_property: 100,
     span: 1_000,
     network_request: 10_000,

@@ -1625,18 +1625,14 @@ describe('EmbraceLogManager', () => {
       });
     });
 
-    it('should not count invalid calls or info logs toward the conversion limit', () => {
-      for (let i = 0; i < 100; i++) {
-        manager.logConversion('');
-        manager.message('some info log', 'info');
-      }
-      memoryExporter.reset();
-
-      for (let i = 0; i < 101; i++) {
+    it('should emit every conversion, however many there are in a session part', () => {
+      for (let i = 0; i < 1_000; i++) {
         manager.logConversion('checkout');
       }
 
-      expect(memoryExporter.getFinishedLogRecords()).to.have.lengthOf(100);
+      expect(memoryExporter.getFinishedLogRecords()).to.have.lengthOf(1_000);
+      expect(limitManager.getDiagnosticCounts()).to.deep.equal({});
+      expect(conversionDiag.getWarnLogs()).to.deep.equal([]);
     });
 
     it('should not throw when reading an attribute throws', () => {

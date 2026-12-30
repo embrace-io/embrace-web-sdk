@@ -17,7 +17,6 @@ export type MaxLimitedType =
   | 'span'
   | 'network_request'
   | 'breadcrumb'
-  | 'conversion'
   | 'session_property'
   | 'user_timing_mark'
   | 'user_timing_measure'
@@ -91,7 +90,7 @@ export interface LimitManagerInternal {
   limitConversion: (
     type: string,
     attributes: Record<string, AttributeValue | undefined>,
-  ) => LimitedConversion | 'dropped';
+  ) => LimitedConversion;
   limitUserTimingEntry: (entryType: 'mark' | 'measure') => boolean;
   limitElementTimingEntry: () => boolean;
   limitServerTimingEntry: () => boolean;

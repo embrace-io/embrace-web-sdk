@@ -42,33 +42,6 @@ describe('EmbraceLimitManager limitConversion', () => {
     });
   });
 
-  it('should drop conversions after the first 100 until reset', () => {
-    for (let i = 0; i < 100; i++) {
-      expect(limitManager.limitConversion('checkout', {})).to.not.equal(
-        'dropped',
-      );
-    }
-
-    expect(limitManager.limitConversion('checkout', {})).to.equal('dropped');
-    expect(limitManager.getDiagnosticCounts()).to.deep.equal({
-      'emb.app.applied_limit.conversion.drop.count': 1,
-    });
-
-    limitManager.reset();
-    expect(limitManager.limitConversion('checkout', {})).to.not.equal(
-      'dropped',
-    );
-  });
-
-  it('should count conversions apart from logs', () => {
-    for (let i = 0; i < 101; i++) {
-      limitManager.limitLog('info', 'info', {});
-    }
-    expect(limitManager.limitConversion('checkout', {})).to.not.equal(
-      'dropped',
-    );
-  });
-
   it('should truncate a type longer than 128 characters', () => {
     expect(limitManager.limitConversion('t'.repeat(129), {})).to.deep.equal({
       type: 't'.repeat(128),

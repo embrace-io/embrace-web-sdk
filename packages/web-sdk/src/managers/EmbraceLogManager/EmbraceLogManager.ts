@@ -294,9 +294,6 @@ export class EmbraceLogManager implements LogManager {
       type,
       this._validateAttributes(attributes),
     );
-    if (limitedConversion === 'dropped') {
-      return;
-    }
 
     this._logger.emit({
       eventName: CONVERSION_EVENT_NAME,

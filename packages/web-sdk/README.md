@@ -174,13 +174,12 @@ log.logConversion('checkout', {
 Every call records a separate conversion, so call it once per completed action. Attribute values must be strings,
 numbers or booleans. A conversion logged before the SDK is initialized is dropped.
 
-| Limit                        | Value           | Over the limit                             |
-| ---------------------------- | --------------- | ------------------------------------------ |
-| Conversions per session part | 100             | Later conversions are dropped              |
-| Type length                  | 128 characters  | The type is truncated                      |
-| Attributes per conversion    | 100             | Attributes after the first 100 are dropped |
-| Attribute key length         | 128 characters  | The key is truncated                       |
-| Attribute value length       | 1024 characters | The value is truncated                     |
+| Limit                     | Value           | Over the limit                             |
+| ------------------------- | --------------- | ------------------------------------------ |
+| Type length               | 128 characters  | The type is truncated                      |
+| Attributes per conversion | 100             | Attributes after the first 100 are dropped |
+| Attribute key length      | 128 characters  | The key is truncated                       |
+| Attribute value length    | 1024 characters | The value is truncated                     |
 
 ## React Instrumentation
 
