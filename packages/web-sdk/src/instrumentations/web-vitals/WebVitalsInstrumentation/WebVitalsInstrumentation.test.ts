@@ -1522,6 +1522,60 @@ describe('WebVitalsInstrumentation', () => {
     ]);
   });
 
+  describe('missing Array.prototype methods', () => {
+    // The methods are back before any assertion runs, since the test libraries use them.
+    const enableWithout = (...methods: Array<'at' | 'findLast'>) => {
+      const descriptors = Object.getOwnPropertyDescriptors(Array.prototype);
+      instrumentation = new WebVitalsInstrumentation();
+      try {
+        for (const method of methods) {
+          Reflect.deleteProperty(Array.prototype, method);
+        }
+        instrumentation.enable({ perf });
+      } finally {
+        for (const method of methods) {
+          Object.defineProperty(Array.prototype, method, descriptors[method]);
+        }
+      }
+    };
+
+    it('should register every metric when no method is missing', () => {
+      enableWithout();
+
+      for (const stub of [clsStub, inpStub, lcpStub, fcpStub, ttfbStub]) {
+        void expect(stub).to.have.been.calledTwice;
+      }
+      expect(diagLogger.messages('debug')).to.deep.equal([]);
+    });
+
+    it('should skip only LCP without findLast', () => {
+      enableWithout('findLast');
+
+      void expect(lcpStub).not.to.have.been.called;
+      for (const stub of [clsStub, inpStub, fcpStub, ttfbStub]) {
+        void expect(stub).to.have.been.calledTwice;
+      }
+      expect(diagLogger.messages('debug')).to.deep.equal([
+        'LCP is not reported, the browser lacks Array.prototype methods: findLast',
+      ]);
+    });
+
+    it('should register only TTFB without at and findLast', () => {
+      enableWithout('at', 'findLast');
+
+      void expect(ttfbStub).to.have.been.calledTwice;
+      for (const stub of [clsStub, inpStub, lcpStub, fcpStub]) {
+        void expect(stub).not.to.have.been.called;
+      }
+      expect(diagLogger.messages('debug')).to.deep.equal([
+        'CLS is not reported, the browser lacks Array.prototype methods: at',
+        'INP is not reported, the browser lacks Array.prototype methods: at',
+        'LCP is not reported, the browser lacks Array.prototype methods: at, findLast',
+        'FCP is not reported, the browser lacks Array.prototype methods: at',
+      ]);
+    });
+  });
+
   it('should pause emission when disable() is called', () => {
     instrumentation = new WebVitalsInstrumentation({ urlAttribution: false });
     instrumentation.enable({ perf });

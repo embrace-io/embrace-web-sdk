@@ -5,6 +5,21 @@ export const MAX_LOAF_SCRIPT_URL_LENGTH = 2048;
 export const MAX_LOAF_SCRIPT_ENTRIES = 250;
 export const MAX_CLS_LAYOUT_SHIFTS = 50;
 export const ALL_WEB_VITALS = ['CLS', 'INP', 'LCP', 'FCP', 'TTFB'] as const;
+/**
+ * Array.prototype methods web-vitals calls, with no fallback, for each metric. Where one is missing the metric throws
+ * in the page, and CLS is also reported as 0. LCP calls findLast only for an element with a URL, such as an image.
+ * Checked once on enable, so a polyfill must load before initSDK. Recheck when upgrading web-vitals.
+ */
+export const WEB_VITALS_ID_TO_ARRAY_METHODS: Record<
+  (typeof ALL_WEB_VITALS)[number],
+  ReadonlyArray<'at' | 'findLast'>
+> = {
+  CLS: ['at'],
+  INP: ['at'],
+  LCP: ['at', 'findLast'],
+  FCP: ['at'],
+  TTFB: [],
+};
 export const WEB_VITALS_ID_TO_LISTENER = {
   /**
    *  Cumulative Layout Shift (CLS)

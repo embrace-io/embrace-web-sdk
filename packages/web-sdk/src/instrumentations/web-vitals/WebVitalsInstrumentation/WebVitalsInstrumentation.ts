@@ -43,6 +43,7 @@ import {
   MAX_LOAF_SCRIPT_ENTRIES,
   MAX_LOAF_SCRIPT_URL_LENGTH,
   WEB_VITAL_EVENT_NAME,
+  WEB_VITALS_ID_TO_ARRAY_METHODS,
   WEB_VITALS_ID_TO_LISTENER,
 } from './constants.ts';
 import type {
@@ -361,6 +362,16 @@ export class WebVitalsInstrumentation extends EmbraceInstrumentationBase {
     this._listenersRegistered = true;
 
     ALL_WEB_VITALS.forEach((name) => {
+      const missingMethods = WEB_VITALS_ID_TO_ARRAY_METHODS[name].filter(
+        (method) => !(method in Array.prototype),
+      );
+      if (missingMethods.length > 0) {
+        this._diag.debug(
+          `${name} is not reported, the browser lacks Array.prototype methods: ${missingMethods.join(', ')}`,
+        );
+        return;
+      }
+
       // web-vitals reports a hardcoded dummy value of zero for TTFB on soft navigations. That
       // is not a real measurement and would skew the data, so TTFB listeners keep soft
       // navigation reporting off.
