@@ -54,7 +54,13 @@
           {
             "key": "emb.app_instance_id",
             "value": {
-              "stringValue": "EE095359BD9E68D4F094CCCA1EBF7811"
+              "stringValue": "A08216954AE27E79D2AAF7F9FB0A70E7"
+            }
+          },
+          {
+            "key": "emb.is_sdk_loaded_from_cdn",
+            "value": {
+              "boolValue": false
             }
           },
           {
@@ -87,8 +93,7 @@
               "stringValue": "embrace-web-sdk"
             }
           }
-        ],
-        "droppedAttributesCount": 0
+        ]
       },
       "scopeSpans": [
         {
@@ -98,12 +103,12 @@
           },
           "spans": [
             {
-              "traceId": "ddb77c2d52737fe77827f61cb669a36a",
-              "spanId": "ff591636d3aa7df7",
+              "traceId": "2f1ea2d25f8568387a70684ba8474056",
+              "spanId": "638159283ca5cd7c",
               "name": "golden-measure",
               "kind": 1,
-              "startTimeUnixNano": "1797028919259000000",
-              "endTimeUnixNano": "1797028919284000000",
+              "startTimeUnixNano": "1797429198095000000",
+              "endTimeUnixNano": "1797429198120000000",
               "attributes": [
                 {
                   "key": "emb.type",
@@ -138,7 +143,7 @@
                 {
                   "key": "emb.perf_clock_lag_delta_ms",
                   "value": {
-                    "intValue": 0
+                    "intValue": 1
                   }
                 },
                 {
@@ -150,7 +155,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "2A94C405F6EB2BD6F25093F0A98D9BCD"
+                    "stringValue": "CBF1190461102E01AE993F28581E6D3E"
                   }
                 },
                 {
@@ -162,27 +167,20 @@
                 {
                   "key": "emb.perf_clock_lag_ms",
                   "value": {
-                    "intValue": 0
+                    "intValue": 1
                   }
                 }
               ],
-              "droppedAttributesCount": 0,
-              "events": [],
-              "droppedEventsCount": 0,
-              "status": {
-                "code": 0
-              },
-              "links": [],
-              "droppedLinksCount": 0,
+              "status": {},
               "flags": 257
             },
             {
-              "traceId": "b32850963f4ad1ec5f5b392cd35e50fd",
-              "spanId": "7949fb4b8f7da9b8",
+              "traceId": "15b4447271c8e1b8fd523d41ef742bdb",
+              "spanId": "066d2ae8719cd422",
               "name": "golden-measure-detail",
               "kind": 1,
-              "startTimeUnixNano": "1797028919259000000",
-              "endTimeUnixNano": "1797028919269000000",
+              "startTimeUnixNano": "1797429198095000000",
+              "endTimeUnixNano": "1797429198105000000",
               "attributes": [
                 {
                   "key": "emb.type",
@@ -223,7 +221,7 @@
                 {
                   "key": "emb.perf_clock_lag_delta_ms",
                   "value": {
-                    "intValue": 0
+                    "intValue": 1
                   }
                 },
                 {
@@ -235,7 +233,7 @@
                 {
                   "key": "app.surface.id",
                   "value": {
-                    "stringValue": "2A94C405F6EB2BD6F25093F0A98D9BCD"
+                    "stringValue": "CBF1190461102E01AE993F28581E6D3E"
                   }
                 },
                 {
@@ -247,18 +245,11 @@
                 {
                   "key": "emb.perf_clock_lag_ms",
                   "value": {
-                    "intValue": 0
+                    "intValue": 1
                   }
                 }
               ],
-              "droppedAttributesCount": 0,
-              "events": [],
-              "droppedEventsCount": 0,
-              "status": {
-                "code": 0
-              },
-              "links": [],
-              "droppedLinksCount": 0,
+              "status": {},
               "flags": 257
             }
           ]

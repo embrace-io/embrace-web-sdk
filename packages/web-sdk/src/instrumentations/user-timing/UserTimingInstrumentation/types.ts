@@ -1,6 +1,5 @@
 export type UserTimingEntryFilter =
-  | string[]
-  | ((entry: PerformanceMark | PerformanceMeasure) => boolean);
+  string[] | ((entry: PerformanceMark | PerformanceMeasure) => boolean);
 
 export type UserTimingInstrumentationArgs = {
   /**

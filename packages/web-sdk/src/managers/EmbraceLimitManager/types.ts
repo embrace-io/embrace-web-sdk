@@ -38,9 +38,7 @@ export type LengthLimitedType =
 export type AttributeLimitedType = LogLimitedType | 'exception';
 
 export type LimitedType =
-  | MaxLimitedType
-  | LengthLimitedType
-  | AttributeLimitedType;
+  MaxLimitedType | LengthLimitedType | AttributeLimitedType;
 
 export type LimitOperation = 'drop' | 'truncate_string' | 'truncate_attributes';
 

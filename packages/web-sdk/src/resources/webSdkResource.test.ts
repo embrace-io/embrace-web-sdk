@@ -75,6 +75,7 @@ describe('webSdkResource', () => {
         app_framework: 1,
         app_version: 'EmbIOAppVersionX.X.X',
         'emb.app_instance_id': appInstanceId,
+        'emb.is_sdk_loaded_from_cdn': false,
         sdk_platform: 'web',
         sdk_simple_version: 1,
         sdk_version: SDK_VERSION,

@@ -55,7 +55,13 @@
             {
               "key": "emb.app_instance_id",
               "value": {
-                "stringValue": "3883BD3356C1BEC615CBCD2C73E7F5BA"
+                "stringValue": "753324165804CBF71E37F12136C65D2C"
+              }
+            },
+            {
+              "key": "emb.is_sdk_loaded_from_cdn",
+              "value": {
+                "boolValue": false
               }
             },
             {
@@ -97,17 +103,17 @@
             },
             "spans": [
               {
-                "traceId": "bf6a558fcfe6db44e8e2ac253e6fb8f7",
-                "spanId": "1139be44ec1fd49b",
+                "traceId": "249494fb86186a401fe5f98b96e9830a",
+                "spanId": "ffd5de9815eec37e",
                 "name": "emb-session-part",
                 "kind": 1,
-                "startTimeUnixNano": "1797424527665000000",
-                "endTimeUnixNano": "1797424530010000000",
+                "startTimeUnixNano": "1797429194866000000",
+                "endTimeUnixNano": "1797429197212000000",
                 "attributes": [
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "84A5472C259809644A2EC66CA8CDE433"
+                      "stringValue": "5D88ABD6F7C4F2A421283AB719DC1952"
                     }
                   },
                   {
@@ -137,7 +143,7 @@
                   {
                     "key": "emb.user_session_start_ts",
                     "value": {
-                      "intValue": 1797424527664
+                      "intValue": 1797429194866
                     }
                   },
                   {
@@ -173,7 +179,7 @@
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "861AE17131A56C10F61B94C50DE9C6DE"
+                      "stringValue": "8C006886350334AD02F189B099B2A709"
                     }
                   },
                   {
@@ -251,19 +257,19 @@
                   {
                     "key": "emb.sdk_startup_duration",
                     "value": {
-                      "intValue": 46
+                      "intValue": 36
                     }
                   },
                   {
                     "key": "emb.sdk_load_origin_offset",
                     "value": {
-                      "intValue": 253
+                      "intValue": 173
                     }
                   },
                   {
                     "key": "emb.sdk_init_origin_offset",
                     "value": {
-                      "intValue": 255
+                      "intValue": 175
                     }
                   },
                   {
@@ -299,7 +305,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "4417E3C35A385234ADD495F2924CC0D7"
+                      "stringValue": "1AACB021DE24D5D5E38B6CFA83D50CC7"
                     }
                   },
                   {
@@ -326,7 +332,7 @@
                       }
                     ],
                     "name": "emb-breadcrumb",
-                    "timeUnixNano": "1797424528898000000"
+                    "timeUnixNano": "1797429196090000000"
                   },
                   {
                     "attributes": [
@@ -338,7 +344,7 @@
                       }
                     ],
                     "name": "emb-breadcrumb",
-                    "timeUnixNano": "1797424528898000000"
+                    "timeUnixNano": "1797429196091000000"
                   }
                 ],
                 "status": {},
@@ -353,12 +359,12 @@
             },
             "spans": [
               {
-                "traceId": "cc56d7560fe2ae456480fc7b6878fb4a",
-                "spanId": "c2f5ee3ad3de0684",
+                "traceId": "eaaada0ce3a448fc3fa75223fb21efc5",
+                "spanId": "c31301a90ea825a2",
                 "name": "/platforms/vite-7/golden/golden.html",
                 "kind": 1,
-                "startTimeUnixNano": "1797424527681000000",
-                "endTimeUnixNano": "1797424530013000000",
+                "startTimeUnixNano": "1797429194876000000",
+                "endTimeUnixNano": "1797429197222000000",
                 "attributes": [
                   {
                     "key": "emb.type",
@@ -369,13 +375,13 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "4417E3C35A385234ADD495F2924CC0D7"
+                      "stringValue": "1AACB021DE24D5D5E38B6CFA83D50CC7"
                     }
                   },
                   {
                     "key": "emb.perf_clock_lag_delta_ms",
                     "value": {
-                      "intValue": 2
+                      "intValue": 0
                     }
                   },
                   {
@@ -468,7 +474,13 @@
             {
               "key": "emb.app_instance_id",
               "value": {
-                "stringValue": "3883BD3356C1BEC615CBCD2C73E7F5BA"
+                "stringValue": "753324165804CBF71E37F12136C65D2C"
+              }
+            },
+            {
+              "key": "emb.is_sdk_loaded_from_cdn",
+              "value": {
+                "boolValue": false
               }
             },
             {
@@ -511,11 +523,11 @@
             },
             "logRecords": [
               {
-                "timeUnixNano": "1797424527513000000",
-                "observedTimeUnixNano": "1797424527690000000",
+                "timeUnixNano": "1797429194757000000",
+                "observedTimeUnixNano": "1797429194884000000",
                 "severityNumber": 9,
                 "body": {
-                  "stringValue": "{\"timeToFirstByte\":36,\"firstByteToFCP\":93,\"loadState\":\"dom-interactive\"}"
+                  "stringValue": "{\"timeToFirstByte\":47,\"firstByteToFCP\":42,\"loadState\":\"dom-interactive\"}"
                 },
                 "eventName": "browser.web_vital",
                 "attributes": [
@@ -534,13 +546,13 @@
                   {
                     "key": "browser.web_vital.value",
                     "value": {
-                      "intValue": 129
+                      "intValue": 89
                     }
                   },
                   {
                     "key": "browser.web_vital.delta",
                     "value": {
-                      "intValue": 129
+                      "intValue": 89
                     }
                   },
                   {
@@ -552,7 +564,7 @@
                   {
                     "key": "browser.web_vital.id",
                     "value": {
-                      "stringValue": "v6-1797424527677-5120806264772"
+                      "stringValue": "v6-1797429194875-7952581134853"
                     }
                   },
                   {
@@ -570,7 +582,7 @@
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "861AE17131A56C10F61B94C50DE9C6DE"
+                      "stringValue": "8C006886350334AD02F189B099B2A709"
                     }
                   },
                   {
@@ -582,7 +594,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "4417E3C35A385234ADD495F2924CC0D7"
+                      "stringValue": "1AACB021DE24D5D5E38B6CFA83D50CC7"
                     }
                   },
                   {
@@ -594,13 +606,13 @@
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "E931D3647148D279A68509715FA569C7"
+                      "stringValue": "4730F325159FB34B53F2F10B5B3E6615"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "84A5472C259809644A2EC66CA8CDE433"
+                      "stringValue": "5D88ABD6F7C4F2A421283AB719DC1952"
                     }
                   },
                   {
@@ -630,7 +642,7 @@
                   {
                     "key": "emb.perf_clock_lag_ms",
                     "value": {
-                      "intValue": 0
+                      "intValue": 1
                     }
                   }
                 ]
@@ -643,8 +655,8 @@
             },
             "logRecords": [
               {
-                "timeUnixNano": "1797424528901000000",
-                "observedTimeUnixNano": "1797424528901000000",
+                "timeUnixNano": "1797429196092000000",
+                "observedTimeUnixNano": "1797429196093000000",
                 "severityNumber": 9,
                 "severityText": "INFO",
                 "body": {
@@ -667,13 +679,13 @@
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "AD93F609A3CBE8FBEAA368A560790F5C"
+                      "stringValue": "AF0FE7824FA0B37A0179E50459F01465"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "84A5472C259809644A2EC66CA8CDE433"
+                      "stringValue": "5D88ABD6F7C4F2A421283AB719DC1952"
                     }
                   },
                   {
@@ -685,7 +697,7 @@
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "861AE17131A56C10F61B94C50DE9C6DE"
+                      "stringValue": "8C006886350334AD02F189B099B2A709"
                     }
                   },
                   {
@@ -721,7 +733,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "4417E3C35A385234ADD495F2924CC0D7"
+                      "stringValue": "1AACB021DE24D5D5E38B6CFA83D50CC7"
                     }
                   },
                   {
@@ -733,7 +745,7 @@
                   {
                     "key": "emb.perf_clock_lag_ms",
                     "value": {
-                      "intValue": 0
+                      "intValue": 1
                     }
                   }
                 ]
@@ -747,8 +759,8 @@
             },
             "logRecords": [
               {
-                "timeUnixNano": "1797424530010000000",
-                "observedTimeUnixNano": "1797424530011000000",
+                "timeUnixNano": "1797429197216000000",
+                "observedTimeUnixNano": "1797429197217000000",
                 "severityNumber": 9,
                 "eventName": "max-scroll-depth",
                 "attributes": [
@@ -785,13 +797,13 @@
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "9BAEB68485EEEB85FE9CBDEBD531D62E"
+                      "stringValue": "02E813200A7DBE1E0803A8BBA58FC5B6"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "84A5472C259809644A2EC66CA8CDE433"
+                      "stringValue": "5D88ABD6F7C4F2A421283AB719DC1952"
                     }
                   },
                   {
@@ -803,7 +815,7 @@
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "861AE17131A56C10F61B94C50DE9C6DE"
+                      "stringValue": "8C006886350334AD02F189B099B2A709"
                     }
                   },
                   {
@@ -839,7 +851,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "4417E3C35A385234ADD495F2924CC0D7"
+                      "stringValue": "1AACB021DE24D5D5E38B6CFA83D50CC7"
                     }
                   },
                   {
@@ -865,8 +877,8 @@
             },
             "logRecords": [
               {
-                "timeUnixNano": "1797424530012000000",
-                "observedTimeUnixNano": "1797424530013000000",
+                "timeUnixNano": "1797429197218000000",
+                "observedTimeUnixNano": "1797429197219000000",
                 "severityNumber": 9,
                 "eventName": "dom-state",
                 "attributes": [
@@ -921,25 +933,25 @@
                   {
                     "key": "dom_state.images_above_fold.timestamp",
                     "value": {
-                      "intValue": 1797424527693
+                      "intValue": 1797429194886
                     }
                   },
                   {
                     "key": "dom_state.images_above_fold.capture_time",
                     "value": {
-                      "intValue": 309
+                      "intValue": 218
                     }
                   },
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "00B05D386997845161BCB0CC00F44E4A"
+                      "stringValue": "7D3BFD1DA7F89384BE6EE18557E594FF"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "84A5472C259809644A2EC66CA8CDE433"
+                      "stringValue": "5D88ABD6F7C4F2A421283AB719DC1952"
                     }
                   },
                   {
@@ -951,7 +963,7 @@
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "861AE17131A56C10F61B94C50DE9C6DE"
+                      "stringValue": "8C006886350334AD02F189B099B2A709"
                     }
                   },
                   {
@@ -987,7 +999,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "4417E3C35A385234ADD495F2924CC0D7"
+                      "stringValue": "1AACB021DE24D5D5E38B6CFA83D50CC7"
                     }
                   },
                   {
@@ -1066,7 +1078,13 @@
             {
               "key": "emb.app_instance_id",
               "value": {
-                "stringValue": "3883BD3356C1BEC615CBCD2C73E7F5BA"
+                "stringValue": "753324165804CBF71E37F12136C65D2C"
+              }
+            },
+            {
+              "key": "emb.is_sdk_loaded_from_cdn",
+              "value": {
+                "boolValue": false
               }
             },
             {
@@ -1108,23 +1126,23 @@
             },
             "spans": [
               {
-                "traceId": "986bcdc98ec9444be57d556eb4e2b153",
-                "spanId": "d7b0f872f1af9a73",
+                "traceId": "1a9681d09c3f092c1f719c800c30a9fb",
+                "spanId": "ada262ba3ab99000",
                 "name": "emb-session-part",
                 "kind": 1,
-                "startTimeUnixNano": "1797424530010000000",
-                "endTimeUnixNano": "1797424532370000000",
+                "startTimeUnixNano": "1797429197212000000",
+                "endTimeUnixNano": "1797429199481000000",
                 "attributes": [
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "2DF6258B7A26B8FAEDF3379D6464C6DD"
+                      "stringValue": "3AD9F3DB2E083BE72F850680E2C513F5"
                     }
                   },
                   {
                     "key": "emb.user_session_previous_id",
                     "value": {
-                      "stringValue": "84A5472C259809644A2EC66CA8CDE433"
+                      "stringValue": "5D88ABD6F7C4F2A421283AB719DC1952"
                     }
                   },
                   {
@@ -1148,7 +1166,7 @@
                   {
                     "key": "emb.user_session_start_ts",
                     "value": {
-                      "intValue": 1797424530016
+                      "intValue": 1797429197233
                     }
                   },
                   {
@@ -1184,7 +1202,7 @@
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "72A0F851F040631F61957E61A9F05CB5"
+                      "stringValue": "1F02280752DAD72ECA2130910D08E2F7"
                     }
                   },
                   {
@@ -1250,7 +1268,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "4417E3C35A385234ADD495F2924CC0D7"
+                      "stringValue": "1AACB021DE24D5D5E38B6CFA83D50CC7"
                     }
                   },
                   {
@@ -1277,7 +1295,7 @@
                       }
                     ],
                     "name": "emb-breadcrumb",
-                    "timeUnixNano": "1797424532354000000"
+                    "timeUnixNano": "1797429199474000000"
                   }
                 ],
                 "status": {},
@@ -1292,12 +1310,12 @@
             },
             "spans": [
               {
-                "traceId": "b1ffd674372cdff29bcd7420ec10771d",
-                "spanId": "79f4fc32f965d3a5",
+                "traceId": "42bd4d524cd42a738ed622375212d489",
+                "spanId": "6bc4f7a625e82aca",
                 "name": "/platforms/vite-7/golden/golden.html",
                 "kind": 1,
-                "startTimeUnixNano": "1797424530018000000",
-                "endTimeUnixNano": "1797424532372000000",
+                "startTimeUnixNano": "1797429197239000000",
+                "endTimeUnixNano": "1797429199483000000",
                 "attributes": [
                   {
                     "key": "emb.type",
@@ -1308,13 +1326,13 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "4417E3C35A385234ADD495F2924CC0D7"
+                      "stringValue": "1AACB021DE24D5D5E38B6CFA83D50CC7"
                     }
                   },
                   {
                     "key": "emb.perf_clock_lag_delta_ms",
                     "value": {
-                      "intValue": 1
+                      "intValue": -1
                     }
                   },
                   {
@@ -1407,7 +1425,13 @@
             {
               "key": "emb.app_instance_id",
               "value": {
-                "stringValue": "3883BD3356C1BEC615CBCD2C73E7F5BA"
+                "stringValue": "753324165804CBF71E37F12136C65D2C"
+              }
+            },
+            {
+              "key": "emb.is_sdk_loaded_from_cdn",
+              "value": {
+                "boolValue": false
               }
             },
             {
@@ -1450,11 +1474,11 @@
             },
             "logRecords": [
               {
-                "timeUnixNano": "1797424527513000000",
-                "observedTimeUnixNano": "1797424531238000000",
+                "timeUnixNano": "1797429194757000000",
+                "observedTimeUnixNano": "1797429198368000000",
                 "severityNumber": 9,
                 "body": {
-                  "stringValue": "{\"timeToFirstByte\":36,\"resourceLoadDelay\":0,\"resourceLoadDuration\":0,\"elementRenderDelay\":93,\"target\":\"#root>div\"}"
+                  "stringValue": "{\"timeToFirstByte\":47,\"resourceLoadDelay\":0,\"resourceLoadDuration\":0,\"elementRenderDelay\":42,\"target\":\"#root>div\"}"
                 },
                 "eventName": "browser.web_vital",
                 "attributes": [
@@ -1473,13 +1497,13 @@
                   {
                     "key": "browser.web_vital.value",
                     "value": {
-                      "intValue": 129
+                      "intValue": 89
                     }
                   },
                   {
                     "key": "browser.web_vital.delta",
                     "value": {
-                      "intValue": 129
+                      "intValue": 89
                     }
                   },
                   {
@@ -1491,7 +1515,7 @@
                   {
                     "key": "browser.web_vital.id",
                     "value": {
-                      "stringValue": "v6-1797424527676-1267264659145"
+                      "stringValue": "v6-1797429194874-3481302838676"
                     }
                   },
                   {
@@ -1509,7 +1533,7 @@
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "72A0F851F040631F61957E61A9F05CB5"
+                      "stringValue": "1F02280752DAD72ECA2130910D08E2F7"
                     }
                   },
                   {
@@ -1521,7 +1545,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "4417E3C35A385234ADD495F2924CC0D7"
+                      "stringValue": "1AACB021DE24D5D5E38B6CFA83D50CC7"
                     }
                   },
                   {
@@ -1545,19 +1569,19 @@
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "5CDB52008A3F3B5D273774F06C5FA822"
+                      "stringValue": "4766CB3A549ACB21CF67BD00DDFA315A"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "2DF6258B7A26B8FAEDF3379D6464C6DD"
+                      "stringValue": "3AD9F3DB2E083BE72F850680E2C513F5"
                     }
                   },
                   {
                     "key": "emb.user_session_previous_id",
                     "value": {
-                      "stringValue": "84A5472C259809644A2EC66CA8CDE433"
+                      "stringValue": "5D88ABD6F7C4F2A421283AB719DC1952"
                     }
                   },
                   {
@@ -1587,7 +1611,7 @@
                   {
                     "key": "emb.perf_clock_lag_ms",
                     "value": {
-                      "intValue": 0
+                      "intValue": 2
                     }
                   }
                 ]
@@ -1601,8 +1625,8 @@
             },
             "logRecords": [
               {
-                "timeUnixNano": "1797424532371000000",
-                "observedTimeUnixNano": "1797424532371000000",
+                "timeUnixNano": "1797429199481000000",
+                "observedTimeUnixNano": "1797429199483000000",
                 "severityNumber": 9,
                 "eventName": "max-scroll-depth",
                 "attributes": [
@@ -1639,25 +1663,25 @@
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "095A96EB8CA8A23DF311EDC3E873C760"
+                      "stringValue": "CC2C60DC217E0AE36250EE2DEAAB008B"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "2DF6258B7A26B8FAEDF3379D6464C6DD"
+                      "stringValue": "3AD9F3DB2E083BE72F850680E2C513F5"
                     }
                   },
                   {
                     "key": "emb.user_session_previous_id",
                     "value": {
-                      "stringValue": "84A5472C259809644A2EC66CA8CDE433"
+                      "stringValue": "5D88ABD6F7C4F2A421283AB719DC1952"
                     }
                   },
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "72A0F851F040631F61957E61A9F05CB5"
+                      "stringValue": "1F02280752DAD72ECA2130910D08E2F7"
                     }
                   },
                   {
@@ -1693,7 +1717,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "4417E3C35A385234ADD495F2924CC0D7"
+                      "stringValue": "1AACB021DE24D5D5E38B6CFA83D50CC7"
                     }
                   },
                   {
@@ -1719,8 +1743,8 @@
             },
             "logRecords": [
               {
-                "timeUnixNano": "1797424532371000000",
-                "observedTimeUnixNano": "1797424532372000000",
+                "timeUnixNano": "1797429199482000000",
+                "observedTimeUnixNano": "1797429199483000000",
                 "severityNumber": 9,
                 "eventName": "dom-state",
                 "attributes": [
@@ -1757,25 +1781,25 @@
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "2AA0D668D73AA1D27E0F2E9F43ACE588"
+                      "stringValue": "A6B897012C9332D1FA02F54358E18209"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "2DF6258B7A26B8FAEDF3379D6464C6DD"
+                      "stringValue": "3AD9F3DB2E083BE72F850680E2C513F5"
                     }
                   },
                   {
                     "key": "emb.user_session_previous_id",
                     "value": {
-                      "stringValue": "84A5472C259809644A2EC66CA8CDE433"
+                      "stringValue": "5D88ABD6F7C4F2A421283AB719DC1952"
                     }
                   },
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "72A0F851F040631F61957E61A9F05CB5"
+                      "stringValue": "1F02280752DAD72ECA2130910D08E2F7"
                     }
                   },
                   {
@@ -1811,7 +1835,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "4417E3C35A385234ADD495F2924CC0D7"
+                      "stringValue": "1AACB021DE24D5D5E38B6CFA83D50CC7"
                     }
                   },
                   {
@@ -1837,8 +1861,8 @@
             },
             "logRecords": [
               {
-                "timeUnixNano": "1797424531234000000",
-                "observedTimeUnixNano": "1797424531235000000",
+                "timeUnixNano": "1797429198363000000",
+                "observedTimeUnixNano": "1797429198365000000",
                 "severityNumber": 9,
                 "eventName": "first-interaction",
                 "attributes": [
@@ -1869,31 +1893,31 @@
                   {
                     "key": "first_interaction.time",
                     "value": {
-                      "intValue": 3541
+                      "intValue": 3477
                     }
                   },
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "80D1024A8699230D921329F7D94A9D5E"
+                      "stringValue": "391C5B15098D8F887B1CEA93B98E8E6E"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "2DF6258B7A26B8FAEDF3379D6464C6DD"
+                      "stringValue": "3AD9F3DB2E083BE72F850680E2C513F5"
                     }
                   },
                   {
                     "key": "emb.user_session_previous_id",
                     "value": {
-                      "stringValue": "84A5472C259809644A2EC66CA8CDE433"
+                      "stringValue": "5D88ABD6F7C4F2A421283AB719DC1952"
                     }
                   },
                   {
                     "key": "emb.session_part_id",
                     "value": {
-                      "stringValue": "72A0F851F040631F61957E61A9F05CB5"
+                      "stringValue": "1F02280752DAD72ECA2130910D08E2F7"
                     }
                   },
                   {
@@ -1929,7 +1953,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "4417E3C35A385234ADD495F2924CC0D7"
+                      "stringValue": "1AACB021DE24D5D5E38B6CFA83D50CC7"
                     }
                   },
                   {
@@ -2008,7 +2032,13 @@
             {
               "key": "emb.app_instance_id",
               "value": {
-                "stringValue": "3883BD3356C1BEC615CBCD2C73E7F5BA"
+                "stringValue": "753324165804CBF71E37F12136C65D2C"
+              }
+            },
+            {
+              "key": "emb.is_sdk_loaded_from_cdn",
+              "value": {
+                "boolValue": false
               }
             },
             {
@@ -2050,8 +2080,8 @@
             },
             "logRecords": [
               {
-                "timeUnixNano": "1797424533595000000",
-                "observedTimeUnixNano": "1797424533596000000",
+                "timeUnixNano": "1797429200712000000",
+                "observedTimeUnixNano": "1797429200714000000",
                 "severityNumber": 9,
                 "severityText": "INFO",
                 "body": {
@@ -2074,19 +2104,19 @@
                   {
                     "key": "log.record.uid",
                     "value": {
-                      "stringValue": "B25FEEF871E2A400E7C1368AC6051BD2"
+                      "stringValue": "D5853E22CD5A4073C5914A177CBD78AB"
                     }
                   },
                   {
                     "key": "emb.user_session_id",
                     "value": {
-                      "stringValue": "2DF6258B7A26B8FAEDF3379D6464C6DD"
+                      "stringValue": "3AD9F3DB2E083BE72F850680E2C513F5"
                     }
                   },
                   {
                     "key": "emb.user_session_previous_id",
                     "value": {
-                      "stringValue": "84A5472C259809644A2EC66CA8CDE433"
+                      "stringValue": "5D88ABD6F7C4F2A421283AB719DC1952"
                     }
                   },
                   {
@@ -2128,7 +2158,7 @@
                   {
                     "key": "app.surface.id",
                     "value": {
-                      "stringValue": "4417E3C35A385234ADD495F2924CC0D7"
+                      "stringValue": "1AACB021DE24D5D5E38B6CFA83D50CC7"
                     }
                   },
                   {
@@ -2140,7 +2170,7 @@
                   {
                     "key": "emb.perf_clock_lag_ms",
                     "value": {
-                      "intValue": 0
+                      "intValue": 1
                     }
                   }
                 ]

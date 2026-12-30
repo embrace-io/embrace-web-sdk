@@ -12,6 +12,7 @@ export default defineConfig([
     sourcemap: true,
     platform: 'browser',
     minify: true,
+    define: { __EMBRACE_SDK_LOADED_FROM_CDN__: 'true' },
     clean: false,
     failOnWarn: true,
     plugins: [
@@ -47,6 +48,7 @@ export default defineConfig([
     sourcemap: true,
     platform: 'browser',
     unbundle: true,
+    define: { __EMBRACE_SDK_LOADED_FROM_CDN__: 'false' },
     clean: false,
     failOnWarn: true,
     publint: true,
